@@ -22,5 +22,5 @@ require __DIR__ . '/../construct/header.php';
 <script src="../js/datatable-filters.js?v=20261008-2"></script>
 <script src="../js/datatable-config.js?v=20261104-2"></script>
 <script src="../js/ordenes-venta-common.js?v=20261009-1"></script>
-<script src="../js/tablaOrdenesVenta.js?v=20261117-1"></script>
+<script src="../js/tablaOrdenesVenta.js?v=20261207-1"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

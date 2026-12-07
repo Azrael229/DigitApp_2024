@@ -19,5 +19,5 @@ function renderizarEnlaceEntidad(string $tipo, $id, string $etiqueta, string $pr
 
     $url = $prefijo . $pagina . '?id=' . rawurlencode((string) $idValido);
 
-    return '<a class="entity-link" href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">' . $texto . '</a>';
+    return '<a class="entity-link" href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener noreferrer">' . $texto . '</a>';
 }

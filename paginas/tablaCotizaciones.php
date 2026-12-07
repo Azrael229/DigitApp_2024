@@ -39,7 +39,7 @@ $esAdministrador = ($authUser['rol'] ?? '') === 'administrador';
                         <tr>
                             <td class="table-date-column"><?php echo htmlspecialchars((string) ($row_coti['cot_fecha'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="cot-col-number">
-                                <a class="entity-link fw-semibold" href="ver_cotizacion.php?id=<?= (int) $row_coti['id_coti'] ?>">
+                                <a class="entity-link fw-semibold" href="ver_cotizacion.php?id=<?= (int) $row_coti['id_coti'] ?>" target="_blank" rel="noopener noreferrer">
                                     <?= htmlspecialchars((string) (($row_coti['cot_numero'] ?? '') ?: $row_coti['id_coti']), ENT_QUOTES, 'UTF-8') ?>
                                 </a>
                             </td>
