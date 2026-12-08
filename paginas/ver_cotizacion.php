@@ -318,7 +318,7 @@ require __DIR__ . '/../construct/header.php';
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.js"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 <script src="../js/datatable-filters.js?v=20261008-2"></script>
-<script src="../js/datatable-config.js?v=20261104-2"></script>
+<script src="../js/datatable-config.js?v=20261208-2"></script>
 <script src="../js/cotizaciones-status.js?v=20261003-1"></script>
 <script src="../js/ver_cotizacion.js?v=20261101-1"></script>
 

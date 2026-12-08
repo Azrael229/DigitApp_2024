@@ -78,7 +78,7 @@ $esAdministrador = ($authUser['rol'] ?? '') === 'administrador';
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 
 <script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261008-2"></script>
-<script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261104-2"></script>
+<script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
 <script src="<?= $prefijoRuta ?>js/cotizaciones-status.js?v=20261003-1"></script>
 <?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261009-1"></script><?php endif; ?>
 <script src="<?= $prefijoRuta ?>js/tablaCotizacion.js?v=20261117-1"></script>

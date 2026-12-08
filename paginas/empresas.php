@@ -82,7 +82,7 @@ if (empty($_SESSION['empresas_tabla_csrf'])) {
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 
 <script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261008-2"></script>
-<script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261104-2"></script>
+<script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
 <?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261009-1"></script><?php endif; ?>
 <script src="<?= $prefijoRuta ?>js/tablaEmpresas.js?v=20261101-1"></script>
 

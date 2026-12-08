@@ -32,7 +32,7 @@
 }
 
 .data-table-shell .dt-bottom {
-    margin-top: 18px;
+    margin-top: 14px;
 }
 
 /* Deja que DataTables administre el único desplazamiento horizontal, en el cuerpo de la tabla. */
@@ -181,11 +181,11 @@
 }
 
 .data-table-shell .dt-top {
-    margin-bottom: 22px;
+    margin-bottom: 14px;
 }
 
 .data-table-shell .dt-bottom {
-    margin-top: 22px;
+    margin-top: 14px;
 }
 /* FIN BLOQUE REVERSIBLE: lectura holgada de tablas 2026-10-06. */
 
@@ -330,27 +330,68 @@
         --table-min-width: 900px;
     }
 
-    .data-table-shell.data-table-managed .dt-top {
-        justify-content: flex-start;
-    }
-
     .data-table-shell.data-table-managed .dt-bottom {
-        flex-direction: column;
-        align-items: stretch;
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
     }
 
     .data-table-shell.data-table-managed .dataTables_info {
-        text-align: center;
+        display: none !important;
+    }
+
+    .data-table-shell.data-table-managed .dataTables_length {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    .data-table-shell.data-table-managed .dataTables_length label {
+        font-size: 0;
+    }
+
+    .data-table-shell.data-table-managed .dataTables_length select {
+        font-size: 0.875rem;
     }
 
     .data-table-shell.data-table-managed .dataTables_paginate {
-        align-self: center;
+        flex: 0 0 auto;
+        margin-left: auto;
         max-width: 100%;
     }
 
     .data-table-shell.data-table-managed .dataTables_paginate .pagination {
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+    }
+
+    .data-table-shell.data-table-managed .dataTables_paginate .page-item:not(.previous):not(.next) {
+        display: none;
+    }
+
+    .data-table-shell.data-table-managed .dataTables_paginate .page-item.previous .page-link,
+    .data-table-shell.data-table-managed .dataTables_paginate .page-item.next .page-link {
+        display: inline-flex;
+        min-width: 2.75rem;
+        min-height: 2.5rem;
+        align-items: center;
         justify-content: center;
+        font-size: 0;
+    }
+
+    .data-table-shell.data-table-managed .dataTables_paginate .page-item.previous .page-link::before,
+    .data-table-shell.data-table-managed .dataTables_paginate .page-item.next .page-link::before {
+        font-size: 1.35rem;
+        line-height: 1;
+    }
+
+    .data-table-shell.data-table-managed .dataTables_paginate .page-item.previous .page-link::before {
+        content: '‹';
+    }
+
+    .data-table-shell.data-table-managed .dataTables_paginate .page-item.next .page-link::before {
+        content: '›';
     }
 
     .table-responsive .table th,

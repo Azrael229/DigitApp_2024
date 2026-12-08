@@ -17,5 +17,5 @@ require __DIR__ . '/../construct/header.php';
 </div>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.js"></script><script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-<script src="../js/datatable-filters.js?v=20261008-2"></script><script src="../js/datatable-config.js?v=20261104-2"></script><script src="../js/catalogo-list.js?v=20261117-1"></script>
+<script src="../js/datatable-filters.js?v=20261008-2"></script><script src="../js/datatable-config.js?v=20261208-2"></script><script src="../js/catalogo-list.js?v=20261208-1"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

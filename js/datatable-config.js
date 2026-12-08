@@ -1,5 +1,5 @@
 const defaultDataTableOptions = {
-    pageLength: 10,
+    pageLength: 25,
     lengthMenu: [10, 20, 25, 50, 100],
     responsive: false,
     scrollX: true,
@@ -7,14 +7,14 @@ const defaultDataTableOptions = {
     autoWidth: false,
     // Se conserva la búsqueda por columna; el buscador global no se muestra en la interfaz.
     searching: true,
-    // Mantiene el selector arriba y el resumen/paginación abajo, fuera del área que desplaza la tabla.
-    dom: '<"dt-top"l>rt<"dt-bottom"ip>',
+    // Mantiene selector, resumen y paginación juntos debajo del área desplazable.
+    dom: 'rt<"dt-bottom"lip>',
     language: {
         search: 'Buscar:',
         searchPlaceholder: 'Buscar en la tabla',
         zeroRecords: 'No se encontraron registros con ese criterio.',
         emptyTable: 'No hay datos disponibles en la tabla.',
-        info: 'Mostrando _START_ a _END_ de _TOTAL_ registros',
+        info: 'Mostrando _START_ a _END_ de _TOTAL_ registros · Página _PAGE_ de _PAGES_',
         infoEmpty: 'Mostrando 0 a 0 de 0 registros',
         infoFiltered: '(filtrados de _MAX_ registros)',
         lengthMenu: 'Mostrar _MENU_ registros',
