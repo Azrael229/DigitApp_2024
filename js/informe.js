@@ -287,7 +287,9 @@ function cargarDirecciones(direcciones) {
         const texto = formatearDireccionInforme(direccion);
         if (!texto) return;
         const opcion = document.createElement('option');
-        const tipo = direccion.tipo_direccion === 'fiscal' ? 'Fiscal' : 'Entrega';
+        const tipo = direccion.tipo_direccion === 'fiscal'
+            ? 'Fiscal'
+            : direccion.tipo_direccion === 'servicom' ? 'Servicom' : 'Entrega';
         const alias = direccion.alias ? ` · ${direccion.alias}` : '';
         const principal = Number(direccion.es_principal) === 1 ? ' · Principal' : '';
         opcion.value = String(direccion.id || '');

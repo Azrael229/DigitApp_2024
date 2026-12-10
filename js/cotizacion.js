@@ -105,7 +105,9 @@ function formatearDireccion(direccion) {
 function cargarSelectorDirecciones() {
      selectDireccion.innerHTML = '';
      direccionesEmpresa.forEach(function (direccion) {
-          var etiqueta = direccion.tipo_direccion === 'fiscal' ? 'Dirección fiscal' : 'Dirección de entrega';
+          var etiqueta = direccion.tipo_direccion === 'fiscal'
+               ? 'Dirección fiscal'
+               : direccion.tipo_direccion === 'servicom' ? 'Instalaciones Servicom' : 'Dirección de entrega';
           if (direccion.alias) {
                etiqueta += ' - ' + direccion.alias;
           }

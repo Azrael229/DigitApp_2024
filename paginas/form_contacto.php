@@ -147,7 +147,7 @@ require __DIR__ . '/../construct/header.php';
                             <label for="direcciones" class="form-label fw-semibold">Direcciones asociadas</label>
                             <select class="form-select" id="direcciones" name="direcciones[]" multiple>
                                 <?php foreach ($direccionesContacto as $direccion): ?>
-                                    <?php $etiquetaDireccion = implode(' · ', array_filter([$direccion['empresa'], $direccion['alias'], $direccion['tipo_direccion'], trim((string) $direccion['calle'] . ' ' . (string) $direccion['numero_exterior']), $direccion['ciudad'], $direccion['estado']])); ?>
+                                    <?php $tipoDireccionEtiqueta = $direccion['tipo_direccion'] === 'servicom' ? 'Servicom' : $direccion['tipo_direccion']; $etiquetaDireccion = implode(' · ', array_filter([$direccion['empresa'], $direccion['alias'], $tipoDireccionEtiqueta, trim((string) $direccion['calle'] . ' ' . (string) $direccion['numero_exterior']), $direccion['ciudad'], $direccion['estado']])); ?>
                                     <option value="<?= (int) $direccion['id'] ?>" data-company-id="<?= (int) $direccion['empresa_id'] ?>"><?= htmlspecialchars($etiquetaDireccion, ENT_QUOTES, 'UTF-8') ?></option>
                                 <?php endforeach; ?>
                             </select>

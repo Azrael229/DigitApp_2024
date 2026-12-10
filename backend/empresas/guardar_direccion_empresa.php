@@ -41,7 +41,7 @@ $calle = valorPostDireccion('calle');
 $enlaceMapsEntrada = valorPostDireccion('enlace_maps');
 $enlaceMaps = normalizarUrlWeb($enlaceMapsEntrada);
 
-if ($empresaId === false || $empresaId === null || !in_array($tipoDireccion, ['fiscal', 'entrega'], true) || $calle === null) {
+if ($empresaId === false || $empresaId === null || !in_array($tipoDireccion, ['fiscal', 'entrega', 'servicom'], true) || $calle === null) {
     header('Location: ../../paginas/empresas.php');
     exit;
 }

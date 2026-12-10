@@ -24,7 +24,7 @@
             const data = company.value ? await Op.request('options', {empresa_id: company.value}) : {contacts: [], addresses: []};
             if (current !== requestNumber) { return; }
             Op.select(contact, data.contacts.map(c => ({id: c.id, text: c.nombre})), 'Sin contacto asignado', contactId);
-            Op.select(address, data.addresses.map(d => ({id: d.id, text: [d.tipo_direccion, d.alias, Op.address(d)].filter(Boolean).join(' · ')})), 'Sin dirección asignada', addressId);
+            Op.select(address, data.addresses.map(d => ({id: d.id, text: [d.tipo_direccion === 'servicom' ? 'Servicom' : d.tipo_direccion, d.alias, Op.address(d)].filter(Boolean).join(' · ')})), 'Sin dirección asignada', addressId);
             loading = false;
             save.disabled = false; contact.disabled = !company.value; address.disabled = !company.value;
             Op.message('mensaje_oportunidad', '');
