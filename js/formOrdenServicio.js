@@ -176,6 +176,7 @@ async function osLoadForm() {
     if (/^[1-9]\d*$/.test(osServiceOrderId)) {
         const result = await osRequest('get', {id: osServiceOrderId});
         const order = result.order;
+        if (order.sellada) { throw new Error('Esta orden está sellada y no se puede editar.'); }
         osFillSource(order, {razon_social: order.fiscal_razon_social, rfc: order.fiscal_rfc, regimen: order.fiscal_regimen, direccion: order.fiscal_direccion});
         document.getElementById('os-version').value = order.version;
         document.getElementById('os-date').value = order.fecha_generacion;

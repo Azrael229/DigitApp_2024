@@ -12,8 +12,8 @@
             {data: 'entrega_contacto', className: 'table-contacto-column', defaultContent: '', render: DataTable.render.text()},
             {data: 'tipo', render: (value, type) => type === 'display' ? OS.escape(OS.types[value] || value) : (OS.types[value] || value)},
             {data: 'estatus', render: (value, type, row) => type === 'display'
-                ? `<select class="form-select form-select-sm os-status-select" aria-label="Estatus de ${OS.escape(row.numero_servicio)}">${Object.entries(OS.statuses).map(([key, label]) => `<option value="${key}"${key === value ? ' selected' : ''}>${OS.escape(label)}</option>`).join('')}</select>`
-                : (OS.statuses[value] || value)},
+                ? (Number(row.sellada) ? '<span class="badge text-bg-success">Aprobada y sellada</span>' : `<select class="form-select form-select-sm os-status-select" aria-label="Estatus de ${OS.escape(row.numero_servicio)}">${Object.entries(OS.statuses).map(([key, label]) => `<option value="${key}"${key === value ? ' selected' : ''}>${OS.escape(label)}</option>`).join('')}</select>`)
+                : (Number(row.sellada) ? 'Aprobada y sellada' : (OS.statuses[value] || value))},
             {data: 'updated_at', render: (value, type, row) => type === 'display' ? OS.date(value, true) : value + String(row.id).padStart(10, '0')}
         ]
     }));
@@ -36,7 +36,9 @@
         const result = await OS.request('list');
         table.clear().rows.add(result.data).draw();
     }
-    window.DigitAppMasterSync?.subscribe(() => refreshServiceOrders().catch(error => OS.message('mensaje_servicios', error.message)));
+    document.addEventListener('DOMContentLoaded', () => {
+        window.DigitAppMasterSync?.subscribe(() => refreshServiceOrders().catch(error => OS.message('mensaje_servicios', error.message)));
+    });
     try { await refreshServiceOrders(); }
     catch (error) { OS.message('mensaje_servicios', error.message); }
 })();

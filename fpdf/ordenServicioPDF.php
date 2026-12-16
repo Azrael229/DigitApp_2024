@@ -273,6 +273,11 @@ $pdf->SetTextColor(24, 50, 75);
 $pdf->SetFont('Arial', '', 8);
 $pdf->SetXY(14, 41);
 $pdf->Cell(188, 5, $pdf->pdfText('Fecha de emisión: ' . date('Y-m-d', strtotime((string) $orden['fecha_generacion']))), 0, 0, 'L');
+if (!empty($orden['sellada'])) {
+    $pdf->SetTextColor(24, 100, 66);
+    $pdf->SetXY(110, 41);
+    $pdf->Cell(92, 5, $pdf->pdfText('Aprobada y sellada: ' . $orden['sellado_at']), 0, 0, 'R');
+}
 
 // Datos fiscales y de entrega se distinguen en columnas independientes.
 $fiscalBody = implode("\n", [

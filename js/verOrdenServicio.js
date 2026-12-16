@@ -5,6 +5,14 @@ const osDetailContainer = document.querySelector('.detail-page');
 const osIsAdmin = osDetailContainer?.dataset.esAdministrador === '1';
 let osDetailVersion = '';
 let osDetailAvailableEquipment = [];
+let osDetailFingerprint = '';
+
+// Añade el sello al grupo de acciones del encabezado.
+const osSealButton = document.createElement('button');
+osSealButton.type = 'button';
+osSealButton.className = 'btn btn-success d-none';
+osSealButton.textContent = 'Aprobar y sellar';
+document.getElementById('os-edit').before(osSealButton);
 
 // Completa los encabezados de las acciones disponibles por equipo.
 ['Nuevo informe', 'Informe metrológico'].forEach((titulo) => {
@@ -173,8 +181,9 @@ function osRenderDetail(order) {
     osDetailVersion = order.version;
     document.getElementById('os-number').textContent = order.numero_servicio;
     const status = document.getElementById('os-status');
-    status.textContent = OS.statuses[order.estatus] || order.estatus;
-    status.className = `badge os-status ov-title-status os-status-${order.estatus}`;
+    status.textContent = order.sellada ? 'Aprobada y sellada' : (OS.statuses[order.estatus] || order.estatus);
+    status.title = order.sellada && order.sellado_at ? 'Sellada el ' + OS.date(order.sellado_at, true) : '';
+    status.className = `badge os-status ov-title-status os-status-${order.sellada ? 'completada' : order.estatus}`;
     document.getElementById('os-date').textContent = OS.date(order.fecha_generacion);
     document.getElementById('os-type').textContent = OS.types[order.tipo] || order.tipo;
     const sale = document.getElementById('os-sale');
@@ -190,19 +199,38 @@ function osRenderDetail(order) {
     document.getElementById('os-notes').textContent = order.notas || 'Sin notas internas.';
     osRenderDetailEquipment(order.equipos || []);
     osRenderAvailableEquipment(order.equipos || [], order.entrega_direccion_opcion);
+    document.getElementById('os-detail-equipment-select').parentElement.parentElement.classList.toggle('d-none', order.sellada);
+    osSealButton.classList.toggle('d-none', order.sellada);
+    osSealButton.disabled = false;
     const edit = document.getElementById('os-edit');
     edit.href = 'form_orden_servicio.php?id=' + Number(order.id);
-    edit.classList.remove('d-none');
+    edit.classList.toggle('d-none', order.sellada);
     const print = document.getElementById('os-print');
     print.href = '../fpdf/ordenServicioPDF.php?id=' + Number(order.id);
     print.classList.remove('d-none');
     document.getElementById('os-detail').classList.remove('d-none');
 }
 
+// Guarda la fotografía de la orden y bloquea sus acciones de edición.
+osSealButton.addEventListener('click', async () => {
+    if (!window.confirm('¿Deseas aprobar y sellar esta orden? Sus datos ya no podrán editarse.')) { return; }
+    osSealButton.disabled = true;
+    try {
+        const result = await OS.request('seal', {id: osDetailId, version: osDetailVersion, huella: osDetailFingerprint}, true);
+        osRenderDetail(result.order);
+        window.DigitAppMasterSync?.publish('orden_servicio', result.order.id);
+        OS.message('mensaje_servicio', 'Orden aprobada y sellada correctamente.', true);
+    } catch (error) {
+        OS.message('mensaje_servicio', error.message);
+        osSealButton.disabled = false;
+    }
+});
+
 // Consulta la orden indicada en la dirección actual.
 async function osLoadDetail() {
     if (!/^[1-9]\d*$/.test(osDetailId || '')) { throw new Error('Identificador de orden no válido.'); }
     const result = await OS.request('get', {id: osDetailId});
+    osDetailFingerprint = result.huella || '';
     osDetailAvailableEquipment = result.available_equipment || [];
     osRenderDetail(result.order);
 }
@@ -216,6 +244,7 @@ document.getElementById('os-detail-add-equipment').addEventListener('click', asy
         const result = await OS.request('equipment_add', {
             id: osDetailId, version: osDetailVersion, equipment_id: select.value
         }, true);
+        osDetailFingerprint = result.huella || '';
         osDetailAvailableEquipment = result.available_equipment || osDetailAvailableEquipment;
         osRenderDetail(result.order);
         OS.message('mensaje_servicio', 'Equipo agregado correctamente.', true);
@@ -226,4 +255,9 @@ document.getElementById('os-detail-add-equipment').addEventListener('click', asy
 });
 
 osLoadDetail().catch(error => OS.message('mensaje_servicio', error.message));
-window.DigitAppMasterSync?.subscribe(() => osLoadDetail().catch(error => OS.message('mensaje_servicio', error.message)));
+// El código compartido se carga con defer después de los scripts de esta página.
+document.addEventListener('DOMContentLoaded', () => {
+    window.DigitAppMasterSync?.subscribe(() => osLoadDetail().catch(error => OS.message('mensaje_servicio', error.message)));
+});
+// Consulta de nuevo al volver a la pestaña para incorporar cambios de otros usuarios.
+window.addEventListener('focus', () => osLoadDetail().catch(error => OS.message('mensaje_servicio', error.message)));

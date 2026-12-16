@@ -9,12 +9,13 @@ require __DIR__ . '/../../config/conexion.php';
 
 function redirigirEquipoEmpresa(int $empresaId, string $parametro, string $returnUrl = ''): void
 {
+    $sync = str_starts_with($parametro, 'equipo_actualizado=') ? '&master_sync=equipo&master_id=' . (int) ($_POST['equipo_id'] ?? 0) : '';
     if ($returnUrl !== '' && preg_match('/^informe\.php(?:\?.*)?$/', $returnUrl)) {
         $separador = str_contains($returnUrl, '?') ? '&' : '?';
-        header('Location: ../../paginas/' . $returnUrl . $separador . $parametro);
+        header('Location: ../../paginas/' . $returnUrl . $separador . $parametro . $sync);
         exit;
     }
-    header('Location: ../../paginas/ver_empresa.php?id=' . $empresaId . '&' . $parametro . '#equipos');
+    header('Location: ../../paginas/ver_empresa.php?id=' . $empresaId . '&' . $parametro . $sync . '#equipos');
     exit;
 }
 

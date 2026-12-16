@@ -101,7 +101,13 @@ function os_equipment_matches_delivery(array $equipment, array $order): bool
         || ((int) $deliveryOption > 0 && (int) ($equipment['direccion_id'] ?? 0) === (int) $deliveryOption);
 }
 
-// Obtiene la fotografía completa de una orden de servicio y sus equipos.
+// Identifica los datos vistos antes de confirmar un sello, incluidos los datos maestros.
+function os_fingerprint(array $order): string
+{
+    return hash('sha256', json_encode($order, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+}
+
+// Obtiene la orden vigente o la fotografía sellada, conservando las acciones de informes.
 function os_get(mysqli $db, int $id, bool $lock = false): array
 {
     if ($lock) {
@@ -109,6 +115,24 @@ function os_get(mysqli $db, int $id, bool $lock = false): array
         if (!$locked) {
             throw new OutOfBoundsException('Orden de servicio no encontrada.');
         }
+    }
+    $sealed = ov_rows($db, 'SELECT datos, aprobado_por, aprobado_at FROM orden_servicio_sellos
+        WHERE orden_servicio_id = ?', 'i', [$id]);
+    if ($sealed) {
+        $order = json_decode($sealed[0]['datos'], true, 512, JSON_THROW_ON_ERROR);
+        $order['sellada'] = true;
+        $order['sellado_por'] = $sealed[0]['aprobado_por'];
+        $order['sellado_at'] = $sealed[0]['aprobado_at'];
+        $reports = ov_rows($db, 'SELECT oe.id, i.id AS informe_id, i.folio AS informe_folio,
+            i.estado AS informe_estado, i.version AS informe_version
+            FROM orden_servicio_equipos oe LEFT JOIN informes_metrologicos i ON i.orden_servicio_equipo_id = oe.id
+            WHERE oe.orden_servicio_id = ?', 'i', [$id]);
+        $byId = array_column($reports, null, 'id');
+        foreach ($order['equipos'] as &$equipment) {
+            $equipment = array_merge($equipment, $byId[$equipment['id']] ?? []);
+        }
+        unset($equipment);
+        return $order;
     }
     $rows = ov_rows($db, 'SELECT os.*, ov.numero_venta, ov.empresa_id, ov.empresa_nombre,
             ov.contacto_id, ov.direccion_id, ov.oportunidad_id, ov.cotizacion_id,
@@ -135,6 +159,7 @@ function os_get(mysqli $db, int $id, bool $lock = false): array
         $legalName = trim(implode(' ', array_filter([
             $company['razon_social'] ?: $company['empresa'], $company['regimen_capital'],
         ], static fn($value) => trim((string) $value) !== '')));
+        $order['empresa_nombre'] = $legalName;
         $order['empresa_nombre'] = $legalName;
         $order['fiscal_razon_social'] = $legalName;
         $order['fiscal_rfc'] = trim((string) $company['rfc']);
@@ -190,6 +215,15 @@ function os_get(mysqli $db, int $id, bool $lock = false): array
         i.estado AS informe_estado, i.version AS informe_version
         FROM orden_servicio_equipos oe LEFT JOIN informes_metrologicos i ON i.orden_servicio_equipo_id = oe.id
         WHERE oe.orden_servicio_id = ? ORDER BY oe.posicion, oe.id', 'i', [$id]);
+    // Lee el maestro al consultar una orden editable y conserva los identificadores de sus informes.
+    foreach ($order['equipos'] as &$equipment) {
+        $master = os_company_equipment($db, (int) $equipment['empresa_equipo_id'], (int) $order['empresa_id']);
+        unset($master['id']);
+        $master['descripcion'] = $master['descripcion'] ?: 'Equipo';
+        $equipment = array_merge($equipment, $master);
+    }
+    unset($equipment);
+    $order['sellada'] = false;
     return $order;
 }
 

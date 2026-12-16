@@ -17,7 +17,7 @@ try {
     }
     $input = $method === 'POST' ? $_POST : $_GET;
     $action = (string) ($input['action'] ?? 'list');
-    if (!in_array($action, $method === 'GET' ? ['list', 'get', 'source'] : ['save', 'status', 'equipment_add'], true)) {
+    if (!in_array($action, $method === 'GET' ? ['list', 'get', 'source'] : ['save', 'status', 'equipment_add', 'seal'], true)) {
         throw new InvalidArgumentException('Acción no válida.');
     }
     if ($method === 'POST' && !hash_equals($_SESSION['ordenes_venta_csrf'], (string) ($input['csrf'] ?? ''))) {
@@ -33,19 +33,33 @@ try {
         $result = ['data' => ov_rows($conexion, 'SELECT os.id, os.numero_servicio,
             os.fecha_generacion, os.tipo, os.estatus, os.version,
             COALESCE(ct.nombre, os.entrega_contacto) AS entrega_contacto,
-            os.updated_at, ov.id AS orden_venta_id, ov.numero_venta,
+            os.updated_at, (s.orden_servicio_id IS NOT NULL) AS sellada, s.datos AS sello_datos, ov.id AS orden_venta_id, ov.numero_venta,
             ov.empresa_id,
             CONCAT_WS(\' \', COALESCE(NULLIF(TRIM(e.razon_social), \'\'), e.empresa, ov.empresa_nombre), NULLIF(TRIM(e.regimen_capital), \'\')) AS empresa_nombre
             FROM ordenes_servicio os
+            LEFT JOIN orden_servicio_sellos s ON s.orden_servicio_id = os.id
             JOIN ordenes_venta ov ON ov.id = os.orden_venta_id
             LEFT JOIN empresas e ON e.id_e = ov.empresa_id
             LEFT JOIN contactos ct ON ct.id = COALESCE(os.entrega_contacto_id, ov.contacto_id)
             ORDER BY os.created_at DESC, os.id DESC')];
+        foreach ($result['data'] as &$row) {
+            if ($row['sellada']) {
+                $snapshot = json_decode($row['sello_datos'], true, 512, JSON_THROW_ON_ERROR);
+                $row['empresa_nombre'] = $snapshot['empresa_nombre'];
+                $row['entrega_contacto'] = $snapshot['entrega_contacto'];
+                $row['numero_venta'] = $snapshot['numero_venta'];
+            }
+            unset($row['sello_datos']);
+        }
+        unset($row);
     } elseif ($action === 'get') {
         $order = os_get($conexion, ov_id($input['id'] ?? null));
-        $source = os_source($conexion, (int) $order['orden_venta_id']);
+        $source = $order['sellada']
+            ? ['addresses' => [], 'contacts' => [], 'company_contacts' => [], 'equipment' => []]
+            : os_source($conexion, (int) $order['orden_venta_id']);
         $result = [
             'order' => $order,
+            'huella' => os_fingerprint($order),
             'addresses' => $source['addresses'],
             'contacts' => $source['contacts'],
             'company_contacts' => $source['company_contacts'],
@@ -53,6 +67,41 @@ try {
         ];
     } elseif ($action === 'source') {
         $result = os_source($conexion, ov_id($input['orden_venta_id'] ?? null));
+    } elseif ($action === 'seal') {
+        $id = ov_id($input['id'] ?? null);
+        $conexion->begin_transaction();
+        $transaction = true;
+        $order = os_get($conexion, $id, true);
+        if ($order['sellada']) {
+            throw new RuntimeException('La orden ya está sellada.');
+        }
+        if ((string) ($input['version'] ?? '') !== (string) $order['version']) {
+            throw new RuntimeException('La orden cambió. Recarga antes de sellarla.');
+        }
+        if (!hash_equals(os_fingerprint($order), (string) ($input['huella'] ?? ''))) {
+            throw new RuntimeException('Los datos cambiaron. Recarga y revisa la orden antes de sellarla.');
+        }
+        $actor = (int) (auth_current_user()['id'] ?? 0);
+        if (!$actor) { throw new RuntimeException('La sesión no es válida.'); }
+        // Fija también los datos del equipo usados por los informes vinculados a la orden.
+        foreach ($order['equipos'] as $equipment) {
+            ov_query($conexion, 'UPDATE orden_servicio_equipos SET descripcion=?, marca=?, modelo=?,
+                identificacion=?, numero_serie=?, ubicacion=?, unidad=?, capacidad_maxima=?,
+                division_real=?, division_verificacion=?, clase_exactitud=? WHERE id=? AND orden_servicio_id=?',
+                'sssssssdddsii', [
+                    $equipment['descripcion'], $equipment['marca'], $equipment['modelo'], $equipment['identificacion'],
+                    $equipment['numero_serie'], $equipment['ubicacion'], $equipment['unidad'], $equipment['capacidad_maxima'],
+                    $equipment['division_real'], $equipment['division_verificacion'], $equipment['clase_exactitud'],
+                    $equipment['id'], $id
+                ])->close();
+        }
+        $snapshot = json_encode($order, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        ov_query($conexion, 'INSERT INTO orden_servicio_sellos (orden_servicio_id, datos, aprobado_por)
+            VALUES (?, ?, ?)', 'isi', [$id, $snapshot, $actor])->close();
+        ov_query($conexion, 'UPDATE ordenes_servicio SET version = version + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?', 'i', [$id])->close();
+        $result = ['order' => os_get($conexion, $id)];
+        $conexion->commit();
+        $transaction = false;
     } elseif ($action === 'status') {
         $id = ov_id($input['id'] ?? null);
         $status = (string) ($input['estatus'] ?? '');
@@ -62,6 +111,7 @@ try {
         $conexion->begin_transaction();
         $transaction = true;
         $old = os_get($conexion, $id, true);
+        if ($old['sellada']) { throw new RuntimeException('La orden está sellada y no se puede editar.'); }
         if ((string) ($input['version'] ?? '') !== (string) $old['version']) {
             throw new RuntimeException('Otra edición modificó esta orden. Recarga la página antes de guardar.');
         }
@@ -79,6 +129,7 @@ try {
         $conexion->begin_transaction();
         $transaction = true;
         $old = os_get($conexion, $id, true);
+        if ($old['sellada']) { throw new RuntimeException('La orden está sellada y no se puede editar.'); }
         if ((string) ($input['version'] ?? '') !== (string) $old['version']) {
             throw new RuntimeException('Otra edición modificó esta orden. Recarga la página antes de agregar el equipo.');
         }
@@ -106,7 +157,7 @@ try {
             version = version + 1 WHERE id = ?', 'i', [(int) $old['orden_venta_id']])->close();
         $order = os_get($conexion, $id);
         $source = os_source($conexion, (int) $order['orden_venta_id']);
-        $result = ['order' => $order, 'available_equipment' => $source['equipment']];
+        $result = ['order' => $order, 'huella' => os_fingerprint($order), 'available_equipment' => $source['equipment']];
         $conexion->commit();
         $transaction = false;
     } else {
@@ -135,6 +186,7 @@ try {
         $conexion->begin_transaction();
         $transaction = true;
         $old = $id ? os_get($conexion, $id, true) : null;
+        if ($old && $old['sellada']) { throw new RuntimeException('La orden está sellada y no se puede editar.'); }
         if ($old && (string) ($input['version'] ?? '') !== (string) $old['version']) {
             throw new RuntimeException('Otra edición modificó esta orden. Recarga la página antes de guardar.');
         }
