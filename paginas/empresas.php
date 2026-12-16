@@ -20,9 +20,12 @@ if (empty($_SESSION['empresas_tabla_csrf'])) {
                               <p class="contactos-kicker mb-1">Clientes y relaciones</p>
                               <h1 class="h2 mb-0">Empresas</h1>
                     </div>
-                    <div class="col-12 col-md-auto text-center text-md-end pb-2 pb-md-0">
+                    <div class="col-12 col-md-auto text-center text-md-end pb-2 pb-md-0 d-flex flex-wrap justify-content-center justify-content-md-end gap-2">
                               <a href="form_empresa.php" class="btn btn-secondary">
                                         <i class="bi bi-plus-lg"></i> Añadir empresa
+                              </a>
+                              <a href="contactos.php" class="btn btn-outline-secondary">
+                                        <i class="bi bi-person-lines-fill" aria-hidden="true"></i> Contactos
                               </a>
                     </div>
           </div>

@@ -159,7 +159,7 @@ var oportunidadesEmpresa = new DataTable('#tabla_oportunidades_empresa', getData
             defaultContent: '',
             render: function (valor, tipo, fila) {
                 return tipo === 'display'
-                    ? '<a class="entity-link fw-semibold" href="ver_oportunidad.php?id=' + Number(fila.id) + '">' + escaparHtmlEmpresa(valor || '#' + fila.id) + '</a>'
+                    ? '<a class="entity-link fw-semibold" target="_blank" rel="noopener noreferrer" href="ver_oportunidad.php?id=' + Number(fila.id) + '">' + escaparHtmlEmpresa(valor || '#' + fila.id) + '</a>'
                     : (valor || '');
             }
         },
@@ -175,7 +175,7 @@ var oportunidadesEmpresa = new DataTable('#tabla_oportunidades_empresa', getData
                 if (!contactoId) {
                     return valor ? escaparHtmlEmpresa(valor) : '—';
                 }
-                return '<a class="entity-link" href="ver_contacto.php?id=' + contactoId + '">'
+                return '<a class="entity-link" target="_blank" rel="noopener noreferrer" href="ver_contacto.php?id=' + contactoId + '">'
                     + escaparHtmlEmpresa(valor || 'Ver contacto') + '</a>';
             }
         },
@@ -207,33 +207,44 @@ var oportunidadesEmpresa = new DataTable('#tabla_oportunidades_empresa', getData
     ]
 }));
 
-var cotizacionesEmpresa = new DataTable('#tabla_cotizaciones_empresa', getDataTableOptions({
+var estadosVentaEmpresa = {pendiente: 'Pendiente de planificación', planificacion: 'En planificación', en_ejecucion: 'En ejecución', parcial: 'Parcialmente atendida', completada: 'Completada', cancelada: 'Cancelada'};
+var estadosServicioEmpresa = {pendiente: 'Pendiente', programada: 'Programada', en_ejecucion: 'En ejecución', completada: 'Completada', cancelada: 'Cancelada'};
+var tiposServicioEmpresa = {calibracion: 'Calibración', entrega_equipo: 'Entrega de equipo del cliente', recoleccion_equipo: 'Recolección de equipo', recepcion_equipo: 'Recepción de equipo', mantenimiento_preventivo: 'Mantenimiento preventivo', ajuste: 'Ajuste', inspeccion: 'Inspección', diagnostico: 'Diagnóstico', correctivo: 'Mantenimiento correctivo'};
+
+// Enlaza el folio visible al detalle usando únicamente el identificador numérico.
+function enlaceOrdenEmpresa(pagina, idCampo, numeroCampo) {
+    return {data: numeroCampo, defaultContent: '', render: function (valor, tipo, fila) {
+        return tipo === 'display' ? '<a class="entity-link fw-semibold" target="_blank" rel="noopener noreferrer" href="' + pagina + '?id=' + Number(fila[idCampo]) + '">' + escaparHtmlEmpresa(valor || '—') + '</a>' : valor;
+    }};
+}
+
+var ventasEmpresa = new DataTable('#tabla_ventas_empresa', getDataTableOptions({
     data: [],
-    order: [[5, 'desc']],
+    order: [[0, 'desc']],
     columns: [
-        { data: 'cot_fecha', defaultContent: '', render: DataTable.render.text() },
-        {
-            data: 'cot_numero',
-            defaultContent: '',
-            render: function (valor, tipo, fila) {
-                return tipo === 'display'
-                    ? '<a class="entity-link fw-semibold" href="ver_cotizacion.php?id=' + Number(fila.id_coti) + '">' + escaparHtmlEmpresa(valor || '#' + fila.id_coti) + '</a>'
-                    : (valor || '');
-            }
-        },
-        { data: 'cot_contacto', className: 'table-contacto-column', defaultContent: '', render: DataTable.render.text() },
-        {
-            data: 'cot_total',
-            defaultContent: '',
-            render: formatearImporteEmpresa
-        },
-        { data: 'cot_status', defaultContent: '', render: function (valor, tipo) { return tipo === 'display' ? CotStatus.badge(valor) : CotStatus.labels[CotStatus.key(valor)]; } },
-        { data: 'id_coti', visible: false, searchable: false }
+        {data: 'fecha_generacion', defaultContent: '', render: DataTable.render.text()},
+        enlaceOrdenEmpresa('ver_orden_venta.php', 'id', 'numero_venta'),
+        {data: 'numero_oportunidad', defaultContent: '', render: DataTable.render.text()},
+        {data: 'importe_sin_iva', defaultContent: '', render: formatearImporteEmpresa},
+        {data: 'estatus', defaultContent: '', render: function (valor) { return estadosVentaEmpresa[valor] || valor || '—'; }}
+    ]
+}));
+
+var serviciosEmpresa = new DataTable('#tabla_servicios_empresa', getDataTableOptions({
+    data: [],
+    order: [[0, 'desc']],
+    columns: [
+        {data: 'fecha_generacion', defaultContent: '', render: DataTable.render.text()},
+        enlaceOrdenEmpresa('ver_orden_servicio.php', 'id', 'numero_servicio'),
+        {data: 'numero_venta', defaultContent: '', render: DataTable.render.text()},
+        {data: 'tipo', defaultContent: '', render: function (valor) { return tiposServicioEmpresa[valor] || valor || '—'; }},
+        {data: 'estatus', defaultContent: '', render: function (valor) { return estadosServicioEmpresa[valor] || valor || '—'; }}
     ]
 }));
 
 applyColumnFilters(oportunidadesEmpresa);
-applyColumnFilters(cotizacionesEmpresa);
+applyColumnFilters(ventasEmpresa);
+applyColumnFilters(serviciosEmpresa);
 applyColumnFilters(equiposEmpresa);
 
 // Obtiene el identificador de empresa enviado desde el directorio.
@@ -259,6 +270,8 @@ function agregarContactoEnlazado(fila, contacto) {
 
     celda.className = 'empresa-detail-cell table-contacto-column';
     enlace.className = 'entity-link';
+    enlace.target = '_blank';
+    enlace.rel = 'noopener noreferrer';
     enlace.href = 'ver_contacto.php?id=' + encodeURIComponent(contacto.id)
         + '&from=empresa&empresa_id=' + encodeURIComponent(empresaId);
     enlace.textContent = contacto.nombre || '-';
@@ -359,13 +372,9 @@ function mostrarOportunidadesEmpresa(oportunidades) {
     oportunidadesEmpresa.draw();
 }
 
-// Carga en la tabla las cotizaciones vinculadas por identificador de empresa.
-function mostrarCotizacionesEmpresa(cotizaciones) {
-    cotizacionesEmpresa.clear();
-    if (cotizaciones.length) {
-        cotizacionesEmpresa.rows.add(cotizaciones);
-    }
-    cotizacionesEmpresa.draw();
+// Actualiza los listados de órdenes relacionados con la empresa.
+function mostrarOrdenesEmpresa(tabla, ordenes) {
+    tabla.clear().rows.add(ordenes).draw();
 }
 
 // Carga los equipos asociados y conserva el filtro externo por dirección.
@@ -624,7 +633,10 @@ async function cargarDetalleEmpresa() {
             mostrarFiltroDireccionesEquipo(datos.direcciones || []);
             mostrarEquiposEmpresa(datos.equipos || []);
             mostrarOportunidadesEmpresa(datos.oportunidades || []);
-            mostrarCotizacionesEmpresa(datos.cotizaciones || []);
+            mostrarOrdenesEmpresa(ventasEmpresa, datos.ordenes_venta || []);
+            mostrarOrdenesEmpresa(serviciosEmpresa, datos.ordenes_servicio || []);
+            var nuevaOportunidad = document.getElementById('btn_nueva_oportunidad_empresa');
+            if (nuevaOportunidad) { nuevaOportunidad.href = 'form_oportunidad.php?empresa_id=' + encodeURIComponent(datos.empresa.id_e); }
             botonAgregarDireccion.href = 'form_direccion_empresa.php?empresa_id=' + datos.empresa.id_e
                 + (retornoEmpresa ? '&return_url=' + encodeURIComponent(retornoEmpresa) : '');
             botonAgregarDireccion.classList.remove('disabled');
@@ -681,7 +693,7 @@ filtroDireccionEquipos.addEventListener('change', function () {
 document.querySelectorAll('#empresa-historial-tabs [data-bs-toggle="tab"]').forEach(function (boton) {
     boton.addEventListener('click', function () {
         window.setTimeout(function () {
-            var tabla = boton.id === 'empresa-cotizaciones-tab' ? cotizacionesEmpresa : oportunidadesEmpresa;
+            var tabla = {'empresa-oportunidades-tab': oportunidadesEmpresa, 'empresa-ventas-tab': ventasEmpresa, 'empresa-servicios-tab': serviciosEmpresa}[boton.id];
             tabla.columns.adjust();
         }, 0);
     });

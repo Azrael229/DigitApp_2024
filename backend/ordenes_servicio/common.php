@@ -186,8 +186,10 @@ function os_get(mysqli $db, int $id, bool $lock = false): array
         $order['entrega_direccion_alias'] = OS_SERVICOM_DELIVERY_ALIAS;
         $order['entrega_direccion'] = OS_SERVICOM_DELIVERY_ADDRESS;
     }
-    $order['equipos'] = ov_rows($db, 'SELECT * FROM orden_servicio_equipos
-        WHERE orden_servicio_id = ? ORDER BY posicion, id', 'i', [$id]);
+    $order['equipos'] = ov_rows($db, 'SELECT oe.*, i.id AS informe_id, i.folio AS informe_folio,
+        i.estado AS informe_estado, i.version AS informe_version
+        FROM orden_servicio_equipos oe LEFT JOIN informes_metrologicos i ON i.orden_servicio_equipo_id = oe.id
+        WHERE oe.orden_servicio_id = ? ORDER BY oe.posicion, oe.id', 'i', [$id]);
     return $order;
 }
 

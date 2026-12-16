@@ -25,8 +25,6 @@ const resumenEmt = document.getElementById('resumen_emt');
 const cuerpoTablaEmt = document.getElementById('tabla_emt_cuerpo');
 const botonEditarCliente = document.getElementById('btn_editar_cliente_informe');
 const botonEditarEquipo = document.getElementById('btn_editar_equipo_informe');
-const botonRestablecerInforme = document.getElementById('btn_restablecer_informe');
-const botonesGenerarInforme = Array.from(formularioInforme.querySelectorAll('[data-informe-accion]'));
 let empresaEnCarga = '';
 let equiposEmpresa = [];
 let decimalesInstrumento = 0;
@@ -44,9 +42,9 @@ function establecerFechaActual() {
     inputFecha.value = new Date(ahora.getTime() - ahora.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-// Actualiza la vista previa con la misma regla de fecha que reservará el folio al emitir el PDF.
+// Actualiza la vista previa con la regla de fecha que usa el folio al guardar el informe.
 async function actualizarFolioPrevisto() {
-    if (!inputFecha.value) return;
+    if (!inputFecha.value || formularioInforme.dataset.registro || new URL(window.location.href).searchParams.has('id')) return;
     const url = new URL(window.location.href);
     url.searchParams.set('consultar_folio_fecha', inputFecha.value);
     try {
@@ -724,7 +722,7 @@ function mostrarErrores(errores) {
         contenedor.innerHTML = '';
         return;
     }
-    contenedor.innerHTML = `<strong>Revise antes de generar el PDF:</strong><ul class="mb-0">${errores.map((error) => `<li>${error}</li>`).join('')}</ul>`;
+    contenedor.innerHTML = `<strong>Revise antes de guardar o enviar:</strong><ul class="mb-0">${errores.map((error) => `<li>${error}</li>`).join('')}</ul>`;
     contenedor.classList.remove('d-none');
     contenedor.focus();
 }
@@ -745,99 +743,6 @@ function validarInforme() {
     }
     mostrarErrores([]);
     return true;
-}
-
-function nombreArchivoInforme(respuesta) {
-    const disposicion = respuesta.headers.get('Content-Disposition') || '';
-    const coincidencia = disposicion.match(/filename\*?=(?:UTF-8''|["']?)([^"';]+)/i);
-    return coincidencia ? decodeURIComponent(coincidencia[1].trim()) : `Informe_SERVICOM_${inputFolio.value}.pdf`;
-}
-
-function descargarPdf(blob, nombre) {
-    const url = URL.createObjectURL(blob);
-    const enlace = document.createElement('a');
-    enlace.href = url;
-    enlace.download = nombre;
-    document.body.appendChild(enlace);
-    enlace.click();
-    enlace.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 3000);
-}
-
-async function prepararOtroEquipo() {
-    const contexto = {
-        empresa: selectEmpresa.value,
-        contacto: selectContacto.value,
-        direccion: selectDireccion.value,
-    };
-    formularioInforme.reset();
-    empresaEnCarga = '';
-    equiposEmpresa = [];
-    limpiarContactos();
-    limpiarDirecciones();
-    limpiarEquipos();
-    establecerFechaActual();
-    if (contexto.empresa) {
-        selectEmpresa.value = contexto.empresa;
-        if (window.jQuery && jQuery.fn.select2) jQuery(selectEmpresa).trigger('change.select2');
-        await seleccionarEmpresa();
-        if (contexto.contacto && selectContacto.querySelector(`option[value="${contexto.contacto}"]`)) selectContacto.value = contexto.contacto;
-        actualizarContactoSeleccionado();
-        if (contexto.direccion && selectDireccion.querySelector(`option[value="${contexto.direccion}"]`)) selectDireccion.value = contexto.direccion;
-        inputDireccionIdInforme.value = selectDireccion.value;
-        cargarEquiposDireccion();
-    }
-    await actualizarFolioPrevisto();
-    actualizarPasoIndicaciones();
-    evaluarInspeccion(false);
-    evaluarTodasLasPruebas(false);
-    selectEquipo.focus();
-}
-
-// Vacía por completo el informe actual para iniciar otro registro.
-async function restablecerInforme() {
-    formularioInforme.reset();
-    empresaEnCarga = '';
-    equiposEmpresa = [];
-    limpiarContactos();
-    limpiarDirecciones();
-    limpiarEquipos();
-    if (window.jQuery && jQuery.fn.select2) jQuery(selectEmpresa).val('').trigger('change.select2');
-    establecerFechaActual();
-    await actualizarFolioPrevisto();
-    actualizarPasoIndicaciones();
-    evaluarInspeccion(false);
-    evaluarTodasLasPruebas(false);
-    mostrarErrores([]);
-    selectEmpresa.focus();
-}
-
-async function generarInforme(evento) {
-    evento.preventDefault();
-    const accion = evento.submitter?.dataset.informeAccion || '';
-    if (!['formato', 'descargar', 'continuar'].includes(accion)) return;
-    const esFormatoTomaDatos = accion === 'formato';
-    if (!esFormatoTomaDatos && !validarInforme()) return;
-    if (esFormatoTomaDatos && selectEquipo.value) actualizarParametros(false);
-    botonesGenerarInforme.forEach((boton) => { boton.disabled = true; });
-    try {
-        const datos = new FormData(formularioInforme);
-        if (esFormatoTomaDatos) datos.set('modo_formato', 'toma_datos');
-        const respuesta = await fetch(formularioInforme.action, { method: 'POST', body: datos });
-        const tipo = respuesta.headers.get('Content-Type') || '';
-        if (!respuesta.ok || !tipo.toLowerCase().includes('application/pdf')) {
-            const detalle = (await respuesta.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-            throw new Error(detalle || 'No fue posible generar el PDF del informe.');
-        }
-        descargarPdf(await respuesta.blob(), nombreArchivoInforme(respuesta));
-        if (!esFormatoTomaDatos) {
-            if (accion === 'continuar') await prepararOtroEquipo();
-        }
-    } catch (error) {
-        mostrarErrores([error.message || 'No fue posible generar el PDF del informe.']);
-    } finally {
-        botonesGenerarInforme.forEach((boton) => { boton.disabled = false; });
-    }
 }
 
 establecerFechaActual();
@@ -890,11 +795,9 @@ document.querySelectorAll('.prueba-card').forEach((tarjeta) => {
     });
 });
 actualizarPasoIndicaciones();
-formularioInforme.addEventListener('submit', generarInforme);
-// Enter en un campo nunca sustituye a los botones explícitos de generación de PDF.
+// Enter no envía el formulario sin guardar explícitamente los cambios.
 formularioInforme.addEventListener('keydown', (evento) => {
     if (evento.key !== 'Enter' || evento.target instanceof HTMLTextAreaElement
         || evento.target instanceof HTMLButtonElement) return;
     evento.preventDefault();
 });
-botonRestablecerInforme.addEventListener('click', restablecerInforme);

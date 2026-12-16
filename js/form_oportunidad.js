@@ -39,12 +39,15 @@
         const [companies, result] = await Promise.all([
             Op.request('companies'), page.dataset.id ? Op.request('get', {id: page.dataset.id}) : Promise.resolve(null)
         ]);
-        Op.select(company, companies.companies.map(c => ({id: c.id, text: c.empresa})), 'Seleccionar empresa', result ? result.opportunity.empresa_id : '');
+        const selectedCompany = result ? result.opportunity.empresa_id : page.dataset.empresaId;
+        Op.select(company, companies.companies.map(c => ({id: c.id, text: c.empresa})), 'Seleccionar empresa', selectedCompany || '');
         if (result) {
             const op = result.opportunity;
             ['fecha', 'estatus', 'descripcion_corta', 'descripcion_larga', 'importe', 'version'].forEach(name => { form.elements[name].value = op[name] == null ? '' : op[name]; });
             document.getElementById('op-auditoria').textContent = Op.audit(op);
             await loadOptions(op.contacto_id, op.direccion_id);
+        } else if (company.value) {
+            await loadOptions();
         }
         fields.disabled = false;
         save.disabled = false;

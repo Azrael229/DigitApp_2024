@@ -3,9 +3,10 @@ require __DIR__ . '/../backend/oportunidades/common.php';
 $prefijoRuta = '../';
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $invalid = isset($_GET['id']) && !$id;
+$empresaId = filter_input(INPUT_GET, 'empresa_id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 require __DIR__ . '/../construct/header.php';
 ?>
-<div class="container mt-5 mb-5 contain shadow-lg oportunidades-page" data-csrf="<?= op_escape($_SESSION['oportunidades_csrf']) ?>" data-id="<?= $id ? (int) $id : '' ?>">
+<div class="container mt-5 mb-5 contain shadow-lg oportunidades-page" data-csrf="<?= op_escape($_SESSION['oportunidades_csrf']) ?>" data-id="<?= $id ? (int) $id : '' ?>" data-empresa-id="<?= $empresaId ? (int) $empresaId : '' ?>">
     <div class="contacto-form-header"><p class="contactos-kicker mb-1">Gestión comercial</p><h1 class="h2 mb-0"><?= $id ? 'Editar oportunidad' : 'Nueva oportunidad' ?></h1></div>
     <div id="mensaje_oportunidad" class="alert <?= $invalid ? 'alert-danger' : 'd-none' ?> mt-4" role="status" aria-live="polite"><?= $invalid ? 'El identificador de oportunidad no es válido.' : '' ?></div>
     <form id="form-oportunidad" class="mt-4" <?= $invalid ? 'data-invalid="1"' : '' ?>>
@@ -33,5 +34,5 @@ require __DIR__ . '/../construct/header.php';
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="../js/oportunidades-common.js?v=20261009-1"></script>
-<script src="../js/form_oportunidad.js?v=20261101-2"></script>
+<script src="../js/form_oportunidad.js?v=20261215-1"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

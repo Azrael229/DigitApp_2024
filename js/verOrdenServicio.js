@@ -1,8 +1,94 @@
 'use strict';
 
 const osDetailId = new URLSearchParams(location.search).get('id');
+const osDetailContainer = document.querySelector('.detail-page');
+const osIsAdmin = osDetailContainer?.dataset.esAdministrador === '1';
 let osDetailVersion = '';
 let osDetailAvailableEquipment = [];
+
+// Completa los encabezados de las acciones disponibles por equipo.
+['Nuevo informe', 'Informe metrológico'].forEach((titulo) => {
+    const header = document.createElement('th');
+    header.scope = 'col';
+    header.textContent = titulo;
+    document.querySelector('#os-detail-equipment thead tr').append(header);
+});
+if (osIsAdmin) {
+    const header = document.createElement('th');
+    header.scope = 'col';
+    header.textContent = 'Aprobación';
+    document.querySelector('#os-detail-equipment thead tr').append(header);
+}
+
+// Construye el enlace para iniciar el informe desde el equipo de esta orden.
+function osReportUrl(item) {
+    const params = new URLSearchParams({ orden: osDetailId, equipo: item.id });
+    return 'informe.php?' + params.toString();
+}
+
+// Añade una acción de informe a la fila del equipo.
+function osReportAction(row, item, texto) {
+    const cell = document.createElement('td');
+    const link = document.createElement('a');
+    link.className = 'btn btn-secondary btn-sm text-nowrap';
+    link.href = osReportUrl(item);
+    link.textContent = texto;
+    if (item.informe_id) {
+        const disabled = document.createElement('button');
+        disabled.type = 'button';
+        disabled.className = link.className;
+        disabled.disabled = true;
+        disabled.textContent = texto;
+        cell.append(disabled);
+    } else cell.append(link);
+    row.append(cell);
+}
+
+// Presenta el folio y las acciones permitidas para el informe de este equipo.
+function osReportStatus(row, item) {
+    const cell = document.createElement('td');
+    if (!item.informe_id) {
+        cell.textContent = 'Sin informe';
+        row.append(cell);
+        return;
+    }
+    const aprobado = item.informe_estado === 'aprobado';
+    const etiqueta = document.createElement('span');
+    etiqueta.className = `badge ${aprobado ? 'text-bg-success' : 'text-bg-warning'}`;
+    etiqueta.textContent = aprobado ? 'Sellado / aprobado' : item.informe_estado === 'pendiente_aprobacion' ? 'Pendiente de aprobación' : 'En edición';
+    const folio = document.createElement('div');
+    folio.textContent = `Folio ${item.informe_folio || '—'}`;
+    cell.append(etiqueta, folio);
+    const abrir = document.createElement('a');
+    abrir.className = 'btn btn-secondary btn-sm mt-1 text-nowrap';
+    abrir.href = `informe.php?id=${encodeURIComponent(item.informe_id)}&modo=consulta`;
+    abrir.textContent = 'Ver informe';
+    cell.append(abrir);
+    row.append(cell);
+}
+
+// Muestra la acción de aprobación únicamente a administradores y el sello al concluirla.
+function osReportApproval(row, item) {
+    if (!osIsAdmin) return;
+    const cell = document.createElement('td');
+    if (item.informe_estado === 'aprobado') {
+        const badge = document.createElement('span');
+        badge.className = 'badge text-bg-success';
+        badge.textContent = 'Aprobado';
+        cell.append(badge);
+    } else if (item.informe_estado === 'pendiente_aprobacion') {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-success btn-sm text-nowrap';
+        button.dataset.aprobarInforme = item.informe_id;
+        button.dataset.versionInforme = item.informe_version;
+        button.textContent = 'Aprobar informe';
+        cell.append(button);
+    } else {
+        cell.textContent = item.informe_id ? 'En edición' : '—';
+    }
+    row.append(cell);
+}
 
 // Crea una celda segura para la tabla de equipos del detalle.
 function osDetailCell(row, value, className = '') {
@@ -29,9 +115,42 @@ function osRenderDetailEquipment(items) {
         osDetailCell(row, Number(item.division_real || 0) ? Number(item.division_real).toLocaleString('es-MX', {maximumFractionDigits: 9}) : '—', 'table-nowrap');
         osDetailCell(row, Number(item.division_verificacion || 0) ? Number(item.division_verificacion).toLocaleString('es-MX', {maximumFractionDigits: 9}) : '—', 'table-nowrap');
         osDetailCell(row, item.clase_exactitud, 'table-nowrap');
+        osReportAction(row, item, 'Nuevo informe');
+        osReportStatus(row, item);
+        osReportApproval(row, item);
         body.appendChild(row);
     });
 }
+
+// Envía la aprobación con la sesión y versión del informe; el servidor valida el rol administrador.
+async function osApproveReport(button) {
+    button.disabled = true;
+    try {
+        const body = new URLSearchParams({
+            action: 'approve',
+            id: button.dataset.aprobarInforme,
+            version: button.dataset.versionInforme,
+            csrf: osDetailContainer.dataset.informeCsrf,
+        });
+        const response = await fetch('../backend/informes_metrologicos/api.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+            body,
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'No fue posible aprobar el informe.');
+        OS.message('mensaje_servicio', 'Informe aprobado correctamente.', true);
+        await osLoadDetail();
+    } catch (error) {
+        OS.message('mensaje_servicio', error.message);
+        button.disabled = false;
+    }
+}
+
+document.getElementById('os-detail-equipment-body').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-aprobar-informe]');
+    if (button && osIsAdmin) osApproveReport(button);
+});
 
 // Ofrece equipos de la dirección de entrega; en SERVICOM admite todas las direcciones del cliente.
 function osRenderAvailableEquipment(selectedItems, deliveryOption) {

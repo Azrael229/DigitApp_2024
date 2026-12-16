@@ -65,3 +65,40 @@ body form label [aria-hidden="true"].required-mark {
     color: #ff9cb2 !important;
 }
 /* FIN BLOQUE REVERSIBLE: etiquetas coherentes con vistas de detalle 2026-10-06. */
+
+/* Sugerencias postales: desplegable superpuesto con contraste del tema activo. */
+.direccion-autocomplete {
+    position: relative;
+}
+
+.direccion-empresa-form .direccion-sugerencias {
+    position: absolute;
+    z-index: 1050;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    left: 0;
+    max-height: 15rem;
+    overflow-y: auto;
+    padding: 0.35rem;
+    border: 1px solid var(--app-border-vivid);
+    border-radius: 12px;
+    background: var(--surface-strong);
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(16px);
+}
+
+.direccion-empresa-form .direccion-sugerencias .list-group-item {
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-main);
+    white-space: normal;
+    text-align: left;
+}
+
+.direccion-empresa-form .direccion-sugerencias .list-group-item-action:hover,
+.direccion-empresa-form .direccion-sugerencias .list-group-item-action:focus-visible {
+    background: var(--surface-light) !important;
+    color: var(--app-section-title) !important;
+    outline: 1px solid var(--app-border-vivid);
+}

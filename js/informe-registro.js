@@ -1,0 +1,295 @@
+// Gestiona el registro persistente del informe usando el formulario metrológico existente.
+const registroInforme = (() => {
+    const form = document.getElementById('form_informe');
+    const orden = document.getElementById('informe-orden');
+    const equipo = document.getElementById('informe-equipo-orden');
+    const estado = document.getElementById('estado-registro-informe');
+    const alertaGuardado = document.getElementById('informe-guardado-alerta');
+    const volverOrden = document.getElementById('informe-volver-orden');
+    const guardar = document.getElementById('informe-guardar');
+    const enviar = document.getElementById('informe-enviar');
+    const aprobar = document.getElementById('informe-aprobar');
+    const editarAprobado = document.getElementById('informe-editar-aprobado');
+    const api = '../backend/informes_metrologicos/api.php';
+    let actual = null;
+    let equipos = [];
+    let ocupado = false;
+    let cambiosPendientes = false;
+    let modoEdicionAprobada = false;
+    let tokenEdicionAprobada = '';
+    const esAdministrador = form.dataset.rol === 'administrador';
+    let soloConsulta = new URL(window.location.href).searchParams.get('modo') === 'consulta';
+    const authModalElement = document.getElementById('informe-admin-auth-modal');
+    let authModal = null;
+    const authForm = document.getElementById('informe-admin-auth-form');
+    const authPassword = document.getElementById('informe-admin-password');
+    const authError = document.getElementById('informe-admin-auth-error');
+    const authSubmit = document.getElementById('informe-admin-auth-submit');
+
+    // Envía solicitudes del módulo con la protección de sesión compartida.
+    async function solicitar(action, campos = null) {
+        const datos = campos ? new URLSearchParams({ ...campos, action, csrf: form.dataset.csrf }) : null;
+        const consulta = new URL(api, window.location.href);
+        consulta.searchParams.set('action', action);
+        const respuesta = await fetch(datos ? api : consulta, datos ? { method: 'POST', body: datos } : {});
+        const json = await respuesta.json();
+        if (!respuesta.ok) throw new Error(json.error || 'No fue posible consultar el informe.');
+        return json;
+    }
+
+    // Presenta el estado y limita las acciones cuando el informe está aprobado.
+    function mostrarEstado() {
+        const aprobado = actual?.estado === 'aprobado';
+        const pendiente = actual?.estado === 'pendiente_aprobacion';
+        const bloqueado = (aprobado || soloConsulta) && !modoEdicionAprobada;
+        estado.textContent = actual ? (aprobado ? (modoEdicionAprobada ? 'Aprobado · edición administrativa' : 'Aprobado') : pendiente ? 'Pendiente de aprobación' : 'En edición') : 'Nuevo informe';
+        estado.className = `badge app-page-header-status ${aprobado ? 'text-bg-success' : pendiente ? 'text-bg-warning' : 'text-bg-secondary'}`;
+        orden.disabled = Boolean(actual);
+        equipo.disabled = Boolean(actual) || !orden.value;
+        selectEmpresa.disabled = true;
+        selectEquipo.disabled = true;
+        selectDireccion.disabled = bloqueado || !selectDireccion.value;
+        form.querySelectorAll('input, select, textarea, button').forEach((control) => {
+            if (control.matches('#informe-aprobar, #informe-guardar, #informe-enviar, #informe-editar-aprobado')) return;
+            if (bloqueado && !control.disabled) { control.disabled = true; control.dataset.bloqueadoRegistro = '1'; }
+            else if (!bloqueado && control.dataset.bloqueadoRegistro) { control.disabled = false; delete control.dataset.bloqueadoRegistro; }
+        });
+        guardar.hidden = bloqueado;
+        enviar.hidden = bloqueado || modoEdicionAprobada;
+        enviar.disabled = pendiente;
+        if (aprobar) aprobar.hidden = !soloConsulta || !pendiente;
+        const editarConsulta = document.getElementById('informe-editar-consulta');
+        const imprimirRegistro = document.getElementById('informe-imprimir-registro');
+        editarConsulta.hidden = !actual || aprobado || !soloConsulta;
+        if (editarAprobado) editarAprobado.hidden = !actual || !aprobado || !esAdministrador || modoEdicionAprobada;
+        imprimirRegistro.hidden = !actual || !aprobado || modoEdicionAprobada;
+        if (actual) {
+            editarConsulta.href = `informe.php?id=${encodeURIComponent(actual.id)}`;
+            document.getElementById('informe-id-imprimir').value = actual.id;
+        }
+    }
+
+    // Confirma el guardado y da acceso directo a la orden de servicio asociada.
+    function mostrarConfirmacionGuardado(ordenId, mensaje) {
+        if (!ordenId) return;
+        document.getElementById('informe-guardado-mensaje').textContent = mensaje;
+        volverOrden.href = `ver_orden_servicio.php?id=${encodeURIComponent(ordenId)}`;
+        alertaGuardado.classList.remove('d-none');
+        alertaGuardado.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Abre el diálogo para solicitar la contraseña del administrador.
+    async function iniciarEdicionAprobada() {
+        if (!authModalElement || !window.bootstrap || !actual) {
+            estado.textContent = 'No fue posible abrir la autorización de edición.';
+            return;
+        }
+        authModal ||= bootstrap.Modal.getOrCreateInstance(authModalElement);
+        authPassword.value = '';
+        authPassword.classList.remove('is-invalid');
+        authError.textContent = '';
+        authModal.show();
+        authPassword.focus();
+    }
+
+    // Valida la contraseña en el servidor y obtiene una autorización temporal de un solo uso.
+    async function autorizarEdicionAprobada(event) {
+        event.preventDefault();
+        if (ocupado || !actual || !authPassword.value) return;
+        ocupado = true;
+        authSubmit.disabled = true;
+        try {
+            const respuesta = await solicitar('authorize_edit', {
+                id: actual.id, version: actual.version, admin_password: authPassword.value,
+            });
+            tokenEdicionAprobada = respuesta.token;
+            modoEdicionAprobada = true;
+            cambiosPendientes = false;
+            authModal.hide();
+            mostrarEstado();
+        } catch (error) {
+            authError.textContent = error.message;
+            authPassword.classList.add('is-invalid');
+        } finally {
+            authPassword.value = '';
+            authSubmit.disabled = false;
+            ocupado = false;
+        }
+    }
+
+    // Filtra los equipos disponibles según la orden seleccionada.
+    function cargarEquipos() {
+        equipo.replaceChildren(new Option('Seleccionar equipo', ''));
+        equipos.filter((item) => String(item.orden_servicio_id) === orden.value).forEach((item) => {
+            const opcion = new Option([item.descripcion, item.marca, item.modelo, item.identificacion].filter(Boolean).join(' · '), item.id);
+            if (item.informe_id && String(actual?.id || '') !== String(item.informe_id)) opcion.disabled = true;
+            equipo.add(opcion);
+        });
+        equipo.disabled = !orden.value || Boolean(actual);
+    }
+
+    // Carga empresa y equipo maestros de la orden antes de capturar las mediciones.
+    async function seleccionarOrigen() {
+        const item = equipos.find((registro) => String(registro.id) === equipo.value);
+        const option = orden.options[orden.selectedIndex];
+        if (!item || !option?.dataset.empresa) return;
+        selectEmpresa.value = option.dataset.empresa;
+        if (window.jQuery && jQuery.fn.select2) jQuery(selectEmpresa).trigger('change.select2');
+        await seleccionarEmpresa();
+        const ficha = equiposEmpresa.find((registro) => String(registro.id) === String(item.empresa_equipo_id));
+        const direccionOrden = option.dataset.direccion || ficha?.direccion_id;
+        const contactoOrden = option.dataset.contacto;
+        if (direccionOrden && [...selectDireccion.options].some((opcion) => opcion.value === String(direccionOrden))) {
+            selectDireccion.value = String(direccionOrden);
+            inputDireccionIdInforme.value = selectDireccion.value;
+            cargarEquiposDireccion();
+        }
+        if (contactoOrden && [...selectContacto.options].some((opcion) => opcion.value === String(contactoOrden))) {
+            selectContacto.value = String(contactoOrden);
+            actualizarContactoSeleccionado();
+        }
+        if (!selectEquipo.querySelector(`option[value="${Number(item.empresa_equipo_id)}"]`)) {
+            selectEquipo.add(new Option(etiquetaEquipo(ficha || item), item.empresa_equipo_id));
+        }
+        selectEquipo.value = String(item.empresa_equipo_id);
+        cargarEquipoSeleccionado();
+    }
+
+    // Recupera un informe guardado y repone sus campos de captura y resultados.
+    async function abrir(id) {
+        const respuesta = await fetch(`${api}?action=get&id=${encodeURIComponent(id)}`);
+        const json = await respuesta.json();
+        if (!respuesta.ok) throw new Error(json.error || 'No fue posible abrir el informe.');
+        const { report } = json;
+        actual = report;
+        cambiosPendientes = false;
+        form.dataset.registro = String(report.id);
+        orden.value = String(report.orden_servicio_id);
+        cargarEquipos();
+        equipo.value = String(report.orden_servicio_equipo_id);
+        await seleccionarOrigen();
+        const fichaGuardada = report.datos_informe.equipo;
+        if (fichaGuardada) {
+            inputDescripcion.value = fichaGuardada.descripcion || '';
+            inputMarca.value = fichaGuardada.marca || '';
+            inputModelo.value = fichaGuardada.modelo || '';
+            inputIdentificacion.value = fichaGuardada.identificacion || '';
+            inputSerie.value = fichaGuardada.numero_serie || '';
+            inputUbicacion.value = fichaGuardada.ubicacion || '';
+            inputUnidad.value = fichaGuardada.unidad || '';
+            inputMax.value = normalizarDecimalEquipo(fichaGuardada.capacidad_maxima);
+            inputD.value = normalizarDecimalEquipo(fichaGuardada.division_real);
+            inputE.value = normalizarDecimalEquipo(fichaGuardada.division_verificacion);
+            document.querySelectorAll('.unidad-instrumento').forEach((control) => { control.checked = control.value === inputUnidad.value; });
+        }
+        const contacto = report.datos_informe.contacto_id;
+        const direccion = report.datos_informe.direccion_id;
+        if (direccion && [...selectDireccion.options].some((option) => option.value === direccion)) {
+            selectDireccion.value = direccion;
+            inputDireccionIdInforme.value = direccion;
+        }
+        if (contacto && [...selectContacto.options].some((option) => option.value === contacto)) selectContacto.value = contacto;
+        actualizarContactoSeleccionado();
+        inputFecha.value = report.fecha_informe;
+        inputFolio.value = report.folio || '';
+        document.getElementById('informe-header-folio').textContent = report.folio || '';
+        Object.entries(report.datos_informe).forEach(([name, value]) => {
+            const control = form.elements.namedItem(name);
+            if (!control || typeof value !== 'string') return;
+            if (control.type === 'checkbox') control.checked = value === '1';
+            else control.value = value;
+        });
+        form.querySelectorAll('.carga-sugerida, .carga-exactitud').forEach((control) => {
+            if (control.value) control.dataset.automatica = 'false';
+        });
+        document.querySelectorAll('.prueba-no-aplica').forEach((control) => actualizarNoAplica(control.closest('.prueba-card')));
+        actualizarParametros(false);
+        evaluarInspeccion(false);
+        evaluarTodasLasPruebas(false);
+        mostrarEstado();
+    }
+
+    // Guarda un borrador, lo envía o aplica una decisión administrativa.
+    async function ejecutar(action) {
+        if (ocupado) return;
+        if (action === 'approve' && cambiosPendientes) {
+            estado.textContent = 'Envía los cambios para aprobación antes de aprobar.';
+            return;
+        }
+        if (['save', 'send'].includes(action) && (!orden.value || !equipo.value)) {
+            estado.textContent = 'Selecciona una orden y su equipo';
+            return;
+        }
+        if (action === 'send' && !validarInforme()) return;
+        const datos = {};
+        if (['save', 'send'].includes(action)) {
+            for (const [key, value] of new FormData(form)) {
+                if (/^(inspeccion_[1-6]_(estado|observacion|resultado)|(?:inicial|final)_(?:repetibilidad|excentricidad|exactitud)_[a-z0-9_]+|cierre_servicio)$/.test(key)) datos[key] = value;
+            }
+            datos.contacto_id = selectContacto.value || '';
+            datos.direccion_id = selectDireccion.value || '';
+        }
+        ocupado = true;
+        try {
+            const campos = { id: actual?.id || '', version: actual?.version || '', orden_id: orden.value,
+                equipo_id: equipo.value, fecha: inputFecha.value, datos: JSON.stringify(datos) };
+            if (modoEdicionAprobada) campos.admin_edit_token = tokenEdicionAprobada;
+            const respuesta = await solicitar(action, campos);
+            if (action === 'send' || action === 'save') soloConsulta = true;
+            if (modoEdicionAprobada) {
+                modoEdicionAprobada = false;
+                tokenEdicionAprobada = '';
+            }
+            await abrir(respuesta.id);
+            const url = new URL(window.location.href);
+            url.searchParams.set('id', respuesta.id);
+            if (action === 'send' || action === 'save') url.searchParams.set('modo', 'consulta');
+            window.history.replaceState(null, '', url);
+            if (action === 'save' || action === 'send') {
+                const mensaje = action === 'send'
+                    ? 'El informe se envió para aprobación y permanece pendiente de aprobación.'
+                    : 'Los cambios del informe se guardaron correctamente.';
+                mostrarConfirmacionGuardado(actual?.orden_servicio_id || orden.value, mensaje);
+            }
+        } catch (error) { estado.textContent = error.message; }
+        finally { ocupado = false; }
+    }
+
+    // Inicializa las opciones y abre el registro solicitado desde el listado.
+    async function iniciar() {
+        try {
+            const datos = await solicitar('orders');
+            equipos = datos.equipment;
+            datos.orders.forEach((item) => {
+                const option = new Option(`${item.numero_servicio} · ${item.empresa} · ${item.numero_venta}`, item.id);
+                option.dataset.empresa = item.empresa_id;
+                option.dataset.direccion = item.entrega_direccion_id || '';
+                option.dataset.contacto = item.entrega_contacto_id || '';
+                orden.add(option);
+            });
+            const parametros = new URL(window.location.href).searchParams;
+            const id = parametros.get('id');
+            if (id) await abrir(id);
+            else if (parametros.has('orden') && parametros.has('equipo')) {
+                orden.value = parametros.get('orden');
+                cargarEquipos();
+                equipo.value = parametros.get('equipo');
+                if (!orden.value || !equipo.value) throw new Error('La orden o el equipo indicado no está disponible.');
+                await seleccionarOrigen();
+                mostrarEstado();
+            } else mostrarEstado();
+        } catch (error) { estado.textContent = error.message; }
+    }
+
+    orden.addEventListener('change', () => { cargarEquipos(); selectEmpresa.value = ''; if (window.jQuery && jQuery.fn.select2) jQuery(selectEmpresa).trigger('change.select2'); seleccionarEmpresa(); });
+    equipo.addEventListener('change', () => seleccionarOrigen().then(mostrarEstado).catch((error) => { estado.textContent = error.message; }));
+    form.addEventListener('input', () => { cambiosPendientes = true; alertaGuardado.classList.add('d-none'); });
+    form.addEventListener('change', () => { cambiosPendientes = true; alertaGuardado.classList.add('d-none'); });
+    guardar.addEventListener('click', () => ejecutar('save'));
+    enviar.addEventListener('click', () => ejecutar('send'));
+    aprobar?.addEventListener('click', () => ejecutar('approve'));
+    editarAprobado?.addEventListener('click', iniciarEdicionAprobada);
+    authForm?.addEventListener('submit', autorizarEdicionAprobada);
+    iniciar();
+    return { abrir };
+})();

@@ -13,6 +13,8 @@ if (isset($_GET['consultar_folio_fecha'])) {
     exit;
 }
 
+require_once __DIR__ . '/../backend/auth/bootstrap.php';
+$usuarioInforme = auth_require_permission('informes');
 require __DIR__ . '/../construct/header.php';
 require __DIR__ . '/../backend/empresas/query_all_empresas.php';
 
@@ -35,14 +37,32 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
 ?>
 
 <div class="container my-5 contain shadow-lg informe-contenedor">
-    <form action="<?= $prefijoRuta ?>fpdf/informePDF.php" method="post" id="form_informe">
+    <div class="row g-3 px-3 pb-3" id="origen-informe">
+        <div class="col-md-6"><label for="informe-orden" class="form-label">Orden de servicio</label><select id="informe-orden" class="form-select"><option value="">Seleccionar orden</option></select></div>
+        <div class="col-md-6"><label for="informe-equipo-orden" class="form-label">Equipo de la orden</label><select id="informe-equipo-orden" class="form-select" disabled><option value="">Seleccionar equipo</option></select></div>
+    </div>
+    <form id="form_informe" data-rol="<?= htmlspecialchars($usuarioInforme['rol'], ENT_QUOTES, 'UTF-8') ?>" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
         <div class="row">
             <div class="col text-center mt-3 mb-4">
                 <h3><i class="bi bi-patch-check" id="ico_informe"></i></h3>
-                <h1>Informe de Pruebas Metrológicas</h1>
+                <h1 class="h2 mb-1 d-flex flex-wrap align-items-baseline gap-2"><span>Informe de Pruebas Metrológicas</span><span id="estado-registro-informe" class="badge text-bg-secondary">Nuevo borrador</span><span id="informe-header-folio" class="app-page-header-number"><?= htmlspecialchars($folioSugerido, ENT_QUOTES, 'UTF-8') ?></span></h1>
                 <p class="text-muted mb-0">Informe técnico de servicio - V1</p>
-                <div class="app-page-header-meta justify-content-center mt-2"><span class="app-page-header-meta-item">Informe <strong id="informe-header-folio"><?= htmlspecialchars($folioSugerido, ENT_QUOTES, 'UTF-8') ?></strong></span></div>
+                <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mt-3" data-page-header-actions>
+                    <button type="button" class="btn btn-success" id="informe-guardar">Guardar cambios</button>
+                    <button type="button" class="btn btn-primary" id="informe-enviar">Enviar para aprobación</button>
+                    <a id="informe-editar-consulta" class="btn btn-primary" hidden>Editar informe</a>
+                    <?php if ($usuarioInforme['rol'] === 'administrador'): ?>
+                    <button type="button" class="btn btn-success" id="informe-aprobar" hidden>Aprobar informe</button>
+                    <button type="button" class="btn btn-warning" id="informe-editar-aprobado" hidden>Editar informe</button>
+                    <?php endif; ?>
+                    <button id="informe-imprimir-registro" class="btn btn-secondary" type="submit" form="informe-imprimir-form" hidden><i class="bi bi-printer" aria-hidden="true"></i> Imprimir informe</button>
+                </div>
             </div>
+        </div>
+
+        <div id="informe-guardado-alerta" class="alert alert-success d-none d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2" role="status" aria-live="polite">
+            <span id="informe-guardado-mensaje">Los cambios del informe se guardaron correctamente.</span>
+            <a id="informe-volver-orden" class="btn btn-success btn-sm">Volver a la orden de servicio</a>
         </div>
 
         <section class="informe-seccion">
@@ -55,7 +75,7 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
                 <div class="col-md-8">
                     <label class="form-label" for="input_num_inf">No. de Informe</label>
                     <input class="form-control" type="text" id="input_num_inf" name="input_num_inf" value="<?= htmlspecialchars($folioSugerido, ENT_QUOTES, 'UTF-8') ?>" pattern="\d{5}" maxlength="5" inputmode="numeric" readonly required>
-                    <div class="form-text">Folio previsto; se reserva definitivamente al generar el PDF.</div>
+                    <div class="form-text">Folio previsto; se reserva al guardar el informe.</div>
                 </div>
             </div>
         </section>
@@ -247,21 +267,24 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
         </section>
 
         <div id="errores_informe" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
-        <div class="d-grid gap-2 col-lg-7 mx-auto py-4" data-page-header-actions>
-            <button type="button" form="form_informe" class="btn btn-outline-danger btn-lg" id="btn_restablecer_informe">
-                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> RESTABLECER INFORME
-            </button>
-            <button type="submit" form="form_informe" class="btn btn-outline-secondary btn-lg" data-informe-accion="formato" formnovalidate>
-                GENERAR FORMATO DE TOMA DE DATOS
-            </button>
-            <button type="submit" form="form_informe" class="btn btn-success btn-lg" data-informe-accion="descargar">GENERAR Y DESCARGAR PDF</button>
-            <button type="submit" form="form_informe" class="btn btn-secondary btn-lg" data-informe-accion="continuar">GENERAR PDF Y CONTINUAR CON OTRO EQUIPO</button>
-        </div>
     </form>
+    <form id="informe-imprimir-form" action="../fpdf/informePDF.php" method="post" target="_blank" hidden>
+        <input type="hidden" name="informe_registro_id" id="informe-id-imprimir">
+    </form>
+    <?php if ($usuarioInforme['rol'] === 'administrador'): ?>
+    <div class="modal fade" id="informe-admin-auth-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog"><div class="modal-content"><form id="informe-admin-auth-form">
+            <div class="modal-header"><h2 class="modal-title h5">Autorizar edición</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body"><label class="form-label" for="informe-admin-password">Contraseña de administrador</label><input id="informe-admin-password" class="form-control" type="password" autocomplete="current-password" required maxlength="128"><div id="informe-admin-auth-error" class="invalid-feedback"></div></div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary" id="informe-admin-auth-submit">Autorizar</button></div>
+        </form></div></div>
+    </div>
+    <?php endif; ?>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="<?= $prefijoRuta ?>js/informe.js?v=<?= $versionInformeJs ?>"></script>
+<script src="<?= $prefijoRuta ?>js/informe-registro.js?v=<?= filemtime(__DIR__ . '/../js/informe-registro.js') ?>"></script>
 
 <?php require __DIR__ . '/../construct/footer.html'; ?>

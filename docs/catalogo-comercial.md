@@ -50,6 +50,10 @@ Las migraciones locales están en `database/migrations/20261015_catalogo_comerci
 
 La migración crea `catalogo_categorias_comerciales`, `catalogo_items_comerciales` y `catalogo_item_costos_operacion`, y amplía `cotizacion_partidas` sin eliminar registros existentes. El directorio `database/` es local y está excluido de Git.
 
+El 11 de noviembre de 2026 se creó únicamente en la base local la tabla `catalogo_configuracion_costos`, mediante `database/migrations/20261111_catalogo_configuracion_costos.sql`. Guarda una sola tasa USD/MXN vigente, editable manualmente, sin historial. El registro inicial queda sin tasa hasta que un administrador la capture y aplique.
+
+La página `Tipo de cambio`, disponible solo para administradores en Catálogo comercial, aplica manualmente la tasa vigente y recalcula en una transacción el costo real y el precio calculado de todos los productos USD. Conserva el precio al público manual, no cambia partidas de cotizaciones existentes y usa la tasa central al guardar productos nuevos o editados en USD. El punto de restauración de los datos locales previo a esta interfaz está en `database/backups/antes_pantalla_tipo_cambio_20261111.sql`.
+
 La base de producción `servico1_digitapp2024` en HostGator fue homologada el 15 de octubre de 2026 mediante una migración aditiva compatible con Percona Server 5.7.44. Se verificaron las tres tablas, 15 categorías iniciales, siete columnas nuevas en `cotizacion_partidas`, su índice y su relación con el catálogo. Producción conserva sus 160 partidas anteriores y no recibió productos, servicios ni costos operativos de prueba.
 
 El archivo local `database/20261015_catalogo_pruebas.sql` carga cinco productos y cinco servicios marcados con `[PRUEBA]`, sin relacionarlos con proveedores reales. Sirven únicamente para revisar las columnas y pueden identificarse por códigos terminados en `TEST01` a `TEST05`.

@@ -1,9 +1,10 @@
 <?php
 require __DIR__ . '/../backend/ordenes_servicio/common.php';
+$usuarioOrdenServicio = auth_require_permission('operacion');
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
-<div class="container mt-5 mb-5 contain shadow-lg empresa-detalle detail-page" data-ov-csrf="<?= ov_escape($_SESSION['ordenes_venta_csrf']) ?>">
+<div class="container mt-5 mb-5 contain shadow-lg empresa-detalle detail-page" data-ov-csrf="<?= ov_escape($_SESSION['ordenes_venta_csrf']) ?>" data-informe-csrf="<?= ov_escape(auth_csrf()) ?>" data-es-administrador="<?= $usuarioOrdenServicio['rol'] === 'administrador' ? '1' : '0' ?>">
     <div class="row align-items-center pt-3 pb-4 mb-4 empresa-detalle-header"><div class="col"><p class="empresa-header-kicker mb-1">Operación</p><h1 class="h2 mb-1 d-flex flex-wrap align-items-baseline gap-2"><span>Orden de servicio</span><span id="os-number" class="ov-title-number"></span><span id="os-status" class="badge os-status ov-title-status d-none"></span></h1><p class="empresa-header-subtitle mb-0">Documento operativo y evidencia para firma del cliente</p></div><div class="col-12 col-lg-auto mt-3 mt-lg-0 d-flex flex-column flex-sm-row gap-2"><a id="os-print" class="btn btn-success d-none" target="_blank" rel="noopener"><i class="bi bi-printer" aria-hidden="true"></i> Imprimir orden</a><a id="os-edit" class="btn btn-secondary d-none"><i class="bi bi-pencil" aria-hidden="true"></i> Editar orden</a><a href="ordenes_servicio.php" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver</a></div></div>
     <div id="mensaje_servicio" class="alert d-none mt-4" role="status" aria-live="polite"></div>
     <div id="os-detail" class="d-none">
@@ -13,5 +14,5 @@ require __DIR__ . '/../construct/header.php';
         <section class="card mb-4 empresa-form-card empresa-detail-section"><div class="card-body empresa-card-body"><div class="empresa-section-heading mb-3"><p class="empresa-section-kicker mb-1">Equipos</p><h2 class="h5 mb-0">Equipos incluidos en el servicio</h2><p class="empresa-notes-help mb-0">Selecciona un equipo activo de la dirección de entrega. En instalaciones de SERVICOM puedes añadir equipos de cualquier dirección de la empresa.</p></div><div class="row g-2 align-items-end mb-4"><div class="col-md-9"><label class="form-label" for="os-detail-equipment-select">Equipo de la empresa</label><select class="form-select" id="os-detail-equipment-select"><option value="">Selecciona un equipo</option></select></div><div class="col-md-3"><button class="btn btn-secondary w-100" id="os-detail-add-equipment" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Añadir equipo</button></div></div><div class="table-responsive data-table-shell table-wide"><table id="os-detail-equipment" class="table table-striped align-middle mb-0"><thead><tr><th>Descripción de equipo</th><th>Ubicación</th><th>Marca</th><th>Modelo</th><th>Identificación</th><th>Serie</th><th>Capacidad</th><th>División real</th><th>División de verificación</th><th>Clase de exactitud</th></tr></thead><tbody id="os-detail-equipment-body"></tbody></table></div><div id="os-detail-equipment-empty" class="alert alert-info mt-3 mb-0 d-none">Esta orden no tiene equipos registrados.</div></div></section>
     </div>
 </div>
-<script src="../js/ordenes-servicio-common.js?v=20261015-1"></script><script src="../js/verOrdenServicio.js?v=20261104-1"></script>
+<script src="../js/ordenes-servicio-common.js?v=20261015-1"></script><script src="../js/verOrdenServicio.js?v=<?= filemtime(__DIR__ . '/../js/verOrdenServicio.js') ?>"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

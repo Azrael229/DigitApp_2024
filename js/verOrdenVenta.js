@@ -33,6 +33,8 @@ function ovRenderServiceOrders(items) {
         const numberCell = ovCell(row, '', 'table-nowrap');
         const number = document.createElement('a');
         number.className = 'entity-link fw-semibold';
+        number.target = '_blank';
+        number.rel = 'noopener noreferrer';
         number.textContent = item.numero_servicio;
         number.href = 'ver_orden_servicio.php?id=' + Number(item.id);
         numberCell.replaceChildren(number);

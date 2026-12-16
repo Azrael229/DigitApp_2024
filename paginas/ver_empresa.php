@@ -176,19 +176,27 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
                     <div>
                         <p class="empresa-section-kicker mb-1">Historial comercial</p>
                         <h2 class="h5 card-title mb-1">Actividad relacionada</h2>
-                        <p class="empresa-notes-help mb-0">Consulta las oportunidades y cotizaciones vinculadas con esta empresa.</p>
+                        <p class="empresa-notes-help mb-0">Consulta las oportunidades y órdenes vinculadas con esta empresa.</p>
                     </div>
                 </div>
                 <ul class="nav nav-tabs empresa-history-tabs" id="empresa-historial-tabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="empresa-oportunidades-tab" data-bs-toggle="tab" data-bs-target="#empresa-oportunidades-pane" type="button" role="tab" aria-controls="empresa-oportunidades-pane" aria-selected="true">Oportunidades</button>
+                        <button class="nav-link active" id="empresa-oportunidades-tab" data-bs-toggle="tab" data-bs-target="#empresa-oportunidades-pane" type="button" role="tab" aria-controls="empresa-oportunidades-pane" aria-selected="true">Oportunidades comerciales</button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="empresa-cotizaciones-tab" data-bs-toggle="tab" data-bs-target="#empresa-cotizaciones-pane" type="button" role="tab" aria-controls="empresa-cotizaciones-pane" aria-selected="false">Cotizaciones</button>
+                        <button class="nav-link" id="empresa-ventas-tab" data-bs-toggle="tab" data-bs-target="#empresa-ventas-pane" type="button" role="tab" aria-controls="empresa-ventas-pane" aria-selected="false">Órdenes de venta</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="empresa-servicios-tab" data-bs-toggle="tab" data-bs-target="#empresa-servicios-pane" type="button" role="tab" aria-controls="empresa-servicios-pane" aria-selected="false">Órdenes de servicio</button>
                     </li>
                 </ul>
                 <div class="tab-content" id="empresa-historial-contenido">
                     <div class="tab-pane fade show active empresa-history-pane" id="empresa-oportunidades-pane" role="tabpanel" aria-labelledby="empresa-oportunidades-tab" tabindex="0">
+                        <?php if (auth_has_permission('comercial', $authUser)): ?>
+                            <div class="d-flex justify-content-end mb-3">
+                                <a id="btn_nueva_oportunidad_empresa" class="btn btn-secondary" href="form_oportunidad.php"><i class="bi bi-plus-lg" aria-hidden="true"></i> Añadir nueva oportunidad comercial</a>
+                            </div>
+                        <?php endif; ?>
                         <div class="table-responsive data-table-shell data-table-managed empresa-table-wrap table-wide">
                             <table id="tabla_oportunidades_empresa" class="table table-secondary table-striped align-middle mb-0 w-100">
                                 <caption class="visually-hidden">Oportunidades comerciales relacionadas con la empresa</caption>
@@ -207,20 +215,31 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
                             </table>
                         </div>
                     </div>
-                    <div class="tab-pane fade empresa-history-pane" id="empresa-cotizaciones-pane" role="tabpanel" aria-labelledby="empresa-cotizaciones-tab" tabindex="0">
+                    <div class="tab-pane fade empresa-history-pane" id="empresa-ventas-pane" role="tabpanel" aria-labelledby="empresa-ventas-tab" tabindex="0">
                         <div class="table-responsive data-table-shell data-table-managed empresa-table-wrap table-wide">
-                            <table id="tabla_cotizaciones_empresa" class="table table-secondary table-striped align-middle mb-0 w-100">
-                                <caption class="visually-hidden">Cotizaciones relacionadas con la empresa</caption>
+                            <table id="tabla_ventas_empresa" class="table table-secondary table-striped align-middle mb-0 w-100">
+                                <caption class="visually-hidden">Órdenes de venta relacionadas con la empresa</caption>
                                 <thead>
                                     <tr>
                                         <th scope="col">Fecha</th>
                                         <th scope="col">Número</th>
-                                        <th scope="col" class="table-contacto-column">Contacto</th>
-                                        <th scope="col">Importe</th>
+                                        <th scope="col">Oportunidad comercial</th>
+                                        <th scope="col">Importe sin IVA</th>
                                         <th scope="col">Estatus</th>
-                                        <th scope="col">Registro</th>
                                     </tr>
                                 </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade empresa-history-pane" id="empresa-servicios-pane" role="tabpanel" aria-labelledby="empresa-servicios-tab" tabindex="0">
+                        <div class="table-responsive data-table-shell data-table-managed empresa-table-wrap table-wide">
+                            <table id="tabla_servicios_empresa" class="table table-secondary table-striped align-middle mb-0 w-100">
+                                <caption class="visually-hidden">Órdenes de servicio relacionadas con la empresa</caption>
+                                <thead><tr>
+                                    <th scope="col">Fecha</th><th scope="col">Número</th><th scope="col">Orden de venta</th>
+                                    <th scope="col">Tipo</th><th scope="col">Estatus</th>
+                                </tr></thead>
                                 <tbody></tbody>
                             </table>
                         </div>
@@ -236,8 +255,7 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261008-2"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
-<script src="<?= $prefijoRuta ?>js/cotizaciones-status.js?v=20261003-1"></script>
 <?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261009-1"></script><?php endif; ?>
-<script src="<?= $prefijoRuta ?>js/ver_empresa.js?v=20261109-1"></script>
+<script src="<?= $prefijoRuta ?>js/ver_empresa.js?v=20261215-2"></script>
 
 <?php require (__DIR__ . "/../construct/footer.html"); ?>

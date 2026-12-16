@@ -2,17 +2,43 @@
 require_once __DIR__ . '/../backend/auth/bootstrap.php';
 auth_require_permission('informes');
 require __DIR__ . '/fpdf.php';
-require_once __DIR__ . '/../backend/helpers/folio_informe.php';
 require __DIR__ . '/../config/conexion.php';
 
-// Sustituye los textos recibidos por datos maestros y admite selecciones parciales en el formato de campo.
-function cargarDatosMaestrosInforme(mysqli $conexion, bool $permitirParcial = false): void
+// Recupera un informe aprobado para imprimirlo bajo demanda sin almacenar archivos PDF.
+if (isset($_POST['informe_registro_id'])) {
+    $idRegistro = filter_var($_POST['informe_registro_id'], FILTER_VALIDATE_INT);
+    if (!$idRegistro || $idRegistro < 1) { http_response_code(422); exit('Informe no válido.'); }
+    $consultaRegistro = $conexion->prepare('SELECT i.folio, i.fecha_informe, i.estado, i.datos_informe,
+        oe.empresa_equipo_id, ov.empresa_id FROM informes_metrologicos i
+        JOIN orden_servicio_equipos oe ON oe.id=i.orden_servicio_equipo_id AND oe.orden_servicio_id=i.orden_servicio_id
+        JOIN ordenes_servicio os ON os.id=i.orden_servicio_id JOIN ordenes_venta ov ON ov.id=os.orden_venta_id WHERE i.id=? AND i.estado=\'aprobado\'');
+    $consultaRegistro->bind_param('i', $idRegistro);
+    $consultaRegistro->execute();
+    $registro = $consultaRegistro->get_result()->fetch_assoc();
+    $consultaRegistro->close();
+    if (!$registro) { http_response_code(404); exit('Informe no encontrado.'); }
+    $datosRegistro = json_decode($registro['datos_informe'], true);
+    if (!is_array($datosRegistro)) { http_response_code(422); exit('Datos de informe no válidos.'); }
+    $_POST = array_filter($datosRegistro, 'is_string');
+    $_POST['inf_fecha'] = $registro['fecha_informe'];
+    $_POST['select_empresa'] = $registro['empresa_id'];
+    $_POST['equipo_id'] = $registro['empresa_equipo_id'];
+    $_POST['select_contacto'] = $datosRegistro['contacto_id'] ?? '';
+    $_POST['direccion_id'] = $datosRegistro['direccion_id'] ?? '';
+    define('INFORME_FOLIO_FORZADO', $registro['folio']);
+} else {
+    http_response_code(400);
+    exit('Selecciona un informe aprobado para imprimir.');
+}
+
+// Sustituye los textos del informe por los datos maestros vigentes del cliente y el equipo.
+function cargarDatosMaestrosInforme(mysqli $conexion): void
 {
     $empresaId = filter_var($_POST['select_empresa'] ?? null, FILTER_VALIDATE_INT);
     $contactoId = filter_var($_POST['select_contacto'] ?? null, FILTER_VALIDATE_INT);
     $direccionId = filter_var($_POST['direccion_id'] ?? null, FILTER_VALIDATE_INT);
     $equipoId = filter_var($_POST['equipo_id'] ?? null, FILTER_VALIDATE_INT);
-    if (!$permitirParcial && (!$empresaId || !$contactoId || !$direccionId || !$equipoId)) {
+    if (!$empresaId || !$contactoId || !$direccionId || !$equipoId) {
         throw new InvalidArgumentException('Selecciona empresa, contacto, dirección y equipo registrados.');
     }
     foreach (['nombre_empresa', 'nombre_contacto', 'correo_contacto', 'dir_empresa', 'desc_inst',
@@ -61,8 +87,7 @@ function cargarDatosMaestrosInforme(mysqli $conexion, bool $permitirParcial = fa
         $equipo = $consulta->get_result()->fetch_assoc();
         $consulta->close();
     }
-    if ((!$permitirParcial && (!$contacto || !$direccion || !$equipo))
-        || ($contactoId && !$contacto) || ($direccionId && !$direccion) || ($equipoId && !$equipo)) {
+    if (!$contacto || !$direccion || !$equipo) {
         throw new InvalidArgumentException('Los datos seleccionados ya no corresponden entre sí. Actualiza el formulario.');
     }
     $_POST['nombre_empresa'] = trim(implode(' ', array_filter([
@@ -98,11 +123,23 @@ function cargarDatosMaestrosInforme(mysqli $conexion, bool $permitirParcial = fa
         $_POST['max'] = formatearMagnitudInforme($equipo['capacidad_maxima'], $decimalesEquipo);
         $_POST['d'] = formatearMagnitudInforme($equipo['division_real'], $decimalesEquipo);
         $_POST['e'] = formatearMagnitudInforme($equipo['division_verificacion'], $decimalesEquipo);
-        if (datoPost('min') !== '') {
-            $_POST['min'] = formatearMagnitudInforme(datoPost('min'), $decimalesEquipo);
-        }
-        $_POST['clase'] = $equipo['clase_exactitud'];
+        $configuracionClase = clasificarInstrumentoInforme((float) $equipo['capacidad_maxima'], (float) $equipo['division_verificacion']);
+        $_POST['clase'] = $configuracionClase['clase'] ?? '';
+        $_POST['min'] = $configuracionClase
+            ? formatearMagnitudInforme((float) $equipo['division_verificacion'] * $configuracionClase['factor_min'], $decimalesEquipo)
+            : '';
     }
+}
+
+// Deriva Clase y Min con los mismos límites usados por el formulario metrológico.
+function clasificarInstrumentoInforme(float $maximo, float $divisionE): ?array
+{
+    if ($maximo <= 0 || $divisionE <= 0) return null;
+    $divisiones = $maximo / $divisionE;
+    if ($divisiones <= 1000) return ['clase' => 'Ordinaria', 'factor_min' => 10];
+    if ($divisiones <= 10000) return ['clase' => 'Media', 'factor_min' => 20];
+    if ($divisiones <= 100000) return ['clase' => 'Fina', 'factor_min' => 50];
+    return ['clase' => 'Especial', 'factor_min' => 50];
 }
 
 // Obtiene un valor escalar del POST sin emitir avisos por claves ausentes.
@@ -550,12 +587,11 @@ class InformePDF extends FPDF
             $emts[] = numeroPost($fase . '_exactitud_emt_' . $i);
         }
         $divisionE = numeroPost('e');
-        $minimoInstrumento = numeroPost('min');
         $maximoInstrumento = numeroPost('max');
         $configuracion = $this->configuracionClaseGrafica(datoPost('clase'));
         if (in_array(null, $cargas, true) || in_array(null, $errores, true) || in_array(null, $emts, true)
-            || $divisionE === null || $divisionE <= 0 || $minimoInstrumento === null || $maximoInstrumento === null
-            || $maximoInstrumento <= $minimoInstrumento || $configuracion === null) {
+            || $divisionE === null || $divisionE <= 0 || $maximoInstrumento === null || $maximoInstrumento <= 0
+            || $configuracion === null) {
             $this->SetFont('Arial', 'I', 7);
             $this->SetXY($x + 2, $y + $alto / 2 - 2);
             $this->Cell($ancho - 4, 4, $this->texto('Sin datos suficientes para graficar.'), 0, 0, 'C');
@@ -819,8 +855,7 @@ function dibujarPaginaPruebas(InformePDF $pdf, string $fase, string $tituloPagin
 
 try {
     $conexion->set_charset('utf8mb4');
-    $esFormatoTomaDatos = datoPost('modo_formato') === 'toma_datos';
-    cargarDatosMaestrosInforme($conexion, $esFormatoTomaDatos);
+    cargarDatosMaestrosInforme($conexion);
     $conexion->close();
 } catch (InvalidArgumentException $error) {
     if (isset($conexion) && $conexion instanceof mysqli) {
@@ -830,16 +865,14 @@ try {
     exit($error->getMessage());
 }
 
-$erroresDivisionReal = $esFormatoTomaDatos ? [] : validarIndicacionesPost();
+$erroresDivisionReal = validarIndicacionesPost();
 if ($erroresDivisionReal !== []) {
     http_response_code(422);
     exit('División real no válida. Revise las indicaciones de: ' . implode(', ', $erroresDivisionReal) . '. Todas deben ser múltiplos de d=' . datoPost('d') . '.');
 }
 
 try {
-    $folio = defined('INFORME_FOLIO_FORZADO')
-        ? trim((string) constant('INFORME_FOLIO_FORZADO'))
-        : reservarSiguienteFolioInforme(datoPost('inf_fecha'));
+    $folio = trim((string) constant('INFORME_FOLIO_FORZADO'));
 } catch (RuntimeException $error) {
     http_response_code(500);
     exit('No fue posible asignar el folio consecutivo del informe.');
@@ -859,8 +892,4 @@ dibujarPaginaPruebas($pdf, 'inicial', 'PRUEBAS METROLÓGICAS INICIALES', 'Exacti
 $pdf->AddPage();
 dibujarPaginaPruebas($pdf, 'final', 'PRUEBAS METROLÓGICAS FINALES', 'Exactitud - Comportamiento final');
 $nombreArchivo = 'Informe_SERVICOM_' . $folio . '.pdf';
-if (defined('INFORME_PDF_DESTINO')) {
-    $pdf->Output('F', (string) constant('INFORME_PDF_DESTINO'));
-} else {
-    $pdf->Output('D', $nombreArchivo, true);
-}
+$pdf->Output('D', $nombreArchivo, true);

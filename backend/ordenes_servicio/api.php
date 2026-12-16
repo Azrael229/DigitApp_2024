@@ -200,11 +200,29 @@ try {
             $id = (int) $conexion->insert_id;
         }
 
-        ov_query($conexion, 'DELETE FROM orden_servicio_equipos WHERE orden_servicio_id = ?', 'i', [$id])->close();
+        // Conserva los identificadores usados por informes y actualiza solo la selección de la orden.
+        $existingEquipment = ov_rows($conexion, 'SELECT id, empresa_equipo_id FROM orden_servicio_equipos
+            WHERE orden_servicio_id = ?', 'i', [$id]);
+        $existingByEquipment = [];
+        foreach ($existingEquipment as $existing) {
+            $equipmentId = (int) $existing['empresa_equipo_id'];
+            $existingByEquipment[$equipmentId] = (int) $existing['id'];
+            if (!in_array($equipmentId, $equipmentIds, true)) {
+                $reports = ov_rows($conexion, 'SELECT id FROM informes_metrologicos WHERE orden_servicio_equipo_id = ? LIMIT 1',
+                    'i', [(int) $existing['id']]);
+                if ($reports) throw new InvalidArgumentException('No se puede retirar un equipo que tiene informes metrológicos asociados.');
+                ov_query($conexion, 'DELETE FROM orden_servicio_equipos WHERE id = ?', 'i', [(int) $existing['id']])->close();
+            }
+        }
         $position = 0;
         foreach ($equipmentIds as $equipmentId) {
             $position++;
-            os_insert_equipment($conexion, $id, (int) $source['order']['empresa_id'], $equipmentId, $position);
+            if (isset($existingByEquipment[$equipmentId])) {
+                ov_query($conexion, 'UPDATE orden_servicio_equipos SET posicion = ? WHERE id = ?', 'ii',
+                    [$position, $existingByEquipment[$equipmentId]])->close();
+            } else {
+                os_insert_equipment($conexion, $id, (int) $source['order']['empresa_id'], $equipmentId, $position);
+            }
         }
         ov_query($conexion, 'UPDATE ordenes_venta SET updated_at = CURRENT_TIMESTAMP,
             version = version + 1 WHERE id = ?', 'i', [$saleOrderId])->close();

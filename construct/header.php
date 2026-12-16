@@ -5,27 +5,27 @@ $authUser = auth_require_login();
 $currentScript = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
 $navigationPages = [
     'index.php' => ['title' => 'Inicio', 'group' => 'inicio'],
-    'empresas.php' => ['title' => 'Empresas', 'group' => 'clientes'],
-    'form_empresa.php' => ['title' => 'Empresas', 'group' => 'clientes'],
-    'ver_empresa.php' => ['title' => 'Empresas', 'group' => 'clientes'],
-    'form_direccion_empresa.php' => ['title' => 'Empresas', 'group' => 'clientes'],
-    'form_equipo_empresa.php' => ['title' => 'Empresas', 'group' => 'clientes'],
-    'contactos.php' => ['title' => 'Contactos', 'group' => 'clientes'],
-    'form_contacto.php' => ['title' => 'Contactos', 'group' => 'clientes'],
-    'ver_contacto.php' => ['title' => 'Contactos', 'group' => 'clientes'],
-    'oportunidades.php' => ['title' => 'Oportunidades comerciales', 'group' => 'comercial'],
-    'form_oportunidad.php' => ['title' => 'Oportunidades comerciales', 'group' => 'comercial'],
-    'ver_oportunidad.php' => ['title' => 'Oportunidades comerciales', 'group' => 'comercial'],
-    'tablaCotizaciones.php' => ['title' => 'Cotizaciones', 'group' => 'comercial'],
-    'nuevaCotizacion.php' => ['title' => 'Cotizaciones', 'group' => 'comercial'],
-    'ver_cotizacion.php' => ['title' => 'Cotizaciones', 'group' => 'comercial'],
-    'ordenes_venta.php' => ['title' => 'Órdenes de venta', 'group' => 'comercial'],
-    'form_orden_venta.php' => ['title' => 'Órdenes de venta', 'group' => 'comercial'],
-    'ver_orden_venta.php' => ['title' => 'Órdenes de venta', 'group' => 'comercial'],
-    'ordenes_servicio.php' => ['title' => 'Órdenes de servicio', 'group' => 'operacion'],
-    'form_orden_servicio.php' => ['title' => 'Órdenes de servicio', 'group' => 'operacion'],
-    'ver_orden_servicio.php' => ['title' => 'Órdenes de servicio', 'group' => 'operacion'],
-    'informe.php' => ['title' => 'Informes metrológicos', 'group' => 'operacion'],
+    'empresas.php' => ['title' => 'Empresas', 'group' => 'empresas'],
+    'form_empresa.php' => ['title' => 'Empresas', 'group' => 'empresas'],
+    'ver_empresa.php' => ['title' => 'Empresas', 'group' => 'empresas'],
+    'form_direccion_empresa.php' => ['title' => 'Empresas', 'group' => 'empresas'],
+    'form_equipo_empresa.php' => ['title' => 'Empresas', 'group' => 'empresas'],
+    'contactos.php' => ['title' => 'Contactos', 'group' => 'empresas'],
+    'form_contacto.php' => ['title' => 'Contactos', 'group' => 'empresas'],
+    'ver_contacto.php' => ['title' => 'Contactos', 'group' => 'empresas'],
+    'oportunidades.php' => ['title' => 'Oportunidades comerciales', 'group' => 'oportunidades'],
+    'form_oportunidad.php' => ['title' => 'Oportunidades comerciales', 'group' => 'oportunidades'],
+    'ver_oportunidad.php' => ['title' => 'Oportunidades comerciales', 'group' => 'oportunidades'],
+    'tablaCotizaciones.php' => ['title' => 'Cotizaciones', 'group' => 'oportunidades'],
+    'nuevaCotizacion.php' => ['title' => 'Cotizaciones', 'group' => 'oportunidades'],
+    'ver_cotizacion.php' => ['title' => 'Cotizaciones', 'group' => 'oportunidades'],
+    'ordenes_venta.php' => ['title' => 'Órdenes de venta', 'group' => 'ordenes_venta'],
+    'form_orden_venta.php' => ['title' => 'Órdenes de venta', 'group' => 'ordenes_venta'],
+    'ver_orden_venta.php' => ['title' => 'Órdenes de venta', 'group' => 'ordenes_venta'],
+    'ordenes_servicio.php' => ['title' => 'Órdenes de servicio', 'group' => 'ordenes_servicio'],
+    'form_orden_servicio.php' => ['title' => 'Órdenes de servicio', 'group' => 'ordenes_servicio'],
+    'ver_orden_servicio.php' => ['title' => 'Órdenes de servicio', 'group' => 'ordenes_servicio'],
+    'informe.php' => ['title' => 'Informes metrológicos', 'group' => 'ordenes_servicio'],
     'productos.php' => ['title' => 'Productos', 'group' => 'productos'],
     'form_producto.php' => ['title' => 'Productos', 'group' => 'productos'],
     'ver_producto.php' => ['title' => 'Productos', 'group' => 'productos'],
@@ -63,7 +63,7 @@ if (!empty($authUser['debe_cambiar_password']) && $currentScript !== 'mi_cuenta.
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="<?= $prefijoRuta ?>estilos/style.css?v=20261208-3">
+    <link rel="stylesheet" href="<?= $prefijoRuta ?>estilos/style.css?v=20261209-1">
     <script src="<?= $prefijoRuta ?>js/date-format.js?v=20261009-1"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script defer src="<?= $prefijoRuta ?>js/app-state.js?v=20261110-2"></script>
@@ -77,13 +77,14 @@ if (!empty($authUser['debe_cambiar_password']) && $currentScript !== 'mi_cuenta.
             <ul class="navbar-nav me-auto mb-2 mb-xl-0">
                 <li class="nav-item<?= $activeNavigationGroup === 'inicio' ? ' active' : '' ?>"><a class="nav-link<?= $isCurrentSection('Inicio') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>index.php"<?= $isCurrentSection('Inicio') ? ' aria-current="page"' : '' ?>>Inicio</a></li>
                 <?php if (auth_has_permission('clientes', $authUser)): ?>
-                <li class="nav-item dropdown<?= $activeNavigationGroup === 'clientes' ? ' active' : '' ?>"><a class="nav-link dropdown-toggle<?= $activeNavigationGroup === 'clientes' ? ' active' : '' ?>" href="#" role="button" data-bs-toggle="dropdown"<?= $activeNavigationGroup === 'clientes' ? ' aria-current="true"' : '' ?>>Clientes</a><ul class="dropdown-menu"><li><a class="dropdown-item<?= $isCurrentSection('Empresas') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/empresas.php"<?= $isCurrentSection('Empresas') ? ' aria-current="page"' : '' ?>>Empresas</a></li><li><a class="dropdown-item<?= $isCurrentSection('Contactos') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/contactos.php"<?= $isCurrentSection('Contactos') ? ' aria-current="page"' : '' ?>>Contactos</a></li></ul></li>
+                <li class="nav-item<?= $activeNavigationGroup === 'empresas' ? ' active' : '' ?>"><a class="nav-link<?= $activeNavigationGroup === 'empresas' ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/empresas.php"<?= $activeNavigationGroup === 'empresas' ? ' aria-current="page"' : '' ?>>Empresas</a></li>
                 <?php endif; ?>
                 <?php if (auth_has_permission('comercial', $authUser)): ?>
-                <li class="nav-item dropdown<?= $activeNavigationGroup === 'comercial' ? ' active' : '' ?>"><a class="nav-link dropdown-toggle<?= $activeNavigationGroup === 'comercial' ? ' active' : '' ?>" href="#" role="button" data-bs-toggle="dropdown"<?= $activeNavigationGroup === 'comercial' ? ' aria-current="true"' : '' ?>>Comercial</a><ul class="dropdown-menu"><li><a class="dropdown-item<?= $isCurrentSection('Oportunidades comerciales') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/oportunidades.php"<?= $isCurrentSection('Oportunidades comerciales') ? ' aria-current="page"' : '' ?>>Oportunidades comerciales</a></li><li><a class="dropdown-item<?= $isCurrentSection('Cotizaciones') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/tablaCotizaciones.php"<?= $isCurrentSection('Cotizaciones') ? ' aria-current="page"' : '' ?>>Cotizaciones</a></li><li><a class="dropdown-item<?= $isCurrentSection('Órdenes de venta') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/ordenes_venta.php"<?= $isCurrentSection('Órdenes de venta') ? ' aria-current="page"' : '' ?>>Órdenes de venta</a></li></ul></li>
+                <li class="nav-item<?= $activeNavigationGroup === 'oportunidades' ? ' active' : '' ?>"><a class="nav-link<?= $activeNavigationGroup === 'oportunidades' ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/oportunidades.php"<?= $activeNavigationGroup === 'oportunidades' ? ' aria-current="page"' : '' ?>>Oportunidades comerciales</a></li>
+                <li class="nav-item<?= $activeNavigationGroup === 'ordenes_venta' ? ' active' : '' ?>"><a class="nav-link<?= $activeNavigationGroup === 'ordenes_venta' ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/ordenes_venta.php"<?= $activeNavigationGroup === 'ordenes_venta' ? ' aria-current="page"' : '' ?>>Órdenes de venta</a></li>
                 <?php endif; ?>
                 <?php if (auth_has_permission('operacion', $authUser)): ?>
-                <li class="nav-item dropdown<?= $activeNavigationGroup === 'operacion' ? ' active' : '' ?>"><a class="nav-link dropdown-toggle<?= $activeNavigationGroup === 'operacion' ? ' active' : '' ?>" href="#" role="button" data-bs-toggle="dropdown"<?= $activeNavigationGroup === 'operacion' ? ' aria-current="true"' : '' ?>>Operación</a><ul class="dropdown-menu"><li><a class="dropdown-item<?= $isCurrentSection('Órdenes de servicio') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/ordenes_servicio.php"<?= $isCurrentSection('Órdenes de servicio') ? ' aria-current="page"' : '' ?>>Órdenes de servicio</a></li><li><a class="dropdown-item<?= $isCurrentSection('Informes metrológicos') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/informe.php"<?= $isCurrentSection('Informes metrológicos') ? ' aria-current="page"' : '' ?>>Informes metrológicos</a></li></ul></li>
+                <li class="nav-item<?= $activeNavigationGroup === 'ordenes_servicio' ? ' active' : '' ?>"><a class="nav-link<?= $activeNavigationGroup === 'ordenes_servicio' ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/ordenes_servicio.php"<?= $activeNavigationGroup === 'ordenes_servicio' ? ' aria-current="true"' : '' ?>>Órdenes de servicio</a></li>
                 <?php endif; ?>
                 <?php if (auth_has_permission('productos', $authUser)): ?>
                 <li class="nav-item dropdown<?= $activeNavigationGroup === 'productos' ? ' active' : '' ?>"><a class="nav-link dropdown-toggle<?= $activeNavigationGroup === 'productos' ? ' active' : '' ?>" href="#" role="button" data-bs-toggle="dropdown"<?= $activeNavigationGroup === 'productos' ? ' aria-current="true"' : '' ?>>Catálogo comercial</a><ul class="dropdown-menu"><li><a class="dropdown-item<?= $isCurrentSection('Productos') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/productos.php"<?= $isCurrentSection('Productos') ? ' aria-current="page"' : '' ?>>Productos</a></li><li><a class="dropdown-item<?= $isCurrentSection('Servicios') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/servicios.php"<?= $isCurrentSection('Servicios') ? ' aria-current="page"' : '' ?>>Servicios</a></li><?php if (($authUser['rol'] ?? '') === 'administrador'): ?><li><hr class="dropdown-divider"></li><li><a class="dropdown-item<?= $isCurrentSection('Tipo de cambio') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/configuracion_tipo_cambio.php"<?= $isCurrentSection('Tipo de cambio') ? ' aria-current="page"' : '' ?>>Tipo de cambio</a></li><?php endif; ?><li><hr class="dropdown-divider"></li><li><a class="dropdown-item<?= $isCurrentSection('Zonas de servicio') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/Render_zonas_servicio.php"<?= $isCurrentSection('Zonas de servicio') ? ' aria-current="page"' : '' ?>>Zonas de servicio</a></li></ul></li>

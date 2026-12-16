@@ -89,5 +89,5 @@ require __DIR__ . '/../construct/header.php';
 <script src="../js/datatable-config.js?v=20261208-2"></script>
 <script src="../js/oportunidades-common.js?v=20261009-1"></script>
 <script src="../js/cotizaciones-status.js?v=20261003-1"></script>
-<script src="../js/ver_oportunidad.js?v=20261109-1"></script>
+<script src="../js/ver_oportunidad.js?v=20261215-1"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

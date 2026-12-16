@@ -114,6 +114,33 @@ $consultaOportunidades->execute();
 $oportunidades = $consultaOportunidades->get_result()->fetch_all(MYSQLI_ASSOC);
 $consultaOportunidades->close();
 
+$consultaVentas = $conexion->prepare(
+    'SELECT ov.id, ov.numero_venta, ov.fecha_generacion, ov.estatus,
+            o.numero_oportunidad, q.cot_subtotal AS importe_sin_iva
+     FROM ordenes_venta ov
+     JOIN oportunidades_comerciales o ON o.id = ov.oportunidad_id
+     LEFT JOIN cotizaciones q ON q.id_coti = ov.cotizacion_id
+     WHERE ov.empresa_id = ?
+     ORDER BY ov.fecha_generacion DESC, ov.id DESC'
+);
+$consultaVentas->bind_param('i', $id);
+$consultaVentas->execute();
+$ordenesVenta = $consultaVentas->get_result()->fetch_all(MYSQLI_ASSOC);
+$consultaVentas->close();
+
+$consultaServicios = $conexion->prepare(
+    'SELECT os.id, os.numero_servicio, os.fecha_generacion, os.tipo, os.estatus,
+            ov.numero_venta
+     FROM ordenes_servicio os
+     JOIN ordenes_venta ov ON ov.id = os.orden_venta_id
+     WHERE ov.empresa_id = ?
+     ORDER BY os.fecha_generacion DESC, os.id DESC'
+);
+$consultaServicios->bind_param('i', $id);
+$consultaServicios->execute();
+$ordenesServicio = $consultaServicios->get_result()->fetch_all(MYSQLI_ASSOC);
+$consultaServicios->close();
+
 $consultaCotizaciones = $conexion->prepare(
     'SELECT c.id_coti, c.cot_fecha, COALESCE(ct.nombre, c.cot_contacto) AS cot_contacto,
             c.cot_total, c.cot_archivo, c.cot_numero, c.cot_status
@@ -145,6 +172,8 @@ echo json_encode([
     'contactos_disponibles' => $contactosDisponibles,
     'equipos' => $equipos,
     'oportunidades' => $oportunidades,
+    'ordenes_venta' => $ordenesVenta,
+    'ordenes_servicio' => $ordenesServicio,
     'cotizaciones' => $cotizaciones,
 ], JSON_UNESCAPED_UNICODE);
 
