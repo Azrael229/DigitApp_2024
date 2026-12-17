@@ -433,18 +433,6 @@ function actualizarTablaEmt(clase, divisionE, divisionReal, maximo) {
     });
 }
 
-// Copia una carga inicial en su control final correspondiente sin volverla editable.
-function sincronizarCargaFinal(controlInicial) {
-    const controlFinal = document.getElementById(controlInicial.id.replace(/^inicial_/, 'final_'));
-    if (!controlFinal) return;
-    controlFinal.value = controlInicial.value;
-    const tarjetaFinal = controlFinal.closest('.prueba-card');
-    if (!tarjetaFinal) return;
-    if (tarjetaFinal.dataset.prueba.endsWith('_repetibilidad')) evaluarRepetibilidad(tarjetaFinal);
-    else if (tarjetaFinal.dataset.prueba.endsWith('_excentricidad')) evaluarExcentricidad(tarjetaFinal);
-    else evaluarExactitud(tarjetaFinal);
-}
-
 // Clasifica el instrumento con la lógica aprobada para esta V1.
 function obtenerClase(numeroDivisiones) {
     if (numeroDivisiones <= 1000) return 'Ordinaria';
@@ -732,9 +720,6 @@ document.getElementById('btn_analizar').addEventListener('click', () => {
         evaluarTodasLasPruebas(false);
     }
 });
-document.querySelectorAll('#pruebas_inicial .carga-inicial').forEach((control) => control.addEventListener('input', () => {
-    sincronizarCargaFinal(control);
-}));
 inputD.addEventListener('input', () => {
     actualizarPasoIndicaciones();
     evaluarTodasLasPruebas(false);

@@ -257,7 +257,6 @@ const registroInforme = (() => {
         });
         document.querySelectorAll('.prueba-no-aplica').forEach((control) => actualizarNoAplica(control.closest('.prueba-card')));
         actualizarParametros();
-        form.querySelectorAll('#pruebas_inicial .carga-inicial').forEach(sincronizarCargaFinal);
         evaluarInspeccion(false);
         evaluarTodasLasPruebas(false);
         mostrarEstado();
