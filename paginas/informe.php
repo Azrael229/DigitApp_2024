@@ -140,12 +140,12 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
                         <i class="bi bi-pencil" aria-hidden="true"></i> Editar equipo seleccionado
                     </button>
                 </div>
-                <div class="col-md-6"><label class="form-label" for="desc_inst">Descripción</label><input class="form-control" type="text" name="desc_inst" id="desc_inst" readonly aria-readonly="true" required></div>
-                <div class="col-md-3"><label class="form-label" for="marca_inst">Marca</label><input class="form-control" type="text" name="marca_inst" id="marca_inst" readonly aria-readonly="true"></div>
-                <div class="col-md-3"><label class="form-label" for="modelo_inst">Modelo</label><input class="form-control" type="text" name="modelo_inst" id="modelo_inst" readonly aria-readonly="true"></div>
-                <div class="col-md-4"><label class="form-label" for="id_inst">ID / Identificación</label><input class="form-control" type="text" name="id_inst" id="id_inst" readonly aria-readonly="true"></div>
-                <div class="col-md-4"><label class="form-label" for="serie_inst">Número de serie</label><input class="form-control" type="text" name="serie_inst" id="serie_inst" readonly aria-readonly="true"></div>
-                <div class="col-md-4 informe-unidades">
+                <div class="col-12 col-md-6"><label class="form-label" for="desc_inst">Descripción</label><input class="form-control" type="text" name="desc_inst" id="desc_inst" readonly aria-readonly="true" required></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="marca_inst">Marca</label><input class="form-control" type="text" name="marca_inst" id="marca_inst" readonly aria-readonly="true"></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="modelo_inst">Modelo</label><input class="form-control" type="text" name="modelo_inst" id="modelo_inst" readonly aria-readonly="true"></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="id_inst">ID / Identificación</label><input class="form-control" type="text" name="id_inst" id="id_inst" readonly aria-readonly="true"></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="serie_inst">Número de serie</label><input class="form-control" type="text" name="serie_inst" id="serie_inst" readonly aria-readonly="true"></div>
+                <div class="col-12 col-md-6 informe-unidades">
                     <span class="form-label d-block">Unidad</span>
                     <div class="pt-2">
                         <div class="form-check form-check-inline"><input class="form-check-input unidad-instrumento" type="radio" id="unidadeskg" value="kg" disabled><label class="form-check-label" for="unidadeskg">kg</label></div>
@@ -153,12 +153,12 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
                         <input type="hidden" name="unidad" id="unidad_inst">
                     </div>
                 </div>
-                <div class="col-12"><label class="form-label" for="ubicacion_inst">Ubicación</label><input class="form-control" type="text" name="ubicacion_inst" id="ubicacion_inst" readonly aria-readonly="true"></div>
-                <div class="col-md-2"><label class="form-label" for="max">Max</label><input class="form-control parametro-instrumento" type="text" inputmode="decimal" data-medida-bascula id="max" name="max" step="any" min="0" readonly aria-readonly="true" required></div>
-                <div class="col-md-2"><label class="form-label" for="d">División real (d)</label><input class="form-control parametro-instrumento" type="text" inputmode="decimal" data-medida-bascula name="d" id="d" step="any" min="0" readonly aria-readonly="true" required></div>
-                <div class="col-md-2"><label class="form-label" for="e">División verificación (e)</label><input class="form-control parametro-instrumento" type="text" inputmode="decimal" data-medida-bascula name="e" id="e" step="any" min="0" readonly aria-readonly="true" required></div>
-                <div class="col-md-2"><label class="form-label" for="min">Min</label><input class="form-control" type="text" inputmode="decimal" data-medida-bascula name="min" id="min" step="any" readonly></div>
-                <div class="col-md-4"><label class="form-label" for="clase">Clase</label><input class="form-control" type="text" name="clase" id="clase" readonly></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="ubicacion_inst">Ubicación</label><input class="form-control" type="text" name="ubicacion_inst" id="ubicacion_inst" readonly aria-readonly="true"></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="max">Max</label><input class="form-control parametro-instrumento" type="text" inputmode="decimal" data-medida-bascula id="max" name="max" step="any" min="0" readonly aria-readonly="true" required></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="d">División real (d)</label><input class="form-control parametro-instrumento" type="text" inputmode="decimal" data-medida-bascula name="d" id="d" step="any" min="0" readonly aria-readonly="true" required></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="e">División verificación (e)</label><input class="form-control parametro-instrumento" type="text" inputmode="decimal" data-medida-bascula name="e" id="e" step="any" min="0" readonly aria-readonly="true" required></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="min">Min</label><input class="form-control" type="text" inputmode="decimal" data-medida-bascula name="min" id="min" step="any" readonly></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="clase">Clase</label><input class="form-control" type="text" name="clase" id="clase" readonly></div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
                 <button name="btn_analizar" id="btn_analizar" type="button" class="btn btn-success">CALCULAR PARÁMETROS Y CARGAS</button>
