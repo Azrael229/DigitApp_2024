@@ -255,11 +255,9 @@ const registroInforme = (() => {
             if (control.type === 'checkbox') control.checked = value === '1';
             else control.value = control.matches('[data-medida-bascula]') ? DigitAppMeasure.format(value) : value;
         });
-        form.querySelectorAll('.carga-sugerida, .carga-exactitud').forEach((control) => {
-            if (control.value) control.dataset.automatica = 'false';
-        });
         document.querySelectorAll('.prueba-no-aplica').forEach((control) => actualizarNoAplica(control.closest('.prueba-card')));
-        actualizarParametros(false);
+        actualizarParametros();
+        form.querySelectorAll('#pruebas_inicial .carga-inicial').forEach(sincronizarCargaFinal);
         evaluarInspeccion(false);
         evaluarTodasLasPruebas(false);
         mostrarEstado();
@@ -315,7 +313,7 @@ const registroInforme = (() => {
         inputE.value = normalizarDecimalEquipo(instrument.division_verificacion, precision);
         inputClase.value = instrument.clase_exactitud || '';
         document.querySelectorAll('.unidad-instrumento').forEach(control => { control.checked = control.value === inputUnidad.value; });
-        actualizarParametros(false);
+        actualizarParametros();
         evaluarTodasLasPruebas(false);
         presentarConsulta((soloConsulta || actual?.estado === 'aprobado') && !modoEdicionAprobada);
     }

@@ -16,3 +16,6 @@ Las capacidades, divisiones y mediciones de básculas se muestran con punto deci
 
 ## Consulta y edición
 La consulta presenta los valores como texto compacto, incluidos los resultados de las pruebas. Los controles de captura aparecen al editar. La impresión y las restricciones de aprobación mantienen sus reglas.
+
+## Captura de cargas
+En repetibilidad, excentricidad y exactitud el usuario captura manualmente las cargas iniciales. La aplicación no propone ni rellena cargas. Cada carga inicial se refleja en el punto final correspondiente, de solo lectura. Los cálculos de EMT y resultados se conservan.

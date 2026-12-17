@@ -445,11 +445,6 @@ function sincronizarCargaFinal(controlInicial) {
     else evaluarExactitud(tarjetaFinal);
 }
 
-// Sincroniza todas las cargas finales después de recalcular sugerencias iniciales.
-function sincronizarTodasLasCargas() {
-    document.querySelectorAll('#pruebas_inicial .carga-sugerida, #pruebas_inicial .carga-exactitud').forEach(sincronizarCargaFinal);
-}
-
 // Clasifica el instrumento con la lógica aprobada para esta V1.
 function obtenerClase(numeroDivisiones) {
     if (numeroDivisiones <= 1000) return 'Ordinaria';
@@ -469,46 +464,8 @@ function obtenerEMT(carga, clase, divisionE) {
     return { intervalo, multiplicador: intervalo, valor: divisionE * intervalo, divisionesCarga };
 }
 
-// Añade una carga sin duplicados cuando está dentro del alcance del instrumento.
-function agregarCarga(cargas, valor, minimo, maximo) {
-    if (!Number.isFinite(valor) || valor < minimo || valor > maximo) return;
-    const tolerancia = Math.max(1e-12, Math.abs(maximo) * 1e-12);
-    if (!cargas.some((existente) => Math.abs(existente - valor) <= tolerancia)) cargas.push(valor);
-}
-
-// Propone cinco cargas crecientes priorizando Min, cambios reales de EMT y Max.
-function obtenerCargasExactitud(minimo, maximo, clase, divisionE) {
-    const configuracion = configuracionClase(clase);
-    const cargas = [];
-    [minimo, configuracion.limite1 * divisionE, configuracion.limite2 * divisionE, maximo].forEach((valor) => agregarCarga(cargas, valor, minimo, maximo));
-    while (cargas.length < 5 && maximo > minimo) {
-        cargas.sort((a, b) => a - b);
-        let inicioMayor = cargas[0];
-        let finMayor = cargas[cargas.length - 1];
-        let amplitudMayor = -1;
-        for (let i = 0; i < cargas.length - 1; i += 1) {
-            const amplitud = cargas[i + 1] - cargas[i];
-            if (amplitud > amplitudMayor) {
-                amplitudMayor = amplitud;
-                inicioMayor = cargas[i];
-                finMayor = cargas[i + 1];
-            }
-        }
-        if (amplitudMayor <= 0) break;
-        agregarCarga(cargas, inicioMayor + (finMayor - inicioMayor) / 2, minimo, maximo);
-    }
-    return cargas.sort((a, b) => a - b).slice(0, 5);
-}
-
-// Coloca una carga sugerida sin sobrescribir una modificación manual del técnico.
-function colocarSugerencia(control, valor, forzar) {
-    if (!control || (!forzar && control.dataset.automatica === 'false')) return;
-    control.value = formatearNumero(valor);
-    control.dataset.automatica = 'true';
-}
-
-// Calcula clase, Min, resumen EMT y cargas sugeridas de las seis pruebas.
-function actualizarParametros(forzarSugerencias = false) {
+// Calcula clase, Min y resumen EMT sin asignar cargas de prueba.
+function actualizarParametros() {
     const maximo = leerNumero(inputMax);
     const divisionReal = leerNumero(inputD);
     const divisionE = leerNumero(inputE);
@@ -526,10 +483,6 @@ function actualizarParametros(forzarSugerencias = false) {
     inputMin.value = normalizarDecimalEquipo(minimo);
     resumenEmt.textContent = `Clase ${clase}. EMT en servicio: ±${formatearNumero(divisionE)}, ±${formatearNumero(2 * divisionE)} y ±${formatearNumero(3 * divisionE)}.`;
     actualizarTablaEmt(clase, divisionE, divisionReal, maximo);
-    colocarSugerencia(document.getElementById('inicial_repetibilidad_carga'), maximo / 2, forzarSugerencias);
-    colocarSugerencia(document.getElementById('inicial_excentricidad_carga'), maximo / 3, forzarSugerencias);
-    obtenerCargasExactitud(Math.min(minimo, maximo), maximo, clase, divisionE).forEach((carga, indice) => colocarSugerencia(document.getElementById(`inicial_exactitud_carga_${indice + 1}`), carga, forzarSugerencias));
-    sincronizarTodasLasCargas();
     return true;
 }
 
@@ -740,7 +693,7 @@ function validarInforme() {
         control.setCustomValidity(invalido ? 'Escribe un número con punto decimal.' : '');
         if (invalido) errores.push('Revisa las magnitudes numéricas marcadas.');
     });
-    if (!actualizarParametros(false)) errores.push('El equipo seleccionado debe tener capacidad máxima, división real y división de verificación mayores que cero. Corrija los datos desde el formulario del equipo.');
+    if (!actualizarParametros()) errores.push('El equipo seleccionado debe tener capacidad máxima, división real y división de verificación mayores que cero. Corrija los datos desde el formulario del equipo.');
     evaluarInspeccion(true, errores);
     errores.push(...evaluarTodasLasPruebas(true));
     if (!formularioInforme.checkValidity()) {
@@ -773,14 +726,13 @@ botonEditarEquipo.addEventListener('click', () => {
     abrirEdicionDesdeInforme(`form_equipo_empresa.php?empresa_id=${encodeURIComponent(selectEmpresa.value)}&equipo_id=${encodeURIComponent(selectEquipo.value)}`);
 });
 document.getElementById('btn_analizar').addEventListener('click', () => {
-    if (!actualizarParametros(true)) mostrarErrores(['El equipo seleccionado debe tener capacidad máxima, división real y división de verificación mayores que cero. Corrija los datos desde el formulario del equipo.']);
+    if (!actualizarParametros()) mostrarErrores(['El equipo seleccionado debe tener capacidad máxima, división real y división de verificación mayores que cero. Corrija los datos desde el formulario del equipo.']);
     else {
         mostrarErrores([]);
         evaluarTodasLasPruebas(false);
     }
 });
-document.querySelectorAll('#pruebas_inicial .carga-sugerida, #pruebas_inicial .carga-exactitud').forEach((control) => control.addEventListener('input', () => {
-    control.dataset.automatica = 'false';
+document.querySelectorAll('#pruebas_inicial .carga-inicial').forEach((control) => control.addEventListener('input', () => {
     sincronizarCargaFinal(control);
 }));
 inputD.addEventListener('input', () => {
