@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../auth/bootstrap.php';
 require_once __DIR__ . '/../helpers/folio_informe.php';
+require_once __DIR__ . '/datos_maestros.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 $_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
@@ -130,7 +131,12 @@ try {
         if (!$rows) throw new OutOfBoundsException('Informe no encontrado.');
         $report = $rows[0];
         $report['datos_informe'] = json_decode($report['datos_informe'], true, 64, JSON_THROW_ON_ERROR);
-        $report['equipo'] = informe_equipo($db, (int) $report['orden_servicio_id'], (int) $report['orden_servicio_equipo_id']);
+        $datos = $report['datos_informe'];
+        $report['maestros'] = $report['estado'] === 'aprobado'
+            ? ($datos['maestros'] ?? informe_maestros_anteriores($db, (int) $report['orden_servicio_id'], $datos))
+            : informe_datos_maestros($db, (int) $report['orden_servicio_id'], (int) $report['orden_servicio_equipo_id'],
+                (int) ($datos['contacto_id'] ?? 0), (int) ($datos['direccion_id'] ?? 0));
+        $report['equipo'] = $report['maestros']['equipo'];
         $result = ['report' => $report];
     } elseif ($method === 'POST' && $action === 'authorize_edit') {
         if ($user['rol'] !== 'administrador' || !informe_verificar_clave_admin((int) $user['id'], (string) ($input['admin_password'] ?? ''))) {
@@ -193,8 +199,12 @@ try {
         $reason = null;
         if ($action === 'approve') {
             if (!$old || $old['estado'] !== 'pendiente_aprobacion') throw new InvalidArgumentException('El estado del informe no permite aprobarlo.');
-            informe_completo(json_decode($old['datos_informe'], true, 64, JSON_THROW_ON_ERROR));
-            informe_query($db, "UPDATE informes_metrologicos SET estado='aprobado', aprobado_por=?, aprobado_at=NOW(), version=version+1 WHERE id=?", 'ii', [$actor, $id])->close();
+            $datos = json_decode($old['datos_informe'], true, 64, JSON_THROW_ON_ERROR);
+            $datos['maestros'] = informe_datos_maestros($db, $order, $equipment, (int) ($datos['contacto_id'] ?? 0), (int) ($datos['direccion_id'] ?? 0));
+            $datos['equipo'] = $datos['maestros']['equipo'];
+            informe_completo($datos);
+            $json = json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            informe_query($db, "UPDATE informes_metrologicos SET datos_informe=?, estado='aprobado', aprobado_por=?, aprobado_at=NOW(), version=version+1 WHERE id=?", 'sii', [$json, $actor, $id])->close();
             $historyAction = 'aprobar';
         } else {
             $date = (string) ($input['fecha'] ?? '');
@@ -207,13 +217,29 @@ try {
                 if (!is_string($key) || !preg_match('/^(inspeccion_[1-6]_(estado|observacion|resultado)|(?:inicial|final)_(?:repetibilidad|excentricidad|exactitud)_[a-z0-9_]+|cierre_servicio)$/D', $key)
                     || !is_string($value) || strlen($value) > 20000) throw new InvalidArgumentException('Un campo del informe no es válido.');
             }
-            if (!empty($data['direccion_id']) && !informe_rows($db, 'SELECT id FROM empresa_direcciones WHERE id=? AND empresa_id=?', 'ii', [(int) $data['direccion_id'], (int) $source['empresa_id']])) {
+            if (!$edicionAprobada && !empty($data['direccion_id']) && !informe_rows($db, 'SELECT id FROM empresa_direcciones WHERE id=? AND empresa_id=?', 'ii', [(int) $data['direccion_id'], (int) $source['empresa_id']])) {
                 throw new InvalidArgumentException('La dirección no pertenece a la empresa de la orden.');
             }
-            if (!empty($data['contacto_id']) && !informe_rows($db, 'SELECT id_contacto FROM empresa_contactos WHERE id_contacto=? AND id_empresa=? AND activo=1', 'ii', [(int) $data['contacto_id'], (int) $source['empresa_id']])) {
+            if (!$edicionAprobada && !empty($data['contacto_id']) && !informe_rows($db, 'SELECT id_contacto FROM empresa_contactos WHERE id_contacto=? AND id_empresa=? AND activo=1', 'ii', [(int) $data['contacto_id'], (int) $source['empresa_id']])) {
                 throw new InvalidArgumentException('El contacto no pertenece a la empresa de la orden.');
             }
-            $data['equipo'] = $source;
+            if ($edicionAprobada) {
+                $previous = json_decode($old['datos_informe'], true, 64, JSON_THROW_ON_ERROR);
+                $data['equipo'] = $previous['equipo'] ?? $source;
+                if (isset($previous['maestros'])) {
+                    $data['maestros'] = $previous['maestros'];
+                    $data['contacto_id'] = $previous['contacto_id'] ?? '';
+                    $data['direccion_id'] = $previous['direccion_id'] ?? '';
+                } else {
+                    $data['maestros'] = informe_maestros_anteriores($db, $order, $previous);
+                    $data['maestros']['equipo'] = $data['equipo'];
+                    $data['contacto_id'] = $previous['contacto_id'] ?? '';
+                    $data['direccion_id'] = $previous['direccion_id'] ?? '';
+                }
+            } else {
+                $data['maestros'] = informe_datos_maestros($db, $order, $equipment, (int) ($data['contacto_id'] ?? 0), (int) ($data['direccion_id'] ?? 0));
+                $data['equipo'] = $data['maestros']['equipo'];
+            }
             if ($action === 'send') informe_completo($data);
             $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             $mantenerPendiente = $old && $old['estado'] === 'pendiente_aprobacion' && $action === 'save';

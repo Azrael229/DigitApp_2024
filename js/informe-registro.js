@@ -17,6 +17,7 @@ const registroInforme = (() => {
     let cambiosPendientes = false;
     let modoEdicionAprobada = false;
     let tokenEdicionAprobada = '';
+    let firmaMaestros = '';
     const esAdministrador = form.dataset.rol === 'administrador';
     let soloConsulta = new URL(window.location.href).searchParams.get('modo') === 'consulta';
     const authModalElement = document.getElementById('informe-admin-auth-modal');
@@ -54,6 +55,10 @@ const registroInforme = (() => {
             if (bloqueado && !control.disabled) { control.disabled = true; control.dataset.bloqueadoRegistro = '1'; }
             else if (!bloqueado && control.dataset.bloqueadoRegistro) { control.disabled = false; delete control.dataset.bloqueadoRegistro; }
         });
+        if (aprobado) {
+            selectContacto.disabled = true;
+            selectDireccion.disabled = true;
+        }
         guardar.hidden = bloqueado;
         enviar.hidden = bloqueado || modoEdicionAprobada;
         enviar.disabled = pendiente;
@@ -168,8 +173,17 @@ const registroInforme = (() => {
         cargarEquipos();
         equipo.value = String(report.orden_servicio_equipo_id);
         await seleccionarOrigen();
-        const fichaGuardada = report.datos_informe.equipo;
+        const maestros = report.maestros;
+        firmaMaestros = JSON.stringify(maestros || null);
+        // La consulta usa la ficha vigente hasta aprobar y la fotografía después.
+        if (maestros?.empresa) {
+            const nombre = [maestros.empresa.razon_social || maestros.empresa.empresa, maestros.empresa.regimen_capital].filter(Boolean).join(' ');
+            inputEmpresa.value = nombre;
+            if (selectEmpresa.selectedOptions[0]) selectEmpresa.selectedOptions[0].textContent = nombre;
+        }
+        const fichaGuardada = maestros?.equipo || report.datos_informe.equipo;
         if (fichaGuardada) {
+            decimalesInstrumento = Math.max(...[fichaGuardada.capacidad_maxima, fichaGuardada.division_real, fichaGuardada.division_verificacion].map(decimalesDatoEquipo));
             inputDescripcion.value = fichaGuardada.descripcion || '';
             inputMarca.value = fichaGuardada.marca || '';
             inputModelo.value = fichaGuardada.modelo || '';
@@ -182,14 +196,39 @@ const registroInforme = (() => {
             inputE.value = normalizarDecimalEquipo(fichaGuardada.division_verificacion);
             document.querySelectorAll('.unidad-instrumento').forEach((control) => { control.checked = control.value === inputUnidad.value; });
         }
-        const contacto = report.datos_informe.contacto_id;
-        const direccion = report.datos_informe.direccion_id;
+        const contacto = String(report.datos_informe.contacto_id || '');
+        const direccion = String(report.datos_informe.direccion_id || '');
+        if (maestros?.direccion && direccion) {
+            if (![...selectDireccion.options].some(option => option.value === direccion)) {
+                const option = new Option(formatearDireccionInforme(maestros.direccion), direccion);
+                option.dataset.id = direccion;
+                selectDireccion.add(option);
+            } else {
+                selectDireccion.querySelector(`option[value="${Number(direccion)}"]`).textContent = formatearDireccionInforme(maestros.direccion);
+            }
+        }
         if (direccion && [...selectDireccion.options].some((option) => option.value === direccion)) {
             selectDireccion.value = direccion;
             inputDireccionIdInforme.value = direccion;
         }
+        if (maestros?.contacto && contacto && ![...selectContacto.options].some(option => option.value === contacto)) {
+            const option = new Option(maestros.contacto.nombre || 'Contacto', contacto);
+            option.dataset.nombre = maestros.contacto.nombre || '';
+            option.dataset.correo = maestros.contacto.correo || '';
+            selectContacto.add(option);
+        }
         if (contacto && [...selectContacto.options].some((option) => option.value === contacto)) selectContacto.value = contacto;
         actualizarContactoSeleccionado();
+        if (maestros?.contacto) {
+            inputContacto.value = maestros.contacto.nombre || '';
+            inputCorreo.value = maestros.contacto.correo || '';
+            const option = selectContacto.selectedOptions[0];
+            if (option) {
+                option.textContent = maestros.contacto.nombre || 'Contacto';
+                option.dataset.nombre = maestros.contacto.nombre || '';
+                option.dataset.correo = maestros.contacto.correo || '';
+            }
+        }
         inputFecha.value = report.fecha_informe;
         inputFolio.value = report.folio || '';
         document.getElementById('informe-header-folio').textContent = report.folio || '';
@@ -207,6 +246,60 @@ const registroInforme = (() => {
         evaluarInspeccion(false);
         evaluarTodasLasPruebas(false);
         mostrarEstado();
+    }
+
+    // Actualiza solo los datos maestros visibles sin borrar mediciones sin guardar.
+    async function actualizarMaestros() {
+        if (!actual || actual.estado === 'aprobado' || ocupado) return;
+        const id = actual.id;
+        const respuesta = await fetch(`${api}?action=get&id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+        const json = await respuesta.json();
+        if (!respuesta.ok || actual?.id !== id || ocupado) return;
+        const report = json.report;
+        if (report.estado === 'aprobado') {
+            await abrir(id);
+            soloConsulta = true;
+            mostrarEstado();
+            return;
+        }
+        const maestros = report.maestros;
+        if (!maestros) return;
+        const firma = JSON.stringify(maestros);
+        if (firma === firmaMaestros) return;
+        firmaMaestros = firma;
+        const nombre = [maestros.empresa.razon_social || maestros.empresa.empresa, maestros.empresa.regimen_capital].filter(Boolean).join(' ');
+        inputEmpresa.value = nombre;
+        if (selectEmpresa.selectedOptions[0]) selectEmpresa.selectedOptions[0].textContent = nombre;
+        if (maestros.contacto && String(maestros.contacto.id) === selectContacto.value) {
+            inputContacto.value = maestros.contacto.nombre || '';
+            inputCorreo.value = maestros.contacto.correo || '';
+            const option = selectContacto.selectedOptions[0];
+            if (option) {
+                option.textContent = maestros.contacto.nombre || 'Contacto';
+                option.dataset.nombre = maestros.contacto.nombre || '';
+                option.dataset.correo = maestros.contacto.correo || '';
+            }
+        }
+        if (maestros.direccion && String(maestros.direccion.id) === selectDireccion.value) {
+            selectDireccion.selectedOptions[0].textContent = formatearDireccionInforme(maestros.direccion);
+        }
+        const instrument = maestros.equipo;
+        inputDescripcion.value = instrument.descripcion || '';
+        inputMarca.value = instrument.marca || '';
+        inputModelo.value = instrument.modelo || '';
+        inputIdentificacion.value = instrument.identificacion || '';
+        inputSerie.value = instrument.numero_serie || '';
+        inputUbicacion.value = instrument.ubicacion || '';
+        inputUnidad.value = instrument.unidad || '';
+        const precision = Math.max(...[instrument.capacidad_maxima, instrument.division_real, instrument.division_verificacion].map(decimalesDatoEquipo));
+        decimalesInstrumento = precision;
+        inputMax.value = normalizarDecimalEquipo(instrument.capacidad_maxima, precision);
+        inputD.value = normalizarDecimalEquipo(instrument.division_real, precision);
+        inputE.value = normalizarDecimalEquipo(instrument.division_verificacion, precision);
+        inputClase.value = instrument.clase_exactitud || '';
+        document.querySelectorAll('.unidad-instrumento').forEach(control => { control.checked = control.value === inputUnidad.value; });
+        actualizarParametros(false);
+        evaluarTodasLasPruebas(false);
     }
 
     // Guarda un borrador, lo envía o aplica una decisión administrativa.
@@ -290,6 +383,13 @@ const registroInforme = (() => {
     aprobar?.addEventListener('click', () => ejecutar('approve'));
     editarAprobado?.addEventListener('click', iniciarEdicionAprobada);
     authForm?.addEventListener('submit', autorizarEdicionAprobada);
+    window.addEventListener('focus', () => actualizarMaestros().catch(() => {}));
+    window.setInterval(() => {
+        if (!document.hidden) actualizarMaestros().catch(() => {});
+    }, 30000);
+    document.addEventListener('DOMContentLoaded', () => {
+        window.DigitAppMasterSync?.subscribe(() => actualizarMaestros().catch(() => {}));
+    });
     iniciar();
     return { abrir };
 })();

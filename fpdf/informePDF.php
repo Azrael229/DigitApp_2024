@@ -3,12 +3,13 @@ require_once __DIR__ . '/../backend/auth/bootstrap.php';
 auth_require_permission('informes');
 require __DIR__ . '/fpdf.php';
 require __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../backend/informes_metrologicos/datos_maestros.php';
 
 // Recupera un informe aprobado para imprimirlo bajo demanda sin almacenar archivos PDF.
 if (isset($_POST['informe_registro_id'])) {
     $idRegistro = filter_var($_POST['informe_registro_id'], FILTER_VALIDATE_INT);
     if (!$idRegistro || $idRegistro < 1) { http_response_code(422); exit('Informe no válido.'); }
-    $consultaRegistro = $conexion->prepare('SELECT i.folio, i.fecha_informe, i.estado, i.datos_informe,
+    $consultaRegistro = $conexion->prepare('SELECT i.folio, i.fecha_informe, i.estado, i.datos_informe, i.orden_servicio_id,
         oe.empresa_equipo_id, ov.empresa_id FROM informes_metrologicos i
         JOIN orden_servicio_equipos oe ON oe.id=i.orden_servicio_equipo_id AND oe.orden_servicio_id=i.orden_servicio_id
         JOIN ordenes_servicio os ON os.id=i.orden_servicio_id JOIN ordenes_venta ov ON ov.id=os.orden_venta_id WHERE i.id=? AND i.estado=\'aprobado\'');
@@ -19,6 +20,8 @@ if (isset($_POST['informe_registro_id'])) {
     if (!$registro) { http_response_code(404); exit('Informe no encontrado.'); }
     $datosRegistro = json_decode($registro['datos_informe'], true);
     if (!is_array($datosRegistro)) { http_response_code(422); exit('Datos de informe no válidos.'); }
+    $maestrosInformeAprobado = $datosRegistro['maestros']
+        ?? informe_maestros_anteriores($conexion, (int) $registro['orden_servicio_id'], $datosRegistro);
     $_POST = array_filter($datosRegistro, 'is_string');
     $_POST['inf_fecha'] = $registro['fecha_informe'];
     $_POST['select_empresa'] = $registro['empresa_id'];
@@ -34,6 +37,7 @@ if (isset($_POST['informe_registro_id'])) {
 // Sustituye los textos del informe por los datos maestros vigentes del cliente y el equipo.
 function cargarDatosMaestrosInforme(mysqli $conexion): void
 {
+    global $maestrosInformeAprobado;
     $empresaId = filter_var($_POST['select_empresa'] ?? null, FILTER_VALIDATE_INT);
     $contactoId = filter_var($_POST['select_contacto'] ?? null, FILTER_VALIDATE_INT);
     $direccionId = filter_var($_POST['direccion_id'] ?? null, FILTER_VALIDATE_INT);
@@ -48,6 +52,12 @@ function cargarDatosMaestrosInforme(mysqli $conexion): void
     if (!$empresaId) {
         return;
     }
+    if (is_array($maestrosInformeAprobado)) {
+        $empresa = $maestrosInformeAprobado['empresa'];
+        $contacto = $maestrosInformeAprobado['contacto'];
+        $direccion = $maestrosInformeAprobado['direccion'];
+        $equipo = $maestrosInformeAprobado['equipo'];
+    } else {
     $consulta = $conexion->prepare('SELECT razon_social, empresa, regimen_capital FROM empresas WHERE id_e = ?');
     $consulta->bind_param('i', $empresaId);
     $consulta->execute();
@@ -90,6 +100,7 @@ function cargarDatosMaestrosInforme(mysqli $conexion): void
     if (!$contacto || !$direccion || !$equipo) {
         throw new InvalidArgumentException('Los datos seleccionados ya no corresponden entre sí. Actualiza el formulario.');
     }
+    }
     $_POST['nombre_empresa'] = trim(implode(' ', array_filter([
         $empresa['razon_social'] ?: $empresa['empresa'], $empresa['regimen_capital'],
     ], static fn($value) => trim((string) $value) !== '')));
@@ -105,7 +116,8 @@ function cargarDatosMaestrosInforme(mysqli $conexion): void
             $direccion['municipio'] ?? '', $direccion['ciudad'] ?? '', $direccion['estado'] ?? '',
             !empty($direccion['codigo_postal']) ? 'C.P. ' . $direccion['codigo_postal'] : '', $direccion['pais'] ?? '']));
         $_POST['dir_empresa'] = implode(', ', array_filter([$primera, $ubicacion,
-            $direccion['entre_calles'] ?? '', $direccion['referencia'] ?? '']));
+            $direccion['entre_calles'] ?? '', $direccion['referencia'] ?? '']))
+            ?: ($direccion['direccion_original'] ?? '');
     }
     if ($equipo) {
         $decimalesEquipo = max(

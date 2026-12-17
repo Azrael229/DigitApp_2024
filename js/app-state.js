@@ -22,6 +22,34 @@ window.addEventListener('storage', event => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Los enlaces a formularios abren una pestaña independiente en cualquier módulo.
+    function prepararEnlacesFormulario(root) {
+        const enlaces = root.matches?.('a[href]') ? [root] : [];
+        root.querySelectorAll?.('a[href]').forEach(enlace => enlaces.push(enlace));
+        enlaces.forEach(enlace => {
+            let destino;
+            try { destino = new URL(enlace.getAttribute('href'), location.href); } catch (_) { return; }
+            if (destino.origin !== location.origin || !destino.pathname.includes('/paginas/')) return;
+            const pagina = destino.pathname.split('/').pop();
+            if (!/^form_[a-z_]+\.php$/i.test(pagina) && !['nuevaCotizacion.php', 'informe.php'].includes(pagina)) return;
+            if (enlace.matches('[data-bs-toggle], [role="button"][aria-disabled="true"]')) return;
+            if (enlace.target !== '_blank') enlace.target = '_blank';
+            enlace.relList.add('noopener', 'noreferrer');
+        });
+    }
+    prepararEnlacesFormulario(document);
+    // Incluye enlaces que se crean o reciben su destino después de cargar la página.
+    const observadorFormularios = new MutationObserver(cambios => {
+        cambios.forEach(cambio => {
+            if (cambio.type === 'attributes') prepararEnlacesFormulario(cambio.target);
+            else cambio.addedNodes.forEach(nodo => { if (nodo.nodeType === 1) prepararEnlacesFormulario(nodo); });
+        });
+    });
+    observadorFormularios.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
+    document.addEventListener('click', event => {
+        const enlace = event.target.closest?.('a[href]');
+        if (enlace) prepararEnlacesFormulario(enlace);
+    }, true);
     const body = document.body;
     const version = body.dataset.appVersion;
     const userId = body.dataset.userId;

@@ -375,7 +375,7 @@ async function seleccionarEmpresa() {
 
 function abrirEdicionDesdeInforme(destino) {
     const retorno = encodeURIComponent('informe.php');
-    window.location.href = `${destino}${destino.includes('?') ? '&' : '?'}return_url=${retorno}`;
+    window.open(`${destino}${destino.includes('?') ? '&' : '?'}return_url=${retorno}`, '_blank', 'noopener,noreferrer');
 }
 
 // Conserva el identificador de la dirección maestra elegida para la validación del servidor.
