@@ -38,6 +38,21 @@ const registroInforme = (() => {
         return json;
     }
 
+    // Muestra valores de lectura junto a los controles originales sin alterar el formulario.
+    function presentarConsulta(activa) {
+        form.classList.toggle('informe-modo-consulta', activa);
+        form.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea').forEach(control => {
+            let texto = control.nextElementSibling;
+            if (!texto?.classList.contains('informe-valor-consulta')) {
+                texto = document.createElement('span');
+                texto.className = 'informe-valor-consulta';
+                control.insertAdjacentElement('afterend', texto);
+            }
+            const valor = control.tagName === 'SELECT' ? control.selectedOptions[0]?.textContent : control.value;
+            texto.textContent = valor?.trim() || '—';
+        });
+    }
+
     // Presenta el estado y limita las acciones cuando el informe está aprobado.
     function mostrarEstado() {
         const aprobado = actual?.estado === 'aprobado';
@@ -51,10 +66,11 @@ const registroInforme = (() => {
         selectEquipo.disabled = true;
         selectDireccion.disabled = bloqueado || !selectDireccion.value;
         form.querySelectorAll('input, select, textarea, button').forEach((control) => {
-            if (control.matches('#informe-aprobar, #informe-guardar, #informe-enviar, #informe-editar-aprobado')) return;
+            if (control.matches('#informe-aprobar, #informe-guardar, #informe-enviar, #informe-editar-aprobado, #informe-imprimir-registro')) return;
             if (bloqueado && !control.disabled) { control.disabled = true; control.dataset.bloqueadoRegistro = '1'; }
             else if (!bloqueado && control.dataset.bloqueadoRegistro) { control.disabled = false; delete control.dataset.bloqueadoRegistro; }
         });
+        presentarConsulta(bloqueado);
         if (aprobado) {
             selectContacto.disabled = true;
             selectDireccion.disabled = true;
@@ -68,6 +84,7 @@ const registroInforme = (() => {
         editarConsulta.hidden = !actual || aprobado || !soloConsulta;
         if (editarAprobado) editarAprobado.hidden = !actual || !aprobado || !esAdministrador || modoEdicionAprobada;
         imprimirRegistro.hidden = !actual || !aprobado || modoEdicionAprobada;
+        imprimirRegistro.disabled = imprimirRegistro.hidden;
         if (actual) {
             editarConsulta.href = `informe.php?id=${encodeURIComponent(actual.id)}`;
             document.getElementById('informe-id-imprimir').value = actual.id;
@@ -236,7 +253,7 @@ const registroInforme = (() => {
             const control = form.elements.namedItem(name);
             if (!control || typeof value !== 'string') return;
             if (control.type === 'checkbox') control.checked = value === '1';
-            else control.value = value;
+            else control.value = control.matches('[data-medida-bascula]') ? DigitAppMeasure.format(value) : value;
         });
         form.querySelectorAll('.carga-sugerida, .carga-exactitud').forEach((control) => {
             if (control.value) control.dataset.automatica = 'false';
@@ -300,6 +317,7 @@ const registroInforme = (() => {
         document.querySelectorAll('.unidad-instrumento').forEach(control => { control.checked = control.value === inputUnidad.value; });
         actualizarParametros(false);
         evaluarTodasLasPruebas(false);
+        presentarConsulta((soloConsulta || actual?.estado === 'aprobado') && !modoEdicionAprobada);
     }
 
     // Guarda un borrador, lo envía o aplica una decisión administrativa.
@@ -317,7 +335,11 @@ const registroInforme = (() => {
         const datos = {};
         if (['save', 'send'].includes(action)) {
             for (const [key, value] of new FormData(form)) {
-                if (/^(inspeccion_[1-6]_(estado|observacion|resultado)|(?:inicial|final)_(?:repetibilidad|excentricidad|exactitud)_[a-z0-9_]+|cierre_servicio)$/.test(key)) datos[key] = value;
+                if (/^(inspeccion_[1-6]_(estado|observacion|resultado)|(?:inicial|final)_(?:repetibilidad|excentricidad|exactitud)_[a-z0-9_]+|cierre_servicio)$/.test(key)) {
+                    const control = form.elements.namedItem(key);
+                    datos[key] = control?.matches('[data-medida-bascula]') || (control?.readOnly && /^[-+]?\d[\d .]*$/.test(value))
+                        ? DigitAppMeasure.compact(value) : value;
+                }
             }
             datos.contacto_id = selectContacto.value || '';
             datos.direccion_id = selectDireccion.value || '';

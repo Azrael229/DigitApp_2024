@@ -83,13 +83,9 @@ async function guardarElementoCatalogo(tipo, entrada, boton, selector, estado) {
     }
 }
 
-// Quita ceros decimales sobrantes sin agregar separadores de miles.
+// Presenta magnitudes con agrupación de miles.
 function normalizarDecimalEquipo(valor) {
-    var texto = String(valor || '').trim();
-    if (!texto.includes('.')) {
-        return texto;
-    }
-    return texto.replace(/0+$/, '').replace(/\.$/, '');
+    return DigitAppMeasure.format(valor, true);
 }
 
 // Habilita el guardado cuando cambia un dato persistente del equipo.
@@ -107,8 +103,8 @@ function detectarCambioEquipo(evento) {
 
 // Calcula la clase usando la misma relación Max/e del módulo de informes.
 function actualizarClaseEquipo() {
-    var capacidadTexto = campoCapacidadEquipo.value.trim();
-    var divisionTexto = campoDivisionVerificacionEquipo.value.trim();
+    var capacidadTexto = DigitAppMeasure.compact(campoCapacidadEquipo.value);
+    var divisionTexto = DigitAppMeasure.compact(campoDivisionVerificacionEquipo.value);
     if (!patronNumeroEquipo.test(capacidadTexto) || !patronNumeroEquipo.test(divisionTexto)) {
         campoClaseEquipo.value = '';
         return;
@@ -179,10 +175,10 @@ async function prepararFormularioEquipo() {
 function validarNumerosEquipo(evento) {
     var camposObligatorios = [campoCapacidadEquipo, campoDivisionRealEquipo];
     var invalido = camposObligatorios.find(function (campo) {
-        var valor = campo.value.trim();
+        var valor = DigitAppMeasure.compact(campo.value);
         return !patronNumeroEquipo.test(valor) || Number(valor) <= 0;
     });
-    var divisionVerificacion = campoDivisionVerificacionEquipo.value.trim();
+    var divisionVerificacion = DigitAppMeasure.compact(campoDivisionVerificacionEquipo.value);
     if (!invalido && divisionVerificacion
         && (!patronNumeroEquipo.test(divisionVerificacion) || Number(divisionVerificacion) <= 0)) {
         invalido = campoDivisionVerificacionEquipo;
@@ -191,14 +187,18 @@ function validarNumerosEquipo(evento) {
     if (invalido) {
         evento.preventDefault();
         invalido.focus();
-        mensajeNumerosEquipo.textContent = 'Escribe valores mayores que cero, sin espacios ni comas y con cero antes del punto decimal.';
+        mensajeNumerosEquipo.textContent = 'Escribe valores mayores que cero, sin comas y con cero antes del punto decimal.';
         mensajeNumerosEquipo.className = 'empresa-notes-status empresa-notes-status-error mt-3';
         return;
     }
     if (!formularioEquipo.checkValidity()) {
         evento.preventDefault();
         formularioEquipo.reportValidity();
+        return;
     }
+    [campoCapacidadEquipo, campoDivisionRealEquipo, campoDivisionVerificacionEquipo].forEach(campo => {
+        campo.value = DigitAppMeasure.compact(campo.value);
+    });
 }
 
 [campoCapacidadEquipo, campoDivisionVerificacionEquipo].forEach(function (campo) {

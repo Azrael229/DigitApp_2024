@@ -1,4 +1,32 @@
 /* Estilos específicos del informe técnico y sus resultados metrológicos. */
+.informe-modo-consulta .form-control,
+.informe-modo-consulta .form-select,
+.informe-modo-consulta .select2-container,
+.informe-modo-consulta .informe-unidades .pt-2,
+.informe-modo-consulta #btn_analizar,
+.informe-modo-consulta #btn_editar_cliente_informe,
+.informe-modo-consulta #btn_editar_equipo_informe {
+    display: none !important;
+}
+
+.informe-valor-consulta { display: none; }
+.informe-modo-consulta .informe-valor-consulta {
+    display: block;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    line-height: 1.35;
+    min-height: 1.35em;
+}
+.informe-modo-consulta .form-label { margin-bottom: .2rem; }
+.informe-modo-consulta .informe-seccion { margin-top: .8rem; padding-top: .8rem; }
+.informe-modo-consulta .informe-titulo-seccion { margin-bottom: .75rem; padding: .45rem .75rem; }
+.informe-modo-consulta .row { --bs-gutter-y: .65rem; }
+.informe-modo-consulta .informe-unidades > .informe-valor-consulta { display: none; }
+.informe-modo-consulta .informe-unidades .pt-2 { display: block !important; padding-top: 0 !important; }
+.informe-modo-consulta .unidad-instrumento:not(:checked) + label { display: none; }
+.informe-modo-consulta .unidad-instrumento { display: none; }
+.informe-modo-consulta .prueba-no-aplica { pointer-events: none; }
+
 .informe-contenedor {
     padding: 1.5rem 2rem;
 }
@@ -278,3 +306,7 @@
         padding: .8rem;
     }
 }
+
+/* En consulta, los interruptores se presentan como texto de estado. */
+.informe-modo-consulta .prueba-no-aplica { display: none !important; }
+.informe-modo-consulta .prueba-no-aplica:not(:checked) + label { display: none; }

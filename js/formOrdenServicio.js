@@ -47,13 +47,13 @@ function osCapacity(equipment) {
     const capacity = Number(equipment.capacidad_maxima || 0);
     const division = Number(equipment.division_real || 0);
     if (!capacity) { return '—'; }
-    return `${capacity.toLocaleString('es-MX')} ${equipment.unidad || ''}${division ? ` · d=${division.toLocaleString('es-MX')}` : ''}`;
+    return `${DigitAppMeasure.format(equipment.capacidad_maxima, true)} ${equipment.unidad || ''}${division ? ` · d=${DigitAppMeasure.format(equipment.division_real, true)}` : ''}`;
 }
 
 // Presenta decimales de metrología sin ceros finales innecesarios.
 function osDecimal(value) {
     const number = Number(value || 0);
-    return number ? number.toLocaleString('es-MX', {maximumFractionDigits: 9}) : '—';
+    return number ? DigitAppMeasure.format(value, true) : '—';
 }
 
 // Redibuja los equipos añadidos y actualiza las opciones disponibles.

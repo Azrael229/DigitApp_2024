@@ -64,13 +64,15 @@ async function actualizarFolioPrevisto() {
 // Devuelve un número finito o null cuando el control está vacío o no es numérico.
 function leerNumero(control) {
     if (!control || control.value.trim() === '') return null;
-    const valor = Number(control.value);
+    const texto = DigitAppMeasure.compact(control.value);
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(texto)) return null;
+    const valor = Number(texto);
     return Number.isFinite(valor) ? valor : null;
 }
 
-// Obtiene la precisión decimal escrita en un control, incluso si usa notación científica.
+// Obtiene la precisión decimal escrita en un control.
 function decimalesDelControl(control, predeterminado = 3) {
-    const texto = control.value.trim().replace(',', '.').toLowerCase();
+    const texto = DigitAppMeasure.compact(control.value).replace(',', '.').toLowerCase();
     const valor = Math.abs(Number(texto));
     if (!Number.isFinite(valor) || valor <= 0) return predeterminado;
     const [mantisa, exponenteTexto = '0'] = texto.split('e');
@@ -95,7 +97,7 @@ function formatearNumero(valor, decimalesExtra = 0, mostrarSigno = false) {
     const normalizado = Math.abs(valor) < 10 ** (-(decimales + 2)) ? 0 : valor;
     let texto = normalizado.toFixed(decimales);
     if (texto.includes('.')) texto = texto.replace(/0+$/, '').replace(/\.$/, '');
-    return mostrarSigno && normalizado > 0 ? `+${texto}` : texto;
+    return DigitAppMeasure.format(mostrarSigno && normalizado > 0 ? `+${texto}` : texto);
 }
 
 // Conserva en cada indicación los ceros decimales exigidos por la división real d.
@@ -103,7 +105,7 @@ function formatearIndicacion(valor) {
     if (!Number.isFinite(valor)) return '';
     const decimales = decimalesDivisionReal();
     const normalizado = Math.abs(valor) < 10 ** (-(decimales + 2)) ? 0 : valor;
-    return normalizado.toFixed(decimales);
+    return DigitAppMeasure.format(normalizado.toFixed(decimales));
 }
 
 // Comprueba que una indicación pertenezca a la secuencia de múltiplos de d desde cero.
@@ -196,7 +198,7 @@ function decimalesDatoEquipo(valor) {
 function normalizarDecimalEquipo(valor, decimales = decimalesInstrumento) {
     if (valor === null || valor === undefined || String(valor).trim() === '') return '';
     const numero = Number(valor);
-    return Number.isFinite(numero) ? numero.toFixed(decimales) : '';
+    return Number.isFinite(numero) ? DigitAppMeasure.format(numero.toFixed(decimales)) : '';
 }
 
 // Construye una etiqueta breve que permita identificar el equipo en el selector.
@@ -593,7 +595,8 @@ function evaluarRepetibilidad(tarjeta, validar = false, errores = []) {
         guardarResultadoPrueba(tarjeta, '');
         return false;
     }
-    const emt = obtenerEMT(carga, inputClase.value, Number(inputE.value));
+    const emt = obtenerEMT(carga, inputClase.value, leerNumero(inputE));
+    if (!emt) return false;
     const maxima = Math.max(...lecturas);
     const minima = Math.min(...lecturas);
     const diferencia = maxima - minima;
@@ -634,7 +637,8 @@ function evaluarExcentricidad(tarjeta, validar = false, errores = []) {
     }
     const diferencias = lecturas.map((lectura, indice) => indice === 0 ? 0 : Math.abs(lectura - lecturas[0]));
     const diferenciaMaxima = Math.max(...diferencias.slice(1));
-    const emt = obtenerEMT(carga, inputClase.value, Number(inputE.value));
+    const emt = obtenerEMT(carga, inputClase.value, leerNumero(inputE));
+    if (!emt) return false;
     for (let i = 2; i <= 5; i += 1) document.getElementById(`${prefijo}_diferencia_${i}`).value = formatearNumero(diferencias[i - 1]);
     document.getElementById(`${prefijo}_diferencia_maxima`).value = formatearNumero(diferenciaMaxima);
     document.getElementById(`${prefijo}_intervalo`).value = String(emt.intervalo);
@@ -682,7 +686,8 @@ function evaluarExactitud(tarjeta, validar = false, errores = []) {
             continue;
         }
         const error = indicacion - carga;
-        const emt = obtenerEMT(carga, inputClase.value, Number(inputE.value));
+        const emt = obtenerEMT(carga, inputClase.value, leerNumero(inputE));
+        if (!emt) return false;
         const resultadoPunto = cumpleErrorMaximoTolerado(error, emt.valor) ? 'CUMPLE' : 'NO CUMPLE';
         if (resultadoPunto === 'NO CUMPLE') resultadoGeneral = 'NO CUMPLE';
         document.getElementById(`${prefijo}_error_${i}`).value = formatearNumero(error, 0, true);
@@ -730,6 +735,11 @@ function mostrarErrores(errores) {
 // Ejecuta la validación integral antes de solicitar el PDF.
 function validarInforme() {
     const errores = [];
+    document.querySelectorAll('[data-medida-bascula]:not(:disabled):not([readonly])').forEach(control => {
+        const invalido = control.value.trim() !== '' && leerNumero(control) === null;
+        control.setCustomValidity(invalido ? 'Escribe un número con punto decimal.' : '');
+        if (invalido) errores.push('Revisa las magnitudes numéricas marcadas.');
+    });
     if (!actualizarParametros(false)) errores.push('El equipo seleccionado debe tener capacidad máxima, división real y división de verificación mayores que cero. Corrija los datos desde el formulario del equipo.');
     evaluarInspeccion(true, errores);
     errores.push(...evaluarTodasLasPruebas(true));
@@ -777,6 +787,7 @@ inputD.addEventListener('input', () => {
     actualizarPasoIndicaciones();
     evaluarTodasLasPruebas(false);
 });
+document.querySelectorAll('[data-medida-bascula]').forEach(control => control.addEventListener('input', () => control.setCustomValidity('')));
 document.querySelectorAll('.campo-indicacion').forEach((control) => control.addEventListener('blur', () => {
     const valor = leerNumero(control);
     if (valor !== null && esIndicacionValida(valor)) control.value = formatearIndicacion(valor);

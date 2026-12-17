@@ -4,6 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/../backend/ordenes_servicio/common.php';
 require __DIR__ . '/../config/conexion.php';
 require __DIR__ . '/fpdf.php';
+require_once __DIR__ . '/../backend/helpers/medidas_basculas.php';
 
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($id === false || $id === null) {
@@ -168,7 +169,7 @@ final class OrdenServicioPDF extends FPDF
         if ($value === null || $value === '' || (float) $value <= 0) {
             return '—';
         }
-        $formatted = rtrim(rtrim(number_format((float) $value, 6, '.', ' '), '0'), '.');
+        $formatted = formatearBascula((float) $value, 9, true);
         return trim($formatted . ' ' . $unit);
     }
 

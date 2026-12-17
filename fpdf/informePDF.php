@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../backend/auth/bootstrap.php';
 auth_require_permission('informes');
 require __DIR__ . '/fpdf.php';
+require_once __DIR__ . '/../backend/helpers/medidas_basculas.php';
 require __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../backend/informes_metrologicos/datos_maestros.php';
 
@@ -164,14 +165,14 @@ function datoPost(string $clave, string $predeterminado = ''): string
 // Convierte un dato numérico del POST a float o devuelve null si no es válido.
 function numeroPost(string $clave): ?float
 {
-    $valor = str_replace(',', '.', datoPost($clave));
+    $valor = numeroBasculaTexto(datoPost($clave));
     return is_numeric($valor) ? (float) $valor : null;
 }
 
 // Cuenta únicamente los decimales significativos conservados en el registro maestro.
 function decimalesSignificativosInforme($valor): int
 {
-    $texto = trim(str_replace(',', '.', (string) $valor));
+    $texto = numeroBasculaTexto((string) $valor);
     if (!preg_match('/^-?\d+(?:\.(\d+))?$/', $texto, $coincidencia) || empty($coincidencia[1])) {
         return 0;
     }
@@ -182,11 +183,11 @@ function decimalesSignificativosInforme($valor): int
 function formatearMagnitudInforme($valor, int $decimales, bool $conservarSigno = false): string
 {
     $texto = trim((string) $valor);
-    $numero = str_replace(',', '.', $texto);
+    $numero = numeroBasculaTexto($texto);
     if ($texto === '' || !is_numeric($numero)) {
         return $texto;
     }
-    $formateado = number_format((float) $numero, max(0, min(9, $decimales)), '.', '');
+    $formateado = formatearBascula((float) $numero, max(0, min(9, $decimales)));
     return $conservarSigno && str_starts_with($texto, '+') && (float) $numero > 0
         ? '+' . $formateado
         : $formateado;
@@ -213,7 +214,7 @@ function magnitudPost(string $clave, string $predeterminado = ''): string
 // Obtiene la cantidad de decimales escrita en d para conservarla en todas las indicaciones.
 function decimalesDivisionRealPost(): int
 {
-    $texto = strtolower(str_replace(',', '.', datoPost('d')));
+    $texto = strtolower(numeroBasculaTexto(datoPost('d')));
     if (!is_numeric($texto) || (float) $texto <= 0) {
         return 3;
     }
@@ -226,7 +227,7 @@ function decimalesDivisionRealPost(): int
 function indicacionPost(string $clave): string
 {
     $valor = numeroPost($clave);
-    return $valor === null ? datoPost($clave) : number_format($valor, decimalesDivisionRealPost(), '.', '');
+    return $valor === null ? datoPost($clave) : formatearBascula($valor, decimalesDivisionRealPost());
 }
 
 // Verifica en el servidor que una indicación sea un múltiplo de la división real d.
@@ -560,8 +561,8 @@ class InformePDF extends FPDF
     private function etiquetaGrafica(float $valor, float $paso): string
     {
         $decimales = max(0, min(6, (int) ceil(-log10(max($paso, 0.000001)))));
-        $texto = number_format(abs($valor) < 1e-12 ? 0 : $valor, $decimales, '.', '');
-        $texto = rtrim(rtrim($texto, '0'), '.');
+        $texto = formatearBascula(abs($valor) < 1e-12 ? 0 : $valor, $decimales);
+        if ($decimales > 0) $texto = rtrim(rtrim($texto, '0'), '.');
         return $texto === '-0' || $texto === '' ? '0' : $texto;
     }
 
@@ -719,10 +720,10 @@ class InformePDF extends FPDF
                 $this->Cell(5, 3, '0', 0, 0, 'R');
             } elseif ($i === 1 && abs($puntosX[$i] - $puntosX[0]) < 9) {
                 $this->SetXY($puntosX[$i] + 1, $plotY + $plotH + 1);
-                $this->Cell(12, 3, $this->texto((string) $cargas[$i]), 0, 0, 'L');
+                $this->Cell(12, 3, $this->texto(formatearBascula($cargas[$i], 9, true)), 0, 0, 'L');
             } else {
                 $this->SetXY($puntosX[$i] - 10, $plotY + $plotH + 1);
-                $this->Cell(20, 3, $this->texto((string) $cargas[$i]), 0, 0, 'C');
+                $this->Cell(20, 3, $this->texto(formatearBascula($cargas[$i], 9, true)), 0, 0, 'C');
             }
         }
         $unidad = datoPost('unidad');

@@ -119,9 +119,9 @@ function osRenderDetailEquipment(items) {
         osDetailCell(row, item.modelo);
         osDetailCell(row, item.identificacion, 'table-nowrap');
         osDetailCell(row, item.numero_serie, 'table-nowrap');
-        osDetailCell(row, Number(item.capacidad_maxima || 0) ? `${Number(item.capacidad_maxima).toLocaleString('es-MX')} ${item.unidad || ''}` : '—', 'table-nowrap');
-        osDetailCell(row, Number(item.division_real || 0) ? Number(item.division_real).toLocaleString('es-MX', {maximumFractionDigits: 9}) : '—', 'table-nowrap');
-        osDetailCell(row, Number(item.division_verificacion || 0) ? Number(item.division_verificacion).toLocaleString('es-MX', {maximumFractionDigits: 9}) : '—', 'table-nowrap');
+        osDetailCell(row, Number(item.capacidad_maxima || 0) ? `${DigitAppMeasure.format(item.capacidad_maxima, true)} ${item.unidad || ''}` : '—', 'table-nowrap');
+        osDetailCell(row, Number(item.division_real || 0) ? DigitAppMeasure.format(item.division_real, true) : '—', 'table-nowrap');
+        osDetailCell(row, Number(item.division_verificacion || 0) ? DigitAppMeasure.format(item.division_verificacion, true) : '—', 'table-nowrap');
         osDetailCell(row, item.clase_exactitud, 'table-nowrap');
         osReportAction(row, item, 'Nuevo informe');
         osReportStatus(row, item);

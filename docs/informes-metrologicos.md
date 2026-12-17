@@ -9,3 +9,10 @@ Los datos se guardan en `informes_metrologicos` y el historial en `informe_metro
 ## Datos maestros y aprobación
 
 Mientras el informe esté en borrador o pendiente de aprobación, la consulta recupera empresa, contacto, dirección e instrumento desde sus registros maestros. La pantalla vuelve a consultarlos al recuperar el foco y periódicamente, conservando las mediciones capturadas. Al aprobar se guarda una fotografía de esos datos en el JSON del informe. La consulta y la impresión del aprobado utilizan esa fotografía. Los informes anteriores conservan los datos disponibles en su registro y orden de servicio. Guardar o enviar abre la vista de consulta del mismo folio.
+
+## Presentación de magnitudes
+
+Las capacidades, divisiones y mediciones de básculas se muestran con punto decimal y un espacio entre grupos de tres dígitos enteros (por ejemplo, 12 500.005). Los cálculos y el guardado usan valores sin agrupadores. La regla se aplica también a las tablas de equipos y los PDF de informes y órdenes de servicio. El botón Imprimir informe está disponible en la consulta de informes aprobados.
+
+## Consulta y edición
+La consulta presenta los valores como texto compacto, incluidos los resultados de las pruebas. Los controles de captura aparecen al editar. La impresión y las restricciones de aprobación mantienen sus reglas.

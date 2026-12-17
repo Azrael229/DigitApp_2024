@@ -59,11 +59,7 @@ function formatearImporteEmpresa(valor, tipo) {
 
 // Presenta decimales sin ceros sobrantes ni separadores de miles.
 function formatearNumeroEquipoEmpresa(valor) {
-    var texto = String(valor === null || valor === undefined ? '' : valor).trim();
-    if (!texto.includes('.')) {
-        return texto || '-';
-    }
-    return texto.replace(/0+$/, '').replace(/\.$/, '') || '0';
+    return DigitAppMeasure.format(valor, true) || '-';
 }
 
 // Une un valor metrológico con la unidad configurada en el registro maestro.
