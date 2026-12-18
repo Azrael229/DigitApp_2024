@@ -15,6 +15,8 @@ $setupAvailable = in_array((string) ($_SERVER['REMOTE_ADDR'] ?? ''), ['127.0.0.1
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="manifest" href="manifest.php">
+    <meta name="theme-color" content="#03152f">
     <title>Iniciar sesión · DigitApp 2024</title>
     <link rel="icon" href="imgs/LogoMakr_0mWRyT-1.png" type="image/x-icon">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">

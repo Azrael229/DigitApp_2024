@@ -56,6 +56,8 @@ if (!empty($authUser['debe_cambiar_password']) && $currentScript !== 'mi_cuenta.
     <script>
         try { document.documentElement.dataset.theme = localStorage.getItem('digitapp:theme') === 'dark' ? 'dark' : 'original'; } catch (error) {}
     </script>
+    <link rel="manifest" href="<?= $prefijoRuta ?>manifest.php">
+    <meta name="theme-color" content="#03152f">
     <title>DigitApp 2024</title>
     <link rel="icon" href="<?= $prefijoRuta ?>imgs/LogoMakr_0mWRyT-1.png" type="image/x-icon">
     <link rel="shortcut icon" href="<?= $prefijoRuta ?>imgs/LogoMakr_0mWRyT-1.png" type="image/x-icon">
