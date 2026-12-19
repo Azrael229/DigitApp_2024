@@ -108,7 +108,7 @@ function os_fingerprint(array $order): string
 }
 
 // Obtiene la orden vigente o la fotografía sellada, conservando las acciones de informes.
-function os_get(mysqli $db, int $id, bool $lock = false): array
+function os_get(mysqli $db, int $id, bool $lock = false, bool $ignoreSeal = false): array
 {
     if ($lock) {
         $locked = ov_rows($db, 'SELECT id FROM ordenes_servicio WHERE id = ? FOR UPDATE', 'i', [$id]);
@@ -118,9 +118,11 @@ function os_get(mysqli $db, int $id, bool $lock = false): array
     }
     $sealed = ov_rows($db, 'SELECT datos, aprobado_por, aprobado_at FROM orden_servicio_sellos
         WHERE orden_servicio_id = ?', 'i', [$id]);
-    if ($sealed) {
+    if ($sealed && !$ignoreSeal) {
         $order = json_decode($sealed[0]['datos'], true, 512, JSON_THROW_ON_ERROR);
         $order['sellada'] = true;
+        $version = ov_rows($db, 'SELECT version FROM ordenes_servicio WHERE id = ?', 'i', [$id]);
+        $order['version'] = $version[0]['version'];
         $order['sellado_por'] = $sealed[0]['aprobado_por'];
         $order['sellado_at'] = $sealed[0]['aprobado_at'];
         $reports = ov_rows($db, 'SELECT oe.id, i.id AS informe_id, i.folio AS informe_folio,

@@ -253,9 +253,9 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.js"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-<script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261008-2"></script>
+<script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261219-3"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
 <?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261009-1"></script><?php endif; ?>
-<script src="<?= $prefijoRuta ?>js/ver_empresa.js?v=20261216-1"></script>
+<script src="<?= $prefijoRuta ?>js/ver_empresa.js?v=20261219-2"></script>
 
 <?php require (__DIR__ . "/../construct/footer.html"); ?>

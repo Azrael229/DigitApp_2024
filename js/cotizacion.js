@@ -770,7 +770,6 @@ btnImprimir.addEventListener('click', function () {
           btnAgregarPartida.focus();
           return;
      }
-     window.open('', 'cotizacion_pdf');
      HTMLFormElement.prototype.submit.call(formulario);
 });
 

@@ -39,7 +39,7 @@ $esAdministrador = ($authUser['rol'] ?? '') === 'administrador';
                         <tr>
                             <td class="table-date-column"><?php echo htmlspecialchars((string) ($row_coti['cot_fecha'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="cot-col-number">
-                                <a class="entity-link fw-semibold" href="ver_cotizacion.php?id=<?= (int) $row_coti['id_coti'] ?>" target="_blank" rel="noopener noreferrer">
+                                <a class="entity-link fw-semibold" href="ver_cotizacion.php?id=<?= (int) $row_coti['id_coti'] ?>">
                                     <?= htmlspecialchars((string) (($row_coti['cot_numero'] ?? '') ?: $row_coti['id_coti']), ENT_QUOTES, 'UTF-8') ?>
                                 </a>
                             </td>
@@ -77,7 +77,7 @@ $esAdministrador = ($authUser['rol'] ?? '') === 'administrador';
 <!-- Data Tables 1.13.7 boostrap5 -->
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 
-<script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261008-2"></script>
+<script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261219-3"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
 <script src="<?= $prefijoRuta ?>js/cotizaciones-status.js?v=20261003-1"></script>
 <?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261009-1"></script><?php endif; ?>

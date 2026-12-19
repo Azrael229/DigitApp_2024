@@ -176,7 +176,7 @@ async function osLoadForm() {
     if (/^[1-9]\d*$/.test(osServiceOrderId)) {
         const result = await osRequest('get', {id: osServiceOrderId});
         const order = result.order;
-        if (order.sellada) { throw new Error('Esta orden está sellada y no se puede editar.'); }
+        if (order.sellada && !result.edicion_autorizada) { throw new Error('La orden sellada requiere autorización de administrador.'); }
         osFillSource(order, {razon_social: order.fiscal_razon_social, rfc: order.fiscal_rfc, regimen: order.fiscal_regimen, direccion: order.fiscal_direccion});
         document.getElementById('os-version').value = order.version;
         document.getElementById('os-date').value = order.fecha_generacion;
@@ -185,7 +185,7 @@ async function osLoadForm() {
         osLoadDelivery(result.addresses || [], result.contacts || [], result.company_contacts || [],
             order.entrega_direccion_opcion || order.entrega_direccion_id || order.direccion_id,
             order.entrega_contacto_id || order.contacto_id);
-        document.getElementById('os-instructions').value = order.instrucciones || '';
+        document.getElementById('os-work-form').value = order.trabajos_realizados || '';
         document.getElementById('os-notes').value = order.notas || '';
         osLoadEquipment(result.available_equipment || [], order.equipos || []);
         returnUrl = 'ver_orden_servicio.php?id=' + Number(order.id);
@@ -232,7 +232,7 @@ document.getElementById('form_orden_servicio').addEventListener('submit', async 
             tipo: document.getElementById('os-type').value, estatus: document.getElementById('os-status').value,
             entrega_direccion_id: document.getElementById('os-delivery-address-select').value,
             entrega_contacto_id: document.getElementById('os-delivery-contact-select').value,
-            instrucciones: document.getElementById('os-instructions').value,
+            trabajos_realizados: document.getElementById('os-work-form').value,
             notas: document.getElementById('os-notes').value,
             equipos: JSON.stringify([...osSelectedEquipment])
         }, true);

@@ -219,9 +219,9 @@ require(__DIR__ . "/../construct/header.php");
 <!-- Data Tables 1.13.7 boostrap5 -->
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 
-<script src="../js/datatable-filters.js?v=20261008-2"></script>
+<script src="../js/datatable-filters.js?v=20261219-3"></script>
 <script src="../js/main.js"></script>
-<script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261006-1"></script>
+<script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261219-2"></script>
 <script src="<?= $prefijoRuta ?>js/form_empresa.js?v=20261009-1"></script>
 
 

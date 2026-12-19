@@ -16,7 +16,6 @@
             const enlace = document.createElement('a');
             enlace.className = 'btn btn-secondary btn-sm';
             enlace.href = `informe.php?id=${encodeURIComponent(informe.id)}`;
-            enlace.target = '_blank';
             enlace.rel = 'noopener noreferrer';
             enlace.textContent = informe.estado === 'aprobado' ? 'Consultar' : 'Abrir';
             fila.insertCell().append(enlace);

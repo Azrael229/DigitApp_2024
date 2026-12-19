@@ -6,7 +6,10 @@ require __DIR__ . '/../construct/header.php';
 <div class="container mt-5 mb-5 contain shadow-lg oportunidades-page table-list-page" data-csrf="<?= op_escape($_SESSION['oportunidades_csrf']) ?>">
     <div class="row align-items-center contacto-form-header g-3">
         <div class="col"><p class="contactos-kicker mb-1">Gestión comercial</p><h1 class="h2 mb-0">Oportunidades comerciales</h1></div>
-        <div class="col-auto"><a href="form_oportunidad.php" class="btn btn-success"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva oportunidad</a></div>
+        <div class="col-auto d-flex flex-wrap gap-2">
+            <a href="form_oportunidad.php" class="btn btn-success"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva oportunidad</a>
+            <a href="tablaCotizaciones.php" class="btn btn-secondary"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Cotizaciones</a>
+        </div>
     </div>
     <div id="mensaje_oportunidades" class="alert d-none mt-4" role="status" aria-live="polite"></div>
     <div class="data-table-shell data-table-managed table-wide mt-4 oportunidades-table-shell">
@@ -19,8 +22,8 @@ require __DIR__ . '/../construct/header.php';
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.js"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-<script src="../js/datatable-filters.js?v=20261008-2"></script>
+<script src="../js/datatable-filters.js?v=20261219-3"></script>
 <script src="../js/datatable-config.js?v=20261208-2"></script>
 <script src="../js/oportunidades-common.js?v=20261009-1"></script>
-<script src="../js/tablaOportunidades.js?v=20261207-1"></script>
+<script src="../js/tablaOportunidades.js?v=20261219-2"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

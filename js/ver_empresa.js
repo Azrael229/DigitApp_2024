@@ -155,7 +155,7 @@ var oportunidadesEmpresa = new DataTable('#tabla_oportunidades_empresa', getData
             defaultContent: '',
             render: function (valor, tipo, fila) {
                 return tipo === 'display'
-                    ? '<a class="entity-link fw-semibold" target="_blank" rel="noopener noreferrer" href="ver_oportunidad.php?id=' + Number(fila.id) + '">' + escaparHtmlEmpresa(valor || '#' + fila.id) + '</a>'
+                    ? '<a class="entity-link fw-semibold" href="ver_oportunidad.php?id=' + Number(fila.id) + '">' + escaparHtmlEmpresa(valor || '#' + fila.id) + '</a>'
                     : (valor || '');
             }
         },
@@ -171,7 +171,7 @@ var oportunidadesEmpresa = new DataTable('#tabla_oportunidades_empresa', getData
                 if (!contactoId) {
                     return valor ? escaparHtmlEmpresa(valor) : '—';
                 }
-                return '<a class="entity-link" target="_blank" rel="noopener noreferrer" href="ver_contacto.php?id=' + contactoId + '">'
+                return '<a class="entity-link" href="ver_contacto.php?id=' + contactoId + '">'
                     + escaparHtmlEmpresa(valor || 'Ver contacto') + '</a>';
             }
         },
@@ -210,7 +210,7 @@ var tiposServicioEmpresa = {calibracion: 'Calibración', entrega_equipo: 'Entreg
 // Enlaza el folio visible al detalle usando únicamente el identificador numérico.
 function enlaceOrdenEmpresa(pagina, idCampo, numeroCampo) {
     return {data: numeroCampo, defaultContent: '', render: function (valor, tipo, fila) {
-        return tipo === 'display' ? '<a class="entity-link fw-semibold" target="_blank" rel="noopener noreferrer" href="' + pagina + '?id=' + Number(fila[idCampo]) + '">' + escaparHtmlEmpresa(valor || '—') + '</a>' : valor;
+        return tipo === 'display' ? '<a class="entity-link fw-semibold" href="' + pagina + '?id=' + Number(fila[idCampo]) + '">' + escaparHtmlEmpresa(valor || '—') + '</a>' : valor;
     }};
 }
 
@@ -266,7 +266,6 @@ function agregarContactoEnlazado(fila, contacto) {
 
     celda.className = 'empresa-detail-cell table-contacto-column';
     enlace.className = 'entity-link';
-    enlace.target = '_blank';
     enlace.rel = 'noopener noreferrer';
     enlace.href = 'ver_contacto.php?id=' + encodeURIComponent(contacto.id)
         + '&from=empresa&empresa_id=' + encodeURIComponent(empresaId);

@@ -32,7 +32,7 @@ require_once __DIR__ . '/../backend/cotizaciones/common.php';
     </div>
     <!-- titulo  -->
 
-    <form action="<?= $prefijoRuta ?>fpdf/cotizacionPDF.php" method="POST" target="cotizacion_pdf" id="form_cotizacion" class="cotizacion-form" novalidate data-oportunidad-id="<?= $oportunidadId ? (int) $oportunidadId : '' ?>" data-cotizacion-id="<?= $editandoCotizacion ? (int) $cotizacionId : '' ?>" data-duplicate-id="<?= $duplicandoCotizacion ? (int) $cotizacionDuplicarId : '' ?>" data-return-url="<?= htmlspecialchars($paginaRegreso, ENT_QUOTES, 'UTF-8') ?>">
+    <form action="<?= $prefijoRuta ?>fpdf/cotizacionPDF.php" method="POST" target="_blank" id="form_cotizacion" class="cotizacion-form" novalidate data-oportunidad-id="<?= $oportunidadId ? (int) $oportunidadId : '' ?>" data-cotizacion-id="<?= $editandoCotizacion ? (int) $cotizacionId : '' ?>" data-duplicate-id="<?= $duplicandoCotizacion ? (int) $cotizacionDuplicarId : '' ?>" data-return-url="<?= htmlspecialchars($paginaRegreso, ENT_QUOTES, 'UTF-8') ?>">
     <input type="hidden" name="oportunidad_id" id="oportunidad_id" value="<?= $oportunidadId ? (int) $oportunidadId : '' ?>">
     <input type="hidden" name="empresa_id" id="cot_empresa_id">
     <input type="hidden" name="contacto_id" id="cot_contacto_id">
@@ -398,6 +398,6 @@ require_once __DIR__ . '/../backend/cotizaciones/common.php';
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <script src="<?= $prefijoRuta ?>js/cotizaciones-status.js?v=20261003-1"></script>
-<script src="<?= $prefijoRuta ?>js/cotizacion.js?v=20261107-14"></script>
+<script src="<?= $prefijoRuta ?>js/cotizacion.js?v=20261219-2"></script>
 
 <?php  require (__DIR__ . "/../construct/footer.html")   ?>

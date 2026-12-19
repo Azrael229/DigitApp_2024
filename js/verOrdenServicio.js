@@ -10,6 +10,7 @@ let osDetailFingerprint = '';
 // Añade el sello al grupo de acciones del encabezado.
 const osSealButton = document.createElement('button');
 osSealButton.type = 'button';
+osSealButton.id = 'os-seal';
 osSealButton.className = 'btn btn-success d-none';
 osSealButton.textContent = 'Aprobar y sellar';
 document.getElementById('os-edit').before(osSealButton);
@@ -195,7 +196,12 @@ function osRenderDetail(order) {
     document.getElementById('os-fiscal').textContent = [order.fiscal_razon_social, order.fiscal_rfc, order.fiscal_regimen, order.fiscal_direccion].filter(Boolean).join('\n');
     const deliveryRole = [order.entrega_puesto_mostrado, order.entrega_departamento_mostrado].filter(Boolean).join(' · ');
     document.getElementById('os-delivery').textContent = [order.entrega_contacto, deliveryRole, order.entrega_telefono, order.entrega_correo, order.entrega_direccion_alias, order.entrega_direccion].filter(Boolean).join('\n');
-    document.getElementById('os-instructions').textContent = order.instrucciones || 'Sin instrucciones adicionales.';
+    document.getElementById('os-instructions').textContent = order.trabajos_realizados || 'Sin trabajos registrados.';
+    const workEditor = document.getElementById('os-work-editor');
+    workEditor.classList.toggle('d-none', !!order.sellada);
+    document.getElementById('os-instructions').classList.toggle('d-none', !order.sellada);
+    const workInput = document.getElementById('os-work-input');
+    if (document.activeElement !== workInput && !workInput.dataset.dirty) workInput.value = order.trabajos_realizados || '';
     document.getElementById('os-notes').textContent = order.notas || 'Sin notas internas.';
     osRenderDetailEquipment(order.equipos || []);
     osRenderAvailableEquipment(order.equipos || [], order.entrega_direccion_opcion);
@@ -204,22 +210,26 @@ function osRenderDetail(order) {
     osSealButton.disabled = false;
     const edit = document.getElementById('os-edit');
     edit.href = 'form_orden_servicio.php?id=' + Number(order.id);
-    edit.classList.toggle('d-none', order.sellada);
+    edit.classList.toggle('d-none', order.sellada && !osIsAdmin);
     const print = document.getElementById('os-print');
     print.href = '../fpdf/ordenServicioPDF.php?id=' + Number(order.id);
     print.classList.remove('d-none');
+    osSignatureRender(order, osDetailFingerprint);
     document.getElementById('os-detail').classList.remove('d-none');
 }
 
-// Guarda la fotografía de la orden y bloquea sus acciones de edición.
+// Sella únicamente después de recibir ambas firmas.
 osSealButton.addEventListener('click', async () => {
-    if (!window.confirm('¿Deseas aprobar y sellar esta orden? Sus datos ya no podrán editarse.')) { return; }
-    osSealButton.disabled = true;
     try {
-        const result = await OS.request('seal', {id: osDetailId, version: osDetailVersion, huella: osDetailFingerprint}, true);
+        const signatures = osSignatureCapture();
+        if (!window.confirm('¿Deseas sellar esta orden con ambas firmas?')) return;
+        osSealButton.disabled = true;
+        const result = await OS.request('seal', {id: osDetailId, version: osDetailVersion, huella: osDetailFingerprint, ...signatures}, true);
+        osDetailFingerprint = result.huella || '';
         osRenderDetail(result.order);
+        osSignatureKeep(signatures, 'original');
         window.DigitAppMasterSync?.publish('orden_servicio', result.order.id);
-        OS.message('mensaje_servicio', 'Orden aprobada y sellada correctamente.', true);
+        OS.message('mensaje_servicio', 'Orden sellada. Pulsa Imprimir orden para abrir el PDF firmado y las imágenes.', true);
     } catch (error) {
         OS.message('mensaje_servicio', error.message);
         osSealButton.disabled = false;
@@ -261,3 +271,22 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 // Consulta de nuevo al volver a la pestaña para incorporar cambios de otros usuarios.
 window.addEventListener('focus', () => osLoadDetail().catch(error => OS.message('mensaje_servicio', error.message)));
+
+// Guarda los trabajos desde el detalle de una orden abierta.
+document.getElementById('os-work-input').addEventListener('input', event => { event.target.dataset.dirty = '1'; });
+document.getElementById('os-work-save').addEventListener('click', async function () {
+    const input = document.getElementById('os-work-input');
+    this.disabled = true;
+    try {
+        const result = await OS.request('work', {id: osDetailId, version: osDetailVersion, trabajos_realizados: input.value}, true);
+        delete input.dataset.dirty;
+        osDetailFingerprint = result.huella;
+        osRenderDetail(result.order);
+        window.DigitAppMasterSync?.publish('orden_servicio', result.order.id);
+        OS.message('mensaje_servicio', 'Trabajos realizados guardados.', true);
+    } catch (error) {
+        OS.message('mensaje_servicio', error.message);
+    } finally {
+        this.disabled = false;
+    }
+});

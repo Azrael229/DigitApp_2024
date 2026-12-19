@@ -101,15 +101,67 @@ function applyColumnFilters(tableInstance) {
     injectDataTableFilterStyles();
     const container = api.table().container();
     const settings = api.settings()[0];
+    // Conserva filtros por tabla, página y usuario durante nueve horas desde el último cambio.
+    const tableNode = api.table().node();
+    const storageKey = ['digitapp:table-filters:v1', document.body.dataset.userId || '',
+        location.pathname, location.search, tableNode.id, tableNode.dataset.filterVersion || ''].join(':');
+    const ttl = 9 * 60 * 60 * 1000;
+    let saved = null;
+    try {
+        saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+        if (saved && (Date.now() - saved.updatedAt >= ttl || !Array.isArray(saved.values))) {
+            sessionStorage.removeItem(storageKey);
+            saved = null;
+        }
+    } catch (_) { saved = null; }
     const filterValues = api.columns().indexes().toArray().map(function (columnIndex) {
         return api.column(columnIndex).search();
     });
+    if (saved) {
+        let changed = false;
+        filterValues.forEach(function (value, index) {
+            if (typeof saved.values[index] !== 'string') return;
+            filterValues[index] = saved.values[index];
+            if (value !== filterValues[index]) {
+                api.column(index).search(filterValues[index]);
+                changed = true;
+            }
+        });
+        if (changed) api.draw(false);
+    }
+    // Expira los filtros al regresar a la página o dejar la tabla abierta.
+    let expirationTimer;
+    const checkExpiration = function () {
+        let state;
+        try { state = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch (_) { return; }
+        window.clearTimeout(expirationTimer);
+        if (!state || !Number.isFinite(state.updatedAt)) return;
+        const remaining = state.updatedAt + ttl - Date.now();
+        if (remaining > 0) {
+            expirationTimer = window.setTimeout(checkExpiration, remaining);
+            return;
+        }
+        try { sessionStorage.removeItem(storageKey); } catch (_) {}
+        filterValues.fill('');
+        api.columns().search('');
+        api.draw(false);
+    };
+    window.addEventListener('pageshow', checkExpiration);
+    checkExpiration();
+    // Guarda únicamente los textos de búsqueda y su fecha de actualización.
+    const persistFilters = function () {
+        try {
+            sessionStorage.setItem(storageKey, JSON.stringify({values: filterValues, updatedAt: Date.now()}));
+            checkExpiration();
+        } catch (_) {}
+    };
     const timers = new Map();
     let activeColumn = null;
 
     // Sincroniza el valor visible y ejecuta una sola busqueda al terminar de escribir.
     const scheduleSearch = function (columnIndex, value) {
         filterValues[columnIndex] = value;
+        persistFilters();
         container.querySelectorAll(`.dt-filter-input[data-column-index="${columnIndex}"]`).forEach(function (input) {
             if (input.value !== value) {
                 input.value = value;

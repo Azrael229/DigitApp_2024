@@ -26,7 +26,6 @@
             var elemento = document.createElement('li');
             var enlace = document.createElement('a');
             enlace.href = item.url;
-            enlace.target = '_blank';
             enlace.rel = 'noopener';
             enlace.className = 'entity-link';
             enlace.textContent = item.titulo || 'Registro existente';

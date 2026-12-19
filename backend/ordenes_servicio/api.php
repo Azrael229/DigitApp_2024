@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/common.php';
+require_once __DIR__ . '/firmas.php';
 require_once __DIR__ . '/../helpers/folio_comercial.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -17,7 +18,7 @@ try {
     }
     $input = $method === 'POST' ? $_POST : $_GET;
     $action = (string) ($input['action'] ?? 'list');
-    if (!in_array($action, $method === 'GET' ? ['list', 'get', 'source'] : ['save', 'status', 'equipment_add', 'seal'], true)) {
+    if (!in_array($action, $method === 'GET' ? ['list', 'get', 'source'] : ['save', 'status', 'equipment_add', 'seal', 'authorize_edit', 'work'], true)) {
         throw new InvalidArgumentException('Acción no válida.');
     }
     if ($method === 'POST' && !hash_equals($_SESSION['ordenes_venta_csrf'], (string) ($input['csrf'] ?? ''))) {
@@ -54,11 +55,13 @@ try {
         unset($row);
     } elseif ($action === 'get') {
         $order = os_get($conexion, ov_id($input['id'] ?? null));
-        $source = $order['sellada']
+        $canEdit = os_admin_authorized((int) $order['id'], (int) $order['version']);
+        $source = $order['sellada'] && !$canEdit
             ? ['addresses' => [], 'contacts' => [], 'company_contacts' => [], 'equipment' => []]
             : os_source($conexion, (int) $order['orden_venta_id']);
         $result = [
             'order' => $order,
+            'edicion_autorizada' => os_admin_authorized((int) $order['id'], (int) $order['version']),
             'huella' => os_fingerprint($order),
             'addresses' => $source['addresses'],
             'contacts' => $source['contacts'],
@@ -67,6 +70,35 @@ try {
         ];
     } elseif ($action === 'source') {
         $result = os_source($conexion, ov_id($input['orden_venta_id'] ?? null));
+    } elseif ($action === 'work') {
+        $id = ov_id($input['id'] ?? null);
+        $work = ov_text($input['trabajos_realizados'] ?? '', 60000);
+        $conexion->begin_transaction();
+        $transaction = true;
+        $order = os_get($conexion, $id, true);
+        if ($order['sellada']) throw new RuntimeException('La orden sellada requiere edición de administrador.');
+        if ((string) ($input['version'] ?? '') !== (string) $order['version']) {
+            throw new RuntimeException('La orden cambió. Recarga antes de guardar.');
+        }
+        ov_query($conexion, 'UPDATE ordenes_servicio SET trabajos_realizados = ?, version = version + 1,
+            updated_at = CURRENT_TIMESTAMP WHERE id = ?', 'si', [$work, $id])->close();
+        $updated = os_get($conexion, $id);
+        $result = ['order' => $updated, 'huella' => os_fingerprint($updated)];
+        $conexion->commit();
+        $transaction = false;
+    } elseif ($action === 'authorize_edit') {
+        $id = ov_id($input['id'] ?? null);
+        if (!os_admin_password((string) ($input['admin_password'] ?? ''))) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Se requiere la contraseña del administrador activo.']);
+            exit;
+        }
+        $order = os_get($conexion, $id);
+        if (!$order['sellada'] || (int) $order['version'] !== (int) ($input['version'] ?? 0)) {
+            throw new RuntimeException('La orden cambió. Recarga antes de editar.');
+        }
+        $_SESSION['os_edicion_admin'][$id] = ['version' => (int) $order['version'], 'expires' => time() + 600];
+        $result = ['authorized' => true];
     } elseif ($action === 'seal') {
         $id = ov_id($input['id'] ?? null);
         $conexion->begin_transaction();
@@ -81,6 +113,20 @@ try {
         if (!hash_equals(os_fingerprint($order), (string) ($input['huella'] ?? ''))) {
             throw new RuntimeException('Los datos cambiaron. Recarga y revisa la orden antes de sellarla.');
         }
+        os_validar_sellado($order);
+        $clientSignature = os_firma_png((string) ($input['firma_cliente'] ?? ''));
+        $technicianSignature = os_firma_png((string) ($input['firma_tecnico'] ?? ''));
+        $clientName = trim((string) ($input['nombre_cliente'] ?? ''));
+        $technicianName = trim((string) ($input['nombre_tecnico'] ?? ''));
+        if ($clientName === '' || $technicianName === '' || strlen($clientName) > 200 || strlen($technicianName) > 200
+            || ($input['consentimiento'] ?? '') !== '1') {
+            throw new InvalidArgumentException('Indica ambos firmantes y confirma su aceptación.');
+        }
+        $order['firmas'] = [
+            'cliente' => ['nombre' => $clientName, 'sha256' => hash('sha256', $clientSignature)],
+            'tecnico' => ['nombre' => $technicianName, 'sha256' => hash('sha256', $technicianSignature)],
+            'consentimiento' => true, 'fecha' => date('Y-m-d H:i:s')
+        ];
         $actor = (int) (auth_current_user()['id'] ?? 0);
         if (!$actor) { throw new RuntimeException('La sesión no es válida.'); }
         // Fija también los datos del equipo usados por los informes vinculados a la orden.
@@ -99,7 +145,8 @@ try {
         ov_query($conexion, 'INSERT INTO orden_servicio_sellos (orden_servicio_id, datos, aprobado_por)
             VALUES (?, ?, ?)', 'isi', [$id, $snapshot, $actor])->close();
         ov_query($conexion, 'UPDATE ordenes_servicio SET version = version + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?', 'i', [$id])->close();
-        $result = ['order' => os_get($conexion, $id)];
+        $sealedOrder = os_get($conexion, $id);
+        $result = ['order' => $sealedOrder, 'huella' => os_fingerprint($sealedOrder)];
         $conexion->commit();
         $transaction = false;
     } elseif ($action === 'status') {
@@ -176,6 +223,7 @@ try {
         $deliveryAddressId = $isServicomDelivery ? null : ov_id($deliveryOption);
         $deliveryContactId = ov_id($input['entrega_contacto_id'] ?? null);
         $instructions = ov_text($input['instrucciones'] ?? '', 60000);
+        $work = ov_text($input['trabajos_realizados'] ?? '', 60000);
         $notes = ov_text($input['notas'] ?? '', 60000);
         $equipmentIds = json_decode((string) ($input['equipos'] ?? '[]'), true, 16, JSON_THROW_ON_ERROR);
         if (!is_array($equipmentIds) || count($equipmentIds) > 200) {
@@ -186,7 +234,9 @@ try {
         $conexion->begin_transaction();
         $transaction = true;
         $old = $id ? os_get($conexion, $id, true) : null;
-        if ($old && $old['sellada']) { throw new RuntimeException('La orden está sellada y no se puede editar.'); }
+        if ($old && !array_key_exists('instrucciones', $input)) $instructions = $old['instrucciones'] ?? '';
+        $adminEdit = $old && $old['sellada'] && os_admin_authorized($id, (int) $old['version']);
+        if ($old && $old['sellada'] && !$adminEdit) { throw new RuntimeException('La orden sellada requiere autorización de administrador.'); }
         if ($old && (string) ($input['version'] ?? '') !== (string) $old['version']) {
             throw new RuntimeException('Otra edición modificó esta orden. Recarga la página antes de guardar.');
         }
@@ -227,11 +277,11 @@ try {
                 estatus = ?, entrega_direccion_id = ?, entrega_contacto_id = ?,
                 entrega_contacto = ?, entrega_puesto = ?, entrega_departamento = ?,
                 entrega_telefono = ?, entrega_correo = ?,
-                entrega_direccion = ?, instrucciones = ?, notas = ?,
-                updated_at = CURRENT_TIMESTAMP, version = version + 1 WHERE id = ?', 'sssiissssssssi',
+                entrega_direccion = ?, instrucciones = ?, trabajos_realizados = ?, notas = ?,
+                updated_at = CURRENT_TIMESTAMP, version = version + 1 WHERE id = ?', ('sss' . 'ii' . str_repeat('s', 9) . 'i'),
                 [$generationDate, $type, $status, $deliveryAddressId, $deliveryContactId,
                 $deliveryContact, $deliveryPosition, $deliveryDepartment, $deliveryPhone, $deliveryEmail,
-                $deliveryAddress, $instructions, $notes, $id])->close();
+                $deliveryAddress, $instructions, $work, $notes, $id])->close();
         } else {
             $number = reservarFolioComercial($conexion, 'OS', $generationDate);
             ov_query($conexion, 'INSERT INTO ordenes_servicio
@@ -240,15 +290,15 @@ try {
                  entrega_direccion_id, entrega_contacto_id,
                  entrega_contacto, entrega_puesto, entrega_departamento,
                  entrega_telefono, entrega_correo, entrega_direccion,
-                 instrucciones, notas)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', 'sisssssssiissssssss',
+                 instrucciones, trabajos_realizados, notas)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ('si' . str_repeat('s', 7) . 'ii' . str_repeat('s', 8)),
                 [$number, $saleOrderId, $generationDate, $type, $status,
                 $source['fiscal']['razon_social'], $source['fiscal']['rfc'],
                 $source['fiscal']['regimen'], $source['fiscal']['direccion'],
                 $deliveryAddressId, $deliveryContactId,
                 $deliveryContact, $deliveryPosition, $deliveryDepartment,
                 $deliveryPhone, $deliveryEmail, $deliveryAddress,
-                $instructions, $notes])->close();
+                $instructions, $work, $notes])->close();
             $id = (int) $conexion->insert_id;
         }
 
@@ -280,6 +330,15 @@ try {
             version = version + 1 WHERE id = ?', 'i', [$saleOrderId])->close();
         if ($status === 'completada') {
             os_complete_sale_order($conexion, $saleOrderId);
+        }
+        if ($adminEdit) {
+            $updated = os_get($conexion, $id, false, true);
+            os_validar_sellado($updated);
+            $updated['firmas'] = $old['firmas'] ?? [];
+            if ($updated['firmas']) { $updated['firmas']['editado_admin_at'] = date('Y-m-d H:i:s'); }
+            ov_query($conexion, 'UPDATE orden_servicio_sellos SET datos = ?, aprobado_por = ?, aprobado_at = CURRENT_TIMESTAMP WHERE orden_servicio_id = ?',
+                'sii', [json_encode($updated, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), (int) auth_current_user()['id'], $id])->close();
+            unset($_SESSION['os_edicion_admin'][$id]);
         }
         $result = ['order' => os_get($conexion, $id)];
         $conexion->commit();

@@ -162,7 +162,7 @@ $versionFormEquipoJs = (string) filemtime(__DIR__ . '/../js/form_equipo_empresa.
 </div>
 
 <?php if ($empresaId !== false && $empresaId !== null): ?>
-<script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261006-1"></script>
+<script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261219-2"></script>
 <script src="<?= $prefijoRuta ?>js/form_equipo_empresa.js?v=<?= $versionFormEquipoJs ?>"></script>
 <?php endif; ?>
 

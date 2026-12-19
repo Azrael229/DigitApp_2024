@@ -2,11 +2,13 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../backend/ordenes_servicio/common.php';
+require_once __DIR__ . '/../backend/ordenes_servicio/firmas.php';
 require __DIR__ . '/../config/conexion.php';
 require __DIR__ . '/fpdf.php';
 require_once __DIR__ . '/../backend/helpers/medidas_basculas.php';
 
-$id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$input = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET;
+$id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($id === false || $id === null) {
     http_response_code(422);
     exit('La orden de servicio no es válida.');
@@ -19,6 +21,38 @@ try {
     exit('La orden de servicio no existe.');
 } finally {
     $conexion->close();
+}
+
+// Las firmas de impresión se procesan en memoria y nunca se guardan en archivos.
+$signatureImages = [];
+$printSigners = [];
+$temporarySignatures = false;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        if (!hash_equals(auth_csrf(), (string) ($input['csrf'] ?? '')) || !$orden['sellada']) {
+            throw new InvalidArgumentException('La sesión o la orden no permite esta impresión.');
+        }
+        $temporarySignatures = ($input['modo_firma'] ?? '') === 'temporal';
+        if (!$temporarySignatures && empty($orden['firmas']['cliente']['sha256'])) {
+            throw new InvalidArgumentException('La orden no tiene firmas originales.');
+        }
+        if ($temporarySignatures && ($input['consentimiento'] ?? '') !== '1') {
+            throw new InvalidArgumentException('Confirma ambas firmas.');
+        }
+        foreach (['cliente', 'tecnico'] as $signer) {
+            $bytes = os_firma_png((string) ($input['firma_' . $signer] ?? ''));
+            if (!$temporarySignatures && !hash_equals($orden['firmas'][$signer]['sha256'], hash('sha256', $bytes))) {
+                throw new InvalidArgumentException('El PNG no corresponde al sello de esta orden.');
+            }
+            $name = $temporarySignatures ? trim((string) ($input['nombre_' . $signer] ?? '')) : $orden['firmas'][$signer]['nombre'];
+            if ($name === '' || strlen($name) > 200) throw new InvalidArgumentException('Indica los nombres de ambos firmantes.');
+            $signatureImages[$signer] = $bytes;
+            $printSigners[$signer] = $name;
+        }
+    } catch (InvalidArgumentException $error) {
+        http_response_code(422);
+        exit($error->getMessage());
+    }
 }
 
 final class OrdenServicioPDF extends FPDF
@@ -39,6 +73,26 @@ final class OrdenServicioPDF extends FPDF
         $this->AliasNbPages();
         $this->SetTitle($this->pdfText('Orden de servicio ' . $orden['numero_servicio']));
         $this->SetAuthor($this->pdfText('SERVICOM Básculas Digitales'));
+    }
+
+    // Inserta un PNG desde memoria sin crear archivos temporales en el hosting.
+    public function signatureImage(string $key, string $bytes, float $x, float $y): void
+    {
+        $stream = fopen('php://memory', 'w+b');
+        if (!$stream) throw new RuntimeException('No se pudo preparar la firma.');
+        try {
+            fwrite($stream, $bytes);
+            rewind($stream);
+            $info = $this->_parsepngstream($stream, $key);
+        } finally {
+            fclose($stream);
+        }
+        $info['i'] = count($this->images) + 1;
+        $this->images[$key] = $info;
+        $scale = min(76 / $info['w'], 19 / $info['h']);
+        $width = $info['w'] * $scale;
+        $height = $info['h'] * $scale;
+        $this->Image($key, $x + (76 - $width) / 2, $y + (19 - $height) / 2, $width, $height, 'PNG');
     }
 
     // Convierte contenido UTF-8 para las fuentes base utilizadas por FPDF.
@@ -189,71 +243,56 @@ final class OrdenServicioPDF extends FPDF
         $this->MultiCell($width - 4, 3.7, $this->pdfText($value !== '' ? $value : '—'), 0, 'L');
     }
 
-    // Presenta un equipo como ficha horizontal legible y evita la compresión de diez columnas.
-    public function equipmentCard(float $y, int $number, array $equipment): float
+    // Presenta cada equipo en una franja fija de dos filas.
+    public function equipmentCard(float $y, int $number, array $equipment, bool $compact = false): float
     {
-        $x = 14.0;
-        $width = 188.0;
-        $headerHeight = 10.0;
-        $rowHeight = 11.0;
-        $metroHeight = 8.0;
-        $notesHeight = 7.0;
-        $numberWidth = 27.0;
-
-        $this->SetDrawColor(...self::AZUL);
-        $this->SetFillColor(...self::AZUL);
-        $this->Rect($x, $y, $numberWidth, $headerHeight, 'DF');
-        $this->SetTextColor(255, 255, 255);
-        $this->SetFont('Arial', 'B', 8.2);
-        $this->SetXY($x + 2, $y + 2.5);
-        $this->Cell($numberWidth - 4, 5, $this->pdfText(sprintf('EQUIPO %02d', $number)), 0, 0, 'L');
-
-        $this->SetFillColor(220, 230, 238);
-        $this->Rect($x + $numberWidth, $y, $width - $numberWidth, $headerHeight, 'DF');
-        $this->SetTextColor(...self::TEXTO);
-        $this->SetFont('Arial', 'B', 8.5);
-        $this->SetXY($x + $numberWidth + 2, $y + 1.5);
-        $this->MultiCell($width - $numberWidth - 4, 3.7, $this->pdfText((string) ($equipment['descripcion'] ?: 'Equipo')), 0, 'L');
-
-        $column = $width / 3;
-        $rowOneY = $y + $headerHeight;
-        $this->equipmentField($x, $rowOneY, $column, $rowHeight, 'Marca', (string) $equipment['marca']);
-        $this->equipmentField($x + $column, $rowOneY, $column, $rowHeight, 'Modelo', (string) $equipment['modelo']);
-        $this->equipmentField($x + 2 * $column, $rowOneY, $column, $rowHeight, 'Número de serie', (string) $equipment['numero_serie']);
-
-        $rowTwoY = $rowOneY + $rowHeight;
-        $this->equipmentField($x, $rowTwoY, $width / 2, $rowHeight, 'Identificación', (string) $equipment['identificacion']);
-        $this->equipmentField($x + $width / 2, $rowTwoY, $width / 2, $rowHeight, 'Ubicación', (string) $equipment['ubicacion']);
-
-        $metroY = $rowTwoY + $rowHeight;
-        $unit = trim((string) $equipment['unidad']);
-        $metroValues = [
-            'Max: ' . $this->measurement($equipment['capacidad_maxima'], $unit),
-            'd: ' . $this->measurement($equipment['division_real'], $unit),
-            'e: ' . $this->measurement($equipment['division_verificacion'], $unit),
-            'Clase: ' . ((string) $equipment['clase_exactitud'] ?: '—'),
-        ];
-        $metroWidth = $width / 4;
         $this->SetFillColor(231, 238, 244);
-        $this->SetFont('Arial', 'B', 8.0);
-        foreach ($metroValues as $index => $value) {
-            $cellX = $x + $index * $metroWidth;
-            $this->Rect($cellX, $metroY, $metroWidth, $metroHeight, 'DF');
-            $this->SetXY($cellX + 2, $metroY + 2);
-            $this->Cell($metroWidth - 4, 4, $this->pdfText($value), 0, 0, 'L');
+        $this->SetDrawColor(...self::BORDE);
+        $this->Rect(14, $y, 188, $compact ? 16 : 19, 'DF');
+        $this->SetTextColor(...self::AZUL);
+        $this->SetFont('Arial', 'B', 7);
+        $this->SetXY(16, $y + 1);
+        $this->Cell(22, 4, sprintf('EQUIPO %02d', $number), 0, 0);
+        $description = implode(' · ', array_filter([
+            $equipment['descripcion'] ?? '', $equipment['marca'] ?? '', $equipment['modelo'] ?? ''
+        ], static fn($value) => $value !== ''));
+        $this->SetFont('Arial', 'B', 7);
+        $this->SetXY(40, $y + 1);
+        $this->Cell(159, 4, $this->pdfText($this->fitText($description, 155)), 0, 0);
+        $details = [
+            'ID: ' . ($equipment['identificacion'] ?: '—'),
+            'Serie: ' . ($equipment['numero_serie'] ?: '—'),
+            'Ubicación: ' . ($equipment['ubicacion'] ?: '—'),
+        ];
+        $this->SetFont('Arial', '', 6.8);
+        foreach ($details as $i => $value) {
+            $this->SetXY(16 + $i * 62, $y + ($compact ? 5 : 6));
+            $this->Cell(60, 4, $this->pdfText($this->fitText($value, 58)), 0, 0);
         }
-
-        $notesY = $metroY + $metroHeight;
-        $this->SetFillColor(255, 255, 255);
-        $this->Rect($x, $notesY, $width, $notesHeight, 'DF');
-        $this->SetTextColor(102, 116, 130);
-        $this->SetFont('Arial', '', 6.7);
-        $this->SetXY($x + 2, $notesY + 1.5);
-        $this->Cell($width - 4, 4, $this->pdfText('Corrección o anotación en campo:'), 0, 0, 'L');
-        $this->SetTextColor(...self::TEXTO);
-
-        return $headerHeight + 2 * $rowHeight + $metroHeight + $notesHeight;
+        $metrics = [
+            'Max: ' . $this->measurement($equipment['capacidad_maxima'], (string) $equipment['unidad']),
+            'd: ' . $this->measurement($equipment['division_real'], (string) $equipment['unidad']),
+            'e: ' . $this->measurement($equipment['division_verificacion'], (string) $equipment['unidad']),
+            'Clase: ' . ($equipment['clase_exactitud'] ?: '—'),
+        ];
+        foreach ($metrics as $i => $value) {
+            $this->SetXY(16 + $i * 46, $y + ($compact ? 10 : 12));
+            $this->Cell(45, 4, $this->pdfText($this->fitText($value, 43)), 0, 0);
+        }
+        return $compact ? 16 : 19;
     }
+
+    // Limita una etiqueta compacta al ancho disponible en milímetros.
+    public function fitText(string $text, float $width): string
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+        if ($this->GetStringWidth($this->pdfText($text)) <= $width) return $text;
+        while ($text !== '' && $this->GetStringWidth($this->pdfText($text . '…')) > $width) {
+            $text = mb_substr($text, 0, mb_strlen($text, 'UTF-8') - 1, 'UTF-8');
+        }
+        return $text . '…';
+    }
+
 }
 
 $types = OS_TIPOS;
@@ -264,135 +303,153 @@ if (!str_starts_with($typeLabel, 'SERVICIO')) {
 $pdf = new OrdenServicioPDF($orden);
 $pdf->AddPage();
 
-// Tipo de servicio claramente visible.
+// Distribución fija de la primera página tamaño carta.
 $pdf->SetFillColor(...OrdenServicioPDF::ROJO);
 $pdf->SetTextColor(255, 255, 255);
 $pdf->SetFont('Arial', 'B', 11.5);
-$pdf->SetXY(14, 29);
-$pdf->Cell(188, 10, $pdf->pdfText($typeLabel), 0, 1, 'C', true);
+$pdf->SetXY(14, 27);
+$pdf->Cell(188, 9, $pdf->pdfText($typeLabel), 0, 0, 'C', true);
 $pdf->SetTextColor(24, 50, 75);
-$pdf->SetFont('Arial', '', 8);
-$pdf->SetXY(14, 41);
-$pdf->Cell(188, 5, $pdf->pdfText('Fecha de emisión: ' . date('Y-m-d', strtotime((string) $orden['fecha_generacion']))), 0, 0, 'L');
-if (!empty($orden['sellada'])) {
-    $pdf->SetTextColor(24, 100, 66);
-    $pdf->SetXY(110, 41);
-    $pdf->Cell(92, 5, $pdf->pdfText('Aprobada y sellada: ' . $orden['sellado_at']), 0, 0, 'R');
-}
+$pdf->SetFont('Arial', '', 7.5);
+$pdf->SetXY(14, 38);
+$pdf->Cell(88, 5, $pdf->pdfText('Fecha de asignación: ' . substr((string) $orden['fecha_generacion'], 0, 10)), 0, 0);
+$serviceDate = !empty($orden['sellado_at']) ? substr((string) $orden['sellado_at'], 0, 10) : '____-__-__';
+$pdf->SetXY(110, 38);
+$pdf->Cell(92, 5, $pdf->pdfText('Fecha de realización del servicio: ' . $serviceDate), 0, 0, 'R');
 
-// Datos fiscales y de entrega se distinguen en columnas independientes.
 $fiscalBody = implode("\n", [
     'Razón social: ' . trim((string) ($orden['fiscal_razon_social'] ?? '')),
     'RFC: ' . trim((string) ($orden['fiscal_rfc'] ?? '')),
     'Dirección fiscal: ' . trim((string) ($orden['fiscal_direccion'] ?? '')),
 ]);
-$role = trim(implode(' · ', array_filter([
-    $orden['entrega_puesto_mostrado'] ?? $orden['entrega_puesto'] ?? '',
-    $orden['entrega_departamento_mostrado'] ?? $orden['entrega_departamento'] ?? '',
-])));
 $deliveryBody = implode("\n", [
     'Contacto: ' . trim((string) ($orden['entrega_contacto'] ?? '')),
-    'Puesto / departamento: ' . $role,
     'Teléfono: ' . trim((string) ($orden['entrega_telefono'] ?? '')),
     'Correo: ' . trim((string) ($orden['entrega_correo'] ?? '')),
-    'Dirección entrega:',
-    trim((string) ($orden['entrega_direccion_alias'] ?? '')),
-    trim((string) ($orden['entrega_direccion'] ?? '')),
+    'Dirección: ' . trim((string) ($orden['entrega_direccion'] ?? '')),
 ]);
-// Conserva completos el alias y la dirección; ajusta ambos bloques al texto de entrega.
-$fiscalBody = $pdf->compact($fiscalBody, 360);
-$pdf->SetFont('Arial', '', 7.2);
-$clientBoxHeight = max(42.0, 13.0 + 4.0 * max(
-    count($pdf->wrappedLines(88, $fiscalBody)),
-    count($pdf->wrappedLines(88, $deliveryBody))
-));
-$pdf->infoBox(14, 48, 92, $clientBoxHeight, 'DATOS FISCALES DEL CLIENTE', $fiscalBody, [18, 56, 94]);
-$pdf->infoBox(110, 48, 92, $clientBoxHeight, 'ENTREGA Y ATENCIÓN DEL SERVICIO', $deliveryBody, OrdenServicioPDF::ROJO);
-
-// Las instrucciones crecen con el texto y continúan en páginas nuevas sin omitir información.
-$pdf->SetFont('Arial', '', 7.2);
-$instructionLines = $pdf->wrappedLines(184, (string) ($orden['instrucciones'] ?: 'Sin instrucciones adicionales.'));
-$instructionStartY = 48.0 + $clientBoxHeight + 4.0;
-$instructionSectionY = $instructionStartY;
-do {
-    $pdf->section($instructionSectionY, $instructionSectionY === $instructionStartY
-        ? 'INSTRUCCIONES PARA EJECUTAR EL SERVICIO'
-        : 'INSTRUCCIONES PARA EJECUTAR EL SERVICIO · CONTINUACIÓN');
-    $instructionBoxY = $instructionSectionY + 6;
-    $maxLines = max(1, (int) floor((250 - $instructionBoxY - 4) / 4));
-    $pageLines = array_splice($instructionLines, 0, $maxLines);
-    $instructionHeight = max(20.0, 4.0 + count($pageLines) * 4.0);
+// Los bloques conservan su altura y remiten el texto excedente al anexo.
+$overflow = [];
+foreach ([[$fiscalBody, 14, 'DATOS FISCALES DEL CLIENTE', [18, 56, 94]],
+          [$deliveryBody, 110, 'ENTREGA Y ATENCIÓN DEL SERVICIO', OrdenServicioPDF::ROJO]] as [$body, $x, $title, $color]) {
+    $pdf->SetFont('Arial', '', 7.2);
+    $lines = $pdf->wrappedLines(88, $body);
+    if (count($lines) > 7) {
+        $overflow[] = [$title, $body];
+        $lines = array_slice($lines, 0, 6);
+        $lines[] = 'Consultar anexo.';
+    }
     $pdf->SetDrawColor(205, 213, 221);
     $pdf->SetFillColor(242, 244, 246);
-    $pdf->Rect(14, $instructionBoxY, 188, $instructionHeight, 'DF');
+    $pdf->Rect($x, 45, 92, 36, 'DF');
+    $pdf->SetFillColor(...$color);
+    $pdf->Rect($x, 45, 92, 7, 'F');
+    $pdf->SetTextColor(255, 255, 255);
+    $pdf->SetFont('Arial', 'B', 8);
+    $pdf->SetXY($x + 2, 46);
+    $pdf->Cell(88, 5, $pdf->pdfText($title));
     $pdf->SetTextColor(24, 50, 75);
     $pdf->SetFont('Arial', '', 7.2);
-    $lineY = $instructionBoxY + 2;
-    foreach ($pageLines as $line) {
-        $pdf->SetXY(16, $lineY);
-        $pdf->Cell(184, 4, $line, 0, 0, 'L');
-        $lineY += 4;
-    }
-    if ($instructionLines) {
-        $pdf->AddPage();
-        $instructionSectionY = 29.0;
-    }
-} while ($instructionLines);
-
-// Las fichas aprovechan el espacio restante sin superar cuatro equipos por página.
-$equipmentSectionY = $instructionBoxY + $instructionHeight + 4;
-if ($equipmentSectionY + 6 + 47 > 250) {
-    $pdf->AddPage();
-    $equipmentSectionY = 29.0;
-}
-$pdf->section($equipmentSectionY, 'EQUIPOS INCLUIDOS EN EL SERVICIO');
-$equipmentY = $equipmentSectionY + 9;
-if (!$orden['equipos']) {
-    $pdf->SetXY(14, $equipmentY);
-    $pdf->SetFont('Arial', '', 8);
-    $pdf->Cell(188, 12, $pdf->pdfText('Sin equipos registrados.'), 1, 1, 'C');
-} else {
-    $equipmentOnPage = 0;
-    foreach ($orden['equipos'] as $index => $equipment) {
-        if ($equipmentOnPage >= 4 || $equipmentY + 47 > 250) {
-            $pdf->AddPage();
-            $pdf->section(29, 'EQUIPOS INCLUIDOS EN EL SERVICIO · CONTINUACIÓN');
-            $equipmentY = 38.0;
-            $equipmentOnPage = 0;
-        }
-        $equipmentY += $pdf->equipmentCard($equipmentY, $index + 1, $equipment) + 4;
-        $equipmentOnPage++;
+    foreach ($lines as $i => $line) {
+        $pdf->SetXY($x + 2, 53 + $i * 3.8);
+        $pdf->Cell(88, 3.8, $line);
     }
 }
 
-// Reserva una página final con un área de observaciones 50% mayor y firmas independientes.
-$pdf->AddPage();
-$observationsY = 65.0;
-$pdf->section($observationsY, 'OBSERVACIONES Y ANOTACIONES MANUALES');
-$pdf->SetDrawColor(130, 145, 160);
-$pdf->Rect(14, $observationsY + 6, 188, 79.5);
-$pdf->SetFont('Arial', '', 6.5);
-$pdf->SetTextColor(102, 116, 130);
-$pdf->SetXY(16, $observationsY + 8);
-$pdf->Cell(184, 4, $pdf->pdfText('Espacio para anotaciones del técnico o del cliente durante la ejecución y entrega.'), 0, 0, 'L');
-
+$pdf->section(84, 'TRABAJOS REALIZADOS');
+$pdf->SetDrawColor(205, 213, 221);
+$pdf->SetFillColor(242, 244, 246);
+$pdf->Rect(14, 90, 188, 27, 'DF');
+$pdf->SetFont('Arial', '', 7.2);
+$work = trim((string) ($orden['trabajos_realizados'] ?? ''));
+$lines = $pdf->wrappedLines(184, $work);
+if (count($lines) > 6) {
+    $overflow[] = ['TRABAJOS REALIZADOS', $work];
+    $lines = array_slice($lines, 0, 5);
+    $lines[] = 'Consultar anexo.';
+}
 $pdf->SetTextColor(24, 50, 75);
-$pdf->SetFont('Arial', 'B', 7.5);
-$pdf->SetXY(14, 163);
-$pdf->Cell(88, 5, $pdf->pdfText('ACEPTACIÓN DEL CLIENTE'), 0, 0, 'C');
-$pdf->Cell(12, 5, '', 0, 0);
-$pdf->Cell(88, 5, $pdf->pdfText('PERSONAL QUE ENTREGA EL TRABAJO'), 0, 1, 'C');
-$pdf->SetFont('Arial', '', 7);
-$pdf->SetXY(14, 190);
-$pdf->Cell(88, 4, '________________________________________', 0, 0, 'C');
-$pdf->Cell(12, 4, '', 0, 0);
-$pdf->Cell(88, 4, '________________________________________', 0, 1, 'C');
-$pdf->SetXY(14, 195);
-$pdf->Cell(88, 4, $pdf->pdfText('Nombre y firma'), 0, 0, 'C');
-$pdf->Cell(12, 4, '', 0, 0);
-$pdf->Cell(88, 4, $pdf->pdfText('Nombre y firma'), 0, 0, 'C');
-$pdf->SetXY(14, 202);
-$pdf->Cell(88, 4, $pdf->pdfText('Fecha de ejecución: ______-__-__'), 0, 0, 'C');
+foreach ($lines as $i => $line) {
+    $pdf->SetXY(16, 91 + $i * 4);
+    $pdf->Cell(184, 4, $line);
+}
+
+$pdf->section(120, 'EQUIPOS INCLUIDOS EN EL SERVICIO');
+$equipment = $orden['equipos'] ?? [];
+if (!$equipment) {
+    $pdf->SetXY(14, 128);
+    $pdf->Cell(188, 8, $pdf->pdfText('Sin equipos registrados.'), 1, 0, 'C');
+}
+foreach (array_slice($equipment, 0, 5) as $i => $item) {
+    $pdf->equipmentCard(128 + $i * 19.5, $i + 1, $item);
+}
+
+// Repite el tipo y las fechas en cada hoja de continuación.
+$continuationHeader = static function () use ($pdf, $typeLabel, $orden, $serviceDate): void {
+    $pdf->AddPage();
+    $pdf->SetFillColor(...OrdenServicioPDF::ROJO);
+    $pdf->SetTextColor(255, 255, 255);
+    $pdf->SetFont('Arial', 'B', 11.5);
+    $pdf->SetXY(14, 27);
+    $pdf->Cell(188, 9, $pdf->pdfText($typeLabel), 0, 0, 'C', true);
+    $pdf->SetTextColor(24, 50, 75);
+    $pdf->SetFont('Arial', '', 7.5);
+    $pdf->SetXY(14, 38);
+    $pdf->Cell(88, 5, $pdf->pdfText('Fecha de asignación: ' . substr((string) $orden['fecha_generacion'], 0, 10)));
+    $pdf->SetXY(110, 38);
+    $pdf->Cell(92, 5, $pdf->pdfText('Fecha de realización del servicio: ' . $serviceDate), 0, 0, 'R');
+};
+
+// Las hojas siguientes admiten dos grupos de cinco fichas de 16 mm.
+foreach (array_chunk(array_slice($equipment, 5, null, true), 10, true) as $group) {
+    $continuationHeader();
+    $pdf->section(45, 'EQUIPOS INCLUIDOS EN EL SERVICIO · CONTINUACIÓN');
+    $position = 0;
+    foreach ($group as $i => $item) {
+        $gap = $position >= 5 ? 2 : 0;
+        $pdf->equipmentCard(53 + $position * 16.5 + $gap, $i + 1, $item, true);
+        $position++;
+    }
+}
+
+// El texto extenso conserva su contenido en hojas de continuación.
+foreach ($overflow as [$title, $body]) {
+    $remaining = $pdf->wrappedLines(184, $body);
+    while ($remaining) {
+        $continuationHeader();
+        $pdf->section(45, $title . ' · CONTINUACIÓN');
+        $pageLines = array_splice($remaining, 0, 41);
+        $pdf->SetFont('Arial', '', 8);
+        foreach ($pageLines as $i => $line) {
+            $pdf->SetXY(16, 53 + $i * 4);
+            $pdf->Cell(184, 4, $line);
+        }
+    }
+}
+
+// Las firmas se dibujan una sola vez, al pie de la última hoja.
+$pdf->SetTextColor(24, 50, 75);
+$pdf->SetFont('Arial', 'B', 7);
+foreach ([14 => 'ACEPTACIÓN DEL CLIENTE', 110 => 'TÉCNICO'] as $x => $title) {
+    $pdf->SetXY($x, 226);
+    $pdf->Cell(88, 4, $pdf->pdfText($title), 0, 0, 'C');
+    $pdf->SetDrawColor(130, 145, 160);
+    $pdf->Line($x + 6, 248, $x + 82, 248);
+}
+$pdf->SetFont('Arial', '', 6.8);
+if ($signatureImages) {
+    $pdf->signatureImage('firma-cliente', $signatureImages['cliente'], 20, 229);
+    $pdf->signatureImage('firma-tecnico', $signatureImages['tecnico'], 116, 229);
+    foreach (['cliente' => 14, 'tecnico' => 110] as $signer => $x) {
+        $pdf->SetXY($x, 248);
+        $pdf->Cell(88, 4, $pdf->pdfText($pdf->fitText($printSigners[$signer], 82)), 0, 0, 'C');
+    }
+    $acceptanceDate = $temporarySignatures ? date('Y-m-d') : substr((string) $orden['firmas']['fecha'], 0, 10);
+} else {
+    $acceptanceDate = '____-__-__';
+}
+$pdf->SetXY(14, 252);
+$pdf->Cell(188, 3, $pdf->pdfText('Fecha de aceptación: ' . $acceptanceDate), 0, 0, 'C');
 
 $filename = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $orden['numero_servicio']) . '.pdf';
 $pdf->Output('I', $filename);
