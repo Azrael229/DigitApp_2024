@@ -171,39 +171,48 @@ function osSignatureUpdateAfterPrintPreparation() {
     osSigEl('os-signature-status').textContent = 'Orden sellada. La próxima impresión incluirá ambas firmas.';
 }
 
-// Abre únicamente el PDF y consume las firmas después de generarlo correctamente.
+// Descarga y abre el PDF sellado, consumiendo las firmas temporales al generarlo.
 async function osPrintOrder(event) {
     event.preventDefault();
     if (!osSignatureOrder || osPrinting) return;
     const signatures = osPrintSignatures ? {...osPrintSignatures} : null;
     const url = '../fpdf/ordenServicioPDF.php?id=' + Number(osSignatureOrder.id) + '&sin_firmas=1';
-    if (!osSignatureSealed || !signatures) {
+    if (!osSignatureSealed) {
         window.open(url, '_blank', 'noopener');
         return;
     }
     const tab = window.open('about:blank', '_blank');
-    if (!tab) {
-        OS.message('mensaje_servicio', 'Permite abrir la pestaña del PDF.');
-        return;
-    }
-    tab.opener = null;
+    if (tab) tab.opener = null;
     osPrinting = true;
     try {
-        const body = new URLSearchParams({id: osSignatureOrder.id,
-            csrf: document.querySelector('[data-auth-csrf]').dataset.authCsrf, ...signatures});
-        const response = await fetch('../fpdf/ordenServicioPDF.php', {method: 'POST', body});
+        const body = new URLSearchParams({id: osSignatureOrder.id, download: '1',
+            csrf: document.querySelector('[data-auth-csrf]').dataset.authCsrf, ...(signatures || {})});
+        const response = await fetch(signatures ? '../fpdf/ordenServicioPDF.php' : url + '&download=1',
+            signatures ? {method: 'POST', body} : {});
         if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf'))
-            throw new Error('No se pudo generar el PDF firmado. Intenta nuevamente.');
+            throw new Error('No se pudo generar el PDF. Intenta nuevamente.');
         const pdfUrl = URL.createObjectURL(await response.blob());
-        tab.location.href = pdfUrl;
-        tab.focus();
-        osPrintSignatures = null;
-        osSignatures.cliente = null;
-        osSignatures.tecnico = null;
-        osSignatureUpdate();
+        const filename = response.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/i)?.[1]
+            || osSignatureOrder.numero_servicio + '.pdf';
+        const link = document.createElement('a');
+        link.href = pdfUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        if (tab) {
+            tab.location.href = pdfUrl;
+            tab.focus();
+        }
+        if (signatures) {
+            osPrintSignatures = null;
+            osSignatures.cliente = null;
+            osSignatures.tecnico = null;
+            osSignatureUpdate();
+        }
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 300000);
     } catch (error) {
-        tab.close();
+        tab?.close();
         OS.message('mensaje_servicio', error.message);
     } finally {
         osPrinting = false;

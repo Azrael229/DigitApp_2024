@@ -199,10 +199,15 @@ function osRenderDetail(order) {
     document.getElementById('os-instructions').textContent = order.trabajos_realizados || 'Sin trabajos registrados.';
     const workEditor = document.getElementById('os-work-editor');
     workEditor.classList.toggle('d-none', !!order.sellada);
+    document.getElementById('os-work-save').classList.toggle('d-none', !!order.sellada);
     document.getElementById('os-instructions').classList.toggle('d-none', !order.sellada);
     const workInput = document.getElementById('os-work-input');
     if (document.activeElement !== workInput && !workInput.dataset.dirty) workInput.value = order.trabajos_realizados || '';
     document.getElementById('os-notes').textContent = order.notas || 'Sin notas internas.';
+    const notesInput = document.getElementById('os-notes-input');
+    notesInput.classList.toggle('d-none', !!order.sellada);
+    document.getElementById('os-notes').classList.toggle('d-none', !order.sellada);
+    if (document.activeElement !== notesInput && !notesInput.dataset.dirty) notesInput.value = order.notas || '';
     osRenderDetailEquipment(order.equipos || []);
     osRenderAvailableEquipment(order.equipos || [], order.entrega_direccion_opcion);
     document.getElementById('os-detail-equipment-select').parentElement.parentElement.classList.toggle('d-none', order.sellada);
@@ -213,6 +218,7 @@ function osRenderDetail(order) {
     edit.classList.toggle('d-none', order.sellada && !osIsAdmin);
     const print = document.getElementById('os-print');
     print.href = '../fpdf/ordenServicioPDF.php?id=' + Number(order.id);
+    document.getElementById('os-print-label').textContent = order.sellada ? 'Descargar orden' : 'Imprimir orden';
     print.classList.remove('d-none');
     osSignatureRender(order, osDetailFingerprint);
     document.getElementById('os-detail').classList.remove('d-none');
@@ -229,7 +235,7 @@ osSealButton.addEventListener('click', async () => {
         osRenderDetail(result.order);
         osSignatureKeep(signatures, 'original');
         window.DigitAppMasterSync?.publish('orden_servicio', result.order.id);
-        OS.message('mensaje_servicio', 'Orden sellada. Pulsa Imprimir orden para abrir el PDF firmado y las imágenes.', true);
+        OS.message('mensaje_servicio', 'Orden sellada. Pulsa Descargar orden para obtener el PDF firmado.', true);
     } catch (error) {
         OS.message('mensaje_servicio', error.message);
         osSealButton.disabled = false;
@@ -272,18 +278,22 @@ document.addEventListener('DOMContentLoaded', () => {
 // Consulta de nuevo al volver a la pestaña para incorporar cambios de otros usuarios.
 window.addEventListener('focus', () => osLoadDetail().catch(error => OS.message('mensaje_servicio', error.message)));
 
-// Guarda los trabajos desde el detalle de una orden abierta.
+// Conserva las ediciones locales de trabajos y notas durante las consultas de sincronización.
 document.getElementById('os-work-input').addEventListener('input', event => { event.target.dataset.dirty = '1'; });
+document.getElementById('os-notes-input').addEventListener('input', event => { event.target.dataset.dirty = '1'; });
+// Guarda ambos campos en la orden abierta y recupera la respuesta del servidor.
 document.getElementById('os-work-save').addEventListener('click', async function () {
     const input = document.getElementById('os-work-input');
+    const notes = document.getElementById('os-notes-input');
     this.disabled = true;
     try {
-        const result = await OS.request('work', {id: osDetailId, version: osDetailVersion, trabajos_realizados: input.value}, true);
+        const result = await OS.request('work', {id: osDetailId, version: osDetailVersion, trabajos_realizados: input.value, notas: notes.value}, true);
         delete input.dataset.dirty;
+        delete notes.dataset.dirty;
         osDetailFingerprint = result.huella;
         osRenderDetail(result.order);
         window.DigitAppMasterSync?.publish('orden_servicio', result.order.id);
-        OS.message('mensaje_servicio', 'Trabajos realizados guardados.', true);
+        OS.message('mensaje_servicio', 'Trabajos y notas guardados.', true);
     } catch (error) {
         OS.message('mensaje_servicio', error.message);
     } finally {

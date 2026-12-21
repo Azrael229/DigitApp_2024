@@ -362,9 +362,11 @@ $pdf->SetFillColor(242, 244, 246);
 $pdf->Rect(14, 90, 188, 27, 'DF');
 $pdf->SetFont('Arial', '', 7.2);
 $work = trim((string) ($orden['trabajos_realizados'] ?? ''));
-$lines = $pdf->wrappedLines(184, $work);
+$notes = trim((string) ($orden['notas'] ?? ''));
+$workText = $work . ($notes !== '' ? ($work !== '' ? "\n" : '') . 'Notas: ' . $notes : '');
+$lines = $pdf->wrappedLines(184, $workText);
 if (count($lines) > 6) {
-    $overflow[] = ['TRABAJOS REALIZADOS', $work];
+    $overflow[] = ['TRABAJOS REALIZADOS Y NOTAS', $workText];
     $lines = array_slice($lines, 0, 5);
     $lines[] = 'Consultar anexo.';
 }
@@ -451,5 +453,8 @@ if ($signatureImages) {
 $pdf->SetXY(14, 252);
 $pdf->Cell(188, 3, $pdf->pdfText('Fecha de aceptación: ' . $acceptanceDate), 0, 0, 'C');
 
-$filename = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $orden['numero_servicio']) . '.pdf';
-$pdf->Output('I', $filename);
+$number = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $orden['numero_servicio']);
+$type = ucfirst(str_replace('_', '-', (string) ($orden['tipo'] ?? '')));
+$type = preg_replace('/[^A-Za-z0-9-]/', '', $type);
+$filename = $number . ($type !== '' ? '-' . $type : '') . '.pdf';
+$pdf->Output(($input['download'] ?? '') === '1' ? 'D' : 'I', $filename);

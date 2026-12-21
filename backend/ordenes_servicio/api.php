@@ -80,8 +80,9 @@ try {
         if ((string) ($input['version'] ?? '') !== (string) $order['version']) {
             throw new RuntimeException('La orden cambió. Recarga antes de guardar.');
         }
-        ov_query($conexion, 'UPDATE ordenes_servicio SET trabajos_realizados = ?, version = version + 1,
-            updated_at = CURRENT_TIMESTAMP WHERE id = ?', 'si', [$work, $id])->close();
+        $notes = array_key_exists('notas', $input) ? ov_text($input['notas'], 60000) : $order['notas'];
+        ov_query($conexion, 'UPDATE ordenes_servicio SET trabajos_realizados = ?, notas = ?, version = version + 1,
+            updated_at = CURRENT_TIMESTAMP WHERE id = ?', 'ssi', [$work, $notes, $id])->close();
         $updated = os_get($conexion, $id);
         $result = ['order' => $updated, 'huella' => os_fingerprint($updated)];
         $conexion->commit();

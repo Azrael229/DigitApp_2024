@@ -25,3 +25,7 @@ Aplicar la migración local `database/migrations/20261216_sellos_orden_servicio.
 La primera página carta contiene fecha de asignación, fecha de realización del servicio y fecha de aceptación en formato AAAA-MM-DD. La realización se registra al sellar. La primera hoja admite cinco equipos. Las siguientes repiten el encabezado, tipo y fechas y admiten hasta diez equipos en dos grupos de cinco. Las firmas aparecen al pie de la última hoja. El texto extenso se conserva en hojas de continuación. Trabajos realizados se guarda en la orden y se puede completar desde su detalle. Las instrucciones históricas se conservan.
 
 La columna local `trabajos_realizados` se añadió mediante `database/migrations/20261219_trabajos_realizados_os.sql`. Producción requiere una revisión y autorización independiente.
+
+En el detalle de una orden abierta, Guardar trabajos guarda conjuntamente `trabajos_realizados` y `notas` en `ordenes_servicio`, identificada por su ID. Al volver al detalle se recuperan ambos campos. La versión evita sobrescribir cambios concurrentes. Las órdenes selladas mantienen sus datos de consulta y requieren la edición administrativa autorizada.
+
+El PDF incluye trabajos realizados y notas en la sección de trabajos, con hojas de continuación si el texto excede el espacio. En órdenes selladas, Descargar orden descarga y abre el PDF con el folio y tipo en el nombre. Las firmas disponibles se incorporan una sola vez; para otro PDF firmado se requiere firmar de nuevo.
