@@ -292,7 +292,7 @@ try {
                  entrega_contacto, entrega_puesto, entrega_departamento,
                  entrega_telefono, entrega_correo, entrega_direccion,
                  instrucciones, trabajos_realizados, notas)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ('si' . str_repeat('s', 7) . 'ii' . str_repeat('s', 8)),
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ('si' . str_repeat('s', 7) . 'ii' . str_repeat('s', 9)),
                 [$number, $saleOrderId, $generationDate, $type, $status,
                 $source['fiscal']['razon_social'], $source['fiscal']['rfc'],
                 $source['fiscal']['regimen'], $source['fiscal']['direccion'],
