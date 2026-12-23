@@ -2,11 +2,14 @@
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+
+        <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
+    </header>
+
 <div class="container mt-5 mb-5 contain shadow-lg auth-section" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
-    <div class="contacto-form-header">
-        <p class="contactos-kicker mb-1">Seguridad de la cuenta</p>
-        <h1 class="h2 mb-0">Mi cuenta</h1>
-    </div>
+
     <div id="cuenta-mensaje" class="alert d-none mt-4" role="status"></div>
     <?php if (isset($_GET['cambio'])): ?>
         <div class="alert alert-warning mt-4">Debes establecer una contraseña personal para continuar.</div>

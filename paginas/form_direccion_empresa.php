@@ -9,15 +9,22 @@ if ($returnUrl !== '' && !preg_match('/^informe\.php(?:\?.*)?$/', $returnUrl)) {
 ?>
 <?php require (__DIR__ . "/../construct/header.php"); ?>
 
-<div class="container mt-5 mb-5 contain shadow-lg">
-    <div class="row align-items-center pt-3 mb-4">
-        <div class="col">
-            <h3 id="titulo_direccion">Nueva dirección</h3>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+            <h3 id="titulo_direccion" class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h3>
         </div>
-        <div class="col-12 col-md-auto mt-2 mt-md-0">
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions">
             <a href="<?= htmlspecialchars($returnUrl !== '' ? $returnUrl : 'ver_empresa.php?id=' . (string) $empresaId, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> <?= $returnUrl !== '' ? 'Volver al informe' : 'Volver a empresa' ?></a>
         </div>
+        <?php if ($empresaId !== false && $empresaId !== null): ?><div class="app-page-header-actions" data-page-header-actions><button class="btn btn-success" type="submit" form="form_direccion_empresa">Guardar dirección</button></div><?php endif; ?>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg">
+
 
     <?php if ($empresaId === false || $empresaId === null): ?>
         <div class="alert alert-danger">No se indicó una empresa válida.</div>
@@ -137,7 +144,7 @@ if ($returnUrl !== '' && !preg_match('/^informe\.php(?:\?.*)?$/', $returnUrl)) {
                             </div>
                         </div>
                     </div>
-                    <div class="d-grid gap-2 col-12 col-sm-7 mx-auto" data-page-header-actions><button class="btn btn-success" type="submit" form="form_direccion_empresa">Guardar dirección</button></div>
+
                 </div>
             </div>
         </form>

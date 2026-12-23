@@ -4,11 +4,17 @@ auth_require_permission('informes');
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
-<div class="container mt-5 mb-5 contain shadow-lg table-list-page">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h1 class="h2 mb-0">Informes metrológicos</h1>
-        <a class="btn btn-success" href="informe.php">Nuevo informe</a>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions"><a class="btn btn-success" href="informe.php">Nuevo informe</a></div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg table-list-page">
+
     <p id="informes-mensaje" role="status">Cargando informes…</p>
     <div class="table-responsive data-table-shell data-table-managed table-wide">
         <table class="table table-striped align-middle mb-0 w-100" id="informes-tabla">

@@ -3,8 +3,15 @@ require __DIR__ . '/../backend/ordenes_servicio/common.php';
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?><div class="app-page-header-copy"><h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1></div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools"><div class="app-page-header-actions"><a href="ordenes_venta.php" class="btn btn-secondary"><i class="bi bi-receipt" aria-hidden="true"></i> Órdenes de venta</a></div>
+    </div>
+</header>
+
 <div class="container mt-5 mb-5 contain shadow-lg oportunidades-page table-list-page" data-ov-csrf="<?= ov_escape($_SESSION['ordenes_venta_csrf']) ?>">
-    <div class="row align-items-center contacto-form-header g-3"><div class="col"><p class="contactos-kicker mb-1">Operación</p><h1 class="h2 mb-0">Órdenes de servicio</h1></div><div class="col-auto"><a href="ordenes_venta.php" class="btn btn-secondary"><i class="bi bi-receipt" aria-hidden="true"></i> Órdenes de venta</a></div></div>
+
     <div id="mensaje_servicios" class="alert d-none mt-4" role="status" aria-live="polite"></div>
     <div class="table-responsive data-table-shell data-table-managed table-wide mt-4"><table id="tabla-ordenes-servicio" data-filter-version="2" class="table table-striped align-middle mb-0 w-100"><thead><tr><th>Fecha</th><th>Orden de servicio</th><th class="table-razon-social-column">Razón social</th><th class="table-contacto-column">Contacto de entrega</th><th>Tipo</th><th>Estatus</th><th>Actualización</th></tr></thead><tbody></tbody></table></div>
 </div>

@@ -3,11 +3,17 @@ require __DIR__ . '/../backend/ordenes_venta/common.php';
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
-<div class="container mt-5 mb-5 contain shadow-lg empresa-detalle" data-ov-csrf="<?= ov_escape($_SESSION['ordenes_venta_csrf']) ?>">
-    <div class="row align-items-center pt-3 pb-4 mb-4 empresa-detalle-header">
-        <div class="col empresa-header-copy"><p class="empresa-header-kicker mb-1">Gestión comercial</p><h1 class="h2 mb-1 d-flex flex-wrap align-items-baseline gap-2"><span>Orden de venta</span><span id="ov-number" class="ov-title-number"></span><span id="ov-status" class="badge ov-status ov-title-status d-none"></span></h1><p class="empresa-header-subtitle mb-0">Origen comercial y órdenes operativas derivadas</p></div>
-        <div class="col-12 col-md-auto mt-3 mt-md-0 d-flex flex-column flex-sm-row gap-2 empresa-header-actions"><button id="ov-copy" class="btn btn-success d-none" type="button"><i class="bi bi-clipboard" aria-hidden="true"></i> Copiar información</button><a id="ov-edit" class="btn btn-secondary d-none"><i class="bi bi-pencil" aria-hidden="true"></i> Editar orden</a><a href="ordenes_venta.php" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Órdenes de venta</a></div>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy"><h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?> <span id="ov-number" class="ov-title-number"></span> <span id="ov-status" class="badge ov-status ov-title-status d-none"></span></h1></div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions"><button id="ov-copy" class="btn btn-success d-none" type="button"><i class="bi bi-clipboard" aria-hidden="true"></i> Copiar información</button><a id="ov-edit" class="btn btn-secondary d-none"><i class="bi bi-pencil" aria-hidden="true"></i> Editar orden</a><a href="ordenes_venta.php" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Órdenes de venta</a></div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg empresa-detalle" data-ov-csrf="<?= ov_escape($_SESSION['ordenes_venta_csrf']) ?>">
+
     <div id="mensaje_orden" class="alert d-none mt-4" role="status" aria-live="polite"></div>
     <div id="ov-detail" class="d-none">
         <section class="card mb-4 empresa-form-card empresa-detail-section"><div class="card-body empresa-card-body"><div class="empresa-section-heading mb-3"><p class="empresa-section-kicker mb-1">Números de control</p><h2 class="h5 card-title mb-0">Origen y compromiso comercial</h2></div><div class="row g-3"><div class="col-md-3 empresa-data-field"><div class="empresa-data-label">Oportunidad de venta</div><a id="ov-opportunity" class="empresa-data-value entity-link"></a></div><div class="col-md-3 empresa-data-field"><div class="empresa-data-label">Cotización</div><a id="ov-quote" class="empresa-data-value entity-link"></a></div><div class="col-md-3 empresa-data-field"><div class="empresa-data-label">Fecha de generación</div><div id="ov-date" class="empresa-data-value"></div></div><div class="col-md-3 empresa-data-field"><div class="empresa-data-label">Fecha compromiso</div><div id="ov-scheduled" class="empresa-data-value"></div></div></div></div></section>

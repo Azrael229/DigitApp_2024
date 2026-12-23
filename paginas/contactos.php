@@ -13,18 +13,24 @@ function escaparContacto($valor): string
 }
 ?>
 
-<div class="container mt-5 mb-5 contain shadow-lg contactos-directorio table-list-page"<?= $esAdministrador ? ' data-admin-delete-csrf="' . htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
-    <div class="row align-items-center contactos-header">
-        <div class="col p-2 text-center text-md-start">
-            <p class="contactos-kicker mb-1">Directorio</p>
-            <h1 class="h2 mb-0">Contactos</h1>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
+            <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
         </div>
-        <div class="col-12 col-md-auto text-center text-md-end pb-2 pb-md-0">
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions">
             <a href="form_contacto.php" class="btn btn-secondary">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> Añadir contacto
             </a>
         </div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg contactos-directorio table-list-page"<?= $esAdministrador ? ' data-admin-delete-csrf="' . htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+
 
     <div class="table-responsive data-table-shell data-table-managed table-wide contactos-table-wrap">
                 <table id="example" class="table table-secondary table-striped align-middle contactos-table mb-0">

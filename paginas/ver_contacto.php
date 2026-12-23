@@ -3,21 +3,27 @@ $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
 
-<div class="container mt-5 mb-5 contain shadow-lg contacto-detalle detail-page">
-    <div class="row align-items-center pt-3 pb-4 mb-4 contacto-detail-header">
-        <div class="col">
-            <p class="contactos-kicker mb-1">Directorio de contactos</p>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
             <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
-                <h1 id="titulo_contacto" class="h2 mb-0">Contacto</h1>
+                <h1 id="titulo_contacto" class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
                 <span id="estado_contacto" class="badge contactos-status contactos-status-inactive">Cargando</span>
             </div>
-            <p class="contacto-detail-subtitle mb-0 mt-1">Información general y empresas asociadas</p>
+
         </div>
-        <div class="col-12 col-md-auto mt-3 mt-md-0 d-flex flex-column flex-sm-row gap-2 contacto-detail-actions">
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions">
             <a id="btn_editar_contacto" href="#" class="btn btn-secondary disabled" aria-disabled="true"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
             <a id="btn_volver_contacto" href="contactos.php" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver</a>
         </div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg contacto-detalle detail-page">
+
 
     <div id="mensaje_contacto" class="alert alert-info" role="status" aria-live="polite">Cargando información del contacto...</div>
 

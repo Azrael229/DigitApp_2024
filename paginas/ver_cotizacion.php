@@ -128,21 +128,16 @@ function cotCostosEnvio($tipo): string
 require __DIR__ . '/../construct/header.php';
 ?>
 
-<div class="container mt-5 mb-5 contain shadow-lg empresa-detalle cotizacion-detail-page detail-page"
-     data-cotizacion-id="<?= (int) $cotizacion['id_coti'] ?>"
-     data-oportunidad-id="<?= (int) ($cotizacion['oportunidad_id'] ?? 0) ?>"
-     data-cotizacion-status-csrf="<?= cotEscapar($_SESSION['cotizacion_status_csrf']) ?>">
-    <div class="row align-items-center pt-3 pb-4 mb-4 empresa-detalle-header">
-        <div class="col empresa-header-copy">
-            <p class="empresa-header-kicker mb-1">Gestión comercial</p>
-            <h1 class="h2 mb-1 d-flex flex-wrap align-items-baseline gap-2">
-                <span>Cotización</span>
-                <span class="app-page-header-number" data-preserve-title-fragment><?= cotEscapar($cotizacion['cot_numero'] ?: '#' . $cotizacion['id_coti']) ?></span>
-                <span class="badge cot-status cot-title-status cot-status-<?= cotEscapar(cotizacionEstatusClave($cotizacion['cot_status'] ?? '')) ?>"><?= cotEscapar(cotizacionEstatusEtiqueta($cotizacion['cot_status'] ?? '')) ?></span>
-            </h1>
-            <p class="empresa-header-subtitle mb-0">Consulta el documento registrado, sus partidas y condiciones comerciales</p>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
+            <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?> <span class="app-page-header-number" data-preserve-title-fragment><?= cotEscapar($cotizacion['cot_numero'] ?: '#' . $cotizacion['id_coti']) ?></span> <span class="badge cot-status cot-title-status cot-status-<?= cotEscapar(cotizacionEstatusClave($cotizacion['cot_status'] ?? '')) ?>"><?= cotEscapar(cotizacionEstatusEtiqueta($cotizacion['cot_status'] ?? '')) ?></span></h1>
+
         </div>
-        <div class="col-12 col-md-auto mt-3 mt-md-0 d-flex flex-column flex-sm-row gap-2 empresa-header-actions">
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions">
             <a href="nuevaCotizacion.php?id=<?= (int) $cotizacion['id_coti'] ?>" class="btn btn-secondary text-nowrap"><i class="bi bi-pencil" aria-hidden="true"></i> Editar cotización</a>
             <form id="form-imprimir-cotizacion" action="../fpdf/cotizacionPDF.php" method="post" target="_blank" class="m-0">
                 <input type="hidden" name="cotizacion_id" value="<?= (int) $cotizacion['id_coti'] ?>">
@@ -151,6 +146,13 @@ require __DIR__ . '/../construct/header.php';
             <a href="tablaCotizaciones.php" class="btn btn-secondary text-nowrap"><i class="bi bi-arrow-left" aria-hidden="true"></i> Cotizaciones</a>
         </div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg empresa-detalle cotizacion-detail-page detail-page"
+     data-cotizacion-id="<?= (int) $cotizacion['id_coti'] ?>"
+     data-oportunidad-id="<?= (int) ($cotizacion['oportunidad_id'] ?? 0) ?>"
+     data-cotizacion-status-csrf="<?= cotEscapar($_SESSION['cotizacion_status_csrf']) ?>">
+
 
     <section class="card mb-4 empresa-form-card empresa-detail-section cotizacion-sale-panel">
       <div class="card-body empresa-card-body">

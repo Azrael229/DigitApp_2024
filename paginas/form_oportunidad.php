@@ -6,8 +6,15 @@ $invalid = isset($_GET['id']) && !$id;
 $empresaId = filter_input(INPUT_GET, 'empresa_id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 require __DIR__ . '/../construct/header.php';
 ?>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?><h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">    <div class="app-page-header-actions" data-page-header-actions><a href="<?= $id ? 'ver_oportunidad.php?id=' . (int) $id : 'oportunidades.php' ?>" class="btn btn-danger">Cancelar</a><button id="op-guardar" type="submit" form="form-oportunidad" class="btn btn-secondary" disabled>Guardar oportunidad</button></div>
+    </div>
+</header>
+
 <div class="container mt-5 mb-5 contain shadow-lg oportunidades-page" data-csrf="<?= op_escape($_SESSION['oportunidades_csrf']) ?>" data-id="<?= $id ? (int) $id : '' ?>" data-empresa-id="<?= $empresaId ? (int) $empresaId : '' ?>">
-    <div class="contacto-form-header"><p class="contactos-kicker mb-1">Gestión comercial</p><h1 class="h2 mb-0"><?= $id ? 'Editar oportunidad' : 'Nueva oportunidad' ?></h1></div>
+
     <div id="mensaje_oportunidad" class="alert <?= $invalid ? 'alert-danger' : 'd-none' ?> mt-4" role="status" aria-live="polite"><?= $invalid ? 'El identificador de oportunidad no es válido.' : '' ?></div>
     <form id="form-oportunidad" class="mt-4" <?= $invalid ? 'data-invalid="1"' : '' ?>>
         <input type="hidden" name="id" value="<?= $id ? (int) $id : '' ?>">
@@ -27,7 +34,7 @@ require __DIR__ . '/../construct/header.php';
                 </div>
             </div></section>
             <section class="card border-0 shadow-sm contacto-form-card mt-4"><div class="card-body p-4 contacto-form-card-body"><h2 class="h4">Control del registro</h2><div id="op-auditoria" class="contactos-muted">Las fechas de registro se asignarán al guardar.</div></div></section>
-            <div class="d-flex justify-content-end gap-2 mt-4 contacto-form-actions" data-page-header-actions><a href="<?= $id ? 'ver_oportunidad.php?id=' . (int) $id : 'oportunidades.php' ?>" class="btn btn-danger">Cancelar</a><button id="op-guardar" type="submit" form="form-oportunidad" class="btn btn-secondary" disabled>Guardar oportunidad</button></div>
+
         </fieldset>
     </form>
 </div>

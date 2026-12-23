@@ -8,8 +8,15 @@ $catalogId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: '';
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?><div class="app-page-header-copy"><h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1></div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools"><div class="app-page-header-actions"><a href="<?= catalogo_escape($catalogReturn) ?>" class="btn btn-secondary">Volver</a></div>
+    </div>
+</header>
+
 <div class="container mt-5 mb-5 contain shadow-lg empresa-form-page" data-catalog-type="<?= catalogo_escape($catalogType) ?>" data-catalog-id="<?= catalogo_escape($catalogId) ?>" data-catalog-csrf="<?= catalogo_escape($_SESSION['catalogo_comercial_csrf']) ?>" data-catalog-return="<?= catalogo_escape($catalogReturn) ?>">
-    <div class="row align-items-center pt-3 pb-4 mb-4 empresa-detalle-header"><div class="col"><p class="empresa-header-kicker mb-1">Catálogo comercial</p><h1 class="h2 mb-1"><?= $catalogId ? 'Editar' : 'Nuevo' ?> <?= catalogo_escape($catalogTitle) ?></h1><p class="empresa-header-subtitle mb-0">Configura la información comercial que podrá utilizarse en cotizaciones.</p></div><div class="col-auto"><a href="<?= catalogo_escape($catalogReturn) ?>" class="btn btn-secondary">Volver</a></div></div>
+
     <div id="catalog-message" class="alert alert-info" role="status" aria-live="polite">Preparando el formulario...</div>
     <form id="catalog-form" class="d-none" novalidate>
         <input type="hidden" id="catalog-version"><input type="hidden" id="catalog-id" value="<?= catalogo_escape($catalogId) ?>">

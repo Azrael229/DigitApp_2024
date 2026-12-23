@@ -36,18 +36,17 @@ $bloquesPruebas = ['inicial' => 'Pruebas iniciales', 'final' => 'Pruebas finales
 $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
 ?>
 
-<div class="container my-5 contain shadow-lg informe-contenedor">
-    <div class="row g-3 px-3 pb-3" id="origen-informe">
-        <div class="col-md-6"><label for="informe-orden" class="form-label">Orden de servicio</label><select id="informe-orden" class="form-select"><option value="">Seleccionar orden</option></select></div>
-        <div class="col-md-6"><label for="informe-equipo-orden" class="form-label">Equipo de la orden</label><select id="informe-equipo-orden" class="form-select" disabled><option value="">Seleccionar equipo</option></select></div>
-    </div>
-    <form id="form_informe" data-rol="<?= htmlspecialchars($usuarioInforme['rol'], ENT_QUOTES, 'UTF-8') ?>" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
-        <div class="row">
-            <div class="col text-center mt-3 mb-4">
-                <h3><i class="bi bi-patch-check" id="ico_informe"></i></h3>
-                <h1 class="h2 mb-1 d-flex flex-wrap align-items-baseline gap-2"><span>Informe de Pruebas Metrológicas</span><span id="estado-registro-informe" class="badge text-bg-secondary">Nuevo borrador</span><span id="informe-header-folio" class="app-page-header-number"><?= htmlspecialchars($folioSugerido, ENT_QUOTES, 'UTF-8') ?></span></h1>
-                <p class="text-muted mb-0">Informe técnico de servicio - V1</p>
-                <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mt-3" data-page-header-actions>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+            <div class="app-page-header-copy">
+
+                <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?> <span id="estado-registro-informe" class="badge text-bg-secondary">Nuevo borrador</span> <span id="informe-header-folio" class="app-page-header-number"><?= htmlspecialchars($folioSugerido, ENT_QUOTES, 'UTF-8') ?></span></h1>
+
+
+            </div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions" data-page-header-actions>
                     <button type="button" class="btn btn-success" id="informe-guardar">Guardar cambios</button>
                     <button type="button" class="btn btn-primary" id="informe-enviar">Enviar para aprobación</button>
                     <a id="informe-editar-consulta" class="btn btn-primary" hidden>Editar informe</a>
@@ -57,8 +56,16 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
                     <?php endif; ?>
                     <button id="informe-imprimir-registro" class="btn btn-secondary" type="submit" form="informe-imprimir-form" hidden><i class="bi bi-printer" aria-hidden="true"></i> Imprimir informe</button>
                 </div>
-            </div>
-        </div>
+    </div>
+</header>
+
+<div class="container my-5 contain shadow-lg informe-contenedor">
+    <div class="row g-3 px-3 pb-3" id="origen-informe">
+        <div class="col-md-6"><label for="informe-orden" class="form-label">Orden de servicio</label><select id="informe-orden" class="form-select"><option value="">Seleccionar orden</option></select></div>
+        <div class="col-md-6"><label for="informe-equipo-orden" class="form-label">Equipo de la orden</label><select id="informe-equipo-orden" class="form-select" disabled><option value="">Seleccionar equipo</option></select></div>
+    </div>
+    <form id="form_informe" data-rol="<?= htmlspecialchars($usuarioInforme['rol'], ENT_QUOTES, 'UTF-8') ?>" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
+
 
         <div id="informe-guardado-alerta" class="alert alert-success d-none d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2" role="status" aria-live="polite">
             <span id="informe-guardado-mensaje">Los cambios del informe se guardaron correctamente.</span>

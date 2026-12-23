@@ -70,26 +70,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Sincroniza la barra contextual con la altura real del menú responsive.
-    function updateHeaderOffset() {
-        const navbar = document.querySelector('.navbar.fixed-top');
-        if (mobileNavigationEnabled && window.matchMedia('(max-width: 767.98px)').matches) {
-            document.documentElement.style.setProperty('--app-navbar-offset', '0px');
-            return;
-        }
-        if (navbar?.classList.contains('app-sidebar') && window.matchMedia('(min-width: 1200px)').matches) {
-            document.documentElement.style.setProperty('--app-navbar-offset', '0px');
-            return;
-        }
-        const height = navbar ? Math.ceil(navbar.getBoundingClientRect().height) : 68;
-        document.documentElement.style.setProperty('--app-navbar-offset', `${height + 4}px`);
-    }
-
     // Contrae la navegación móvil al pulsar fuera de la barra cuando el menú está abierto.
     function initializeResponsiveNavbarDismiss() {
         const navbar = document.querySelector('.navbar');
         const menu = document.getElementById('navbarDigitApp');
         const toggler = document.querySelector('.app-page-header .navbar-toggler') || navbar?.querySelector('.navbar-toggler');
+        const navbarToggler = navbar?.querySelector('.navbar-toggler');
         if (!navbar || !menu || !toggler) return;
 
         const mobileViewport = window.matchMedia('(max-width: 767.98px)');
@@ -106,15 +92,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const syncNavigationMode = () => {
             const useDrawer = mobileNavigationEnabled && mobileViewport.matches;
             document.body.classList.toggle('app-mobile-crm-layout', useDrawer);
-            if (useDrawer) {
-                toggler.removeAttribute('data-bs-toggle');
-                toggler.removeAttribute('data-bs-target');
-                setDrawerOpen(false);
-            } else {
-                setDrawerOpen(false);
-                toggler.setAttribute('data-bs-toggle', 'collapse');
-                toggler.setAttribute('data-bs-target', '#navbarDigitApp');
-            }
+            // Cada control conserva su ubicación y el menú intermedio usa el botón de la barra.
+            setDrawerOpen(false);
         };
 
         toggler.addEventListener('click', (event) => {
@@ -134,7 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (!menu.classList.contains('show') || navbar.contains(event.target)
-                || window.getComputedStyle(toggler).display === 'none') return;
+                || !navbarToggler || window.getComputedStyle(navbarToggler).display === 'none') return;
             bootstrap.Collapse.getOrCreateInstance(menu, { toggle: false }).hide();
         }, true);
 
@@ -147,27 +126,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         mobileViewport.addEventListener('change', syncNavigationMode);
         syncNavigationMode();
-    }
-
-    // Mueve temporalmente el control del panel al encabezado compacto en teléfonos.
-    function initializeMobileHeaderNavigation(header) {
-        if (!mobileNavigationEnabled) return;
-        const navbar = document.querySelector('.app-sidebar');
-        const toggler = navbar?.querySelector('.navbar-toggler');
-        if (!navbar || !toggler) return;
-
-        const placeholder = document.createComment('Posición original del botón de navegación');
-        toggler.before(placeholder);
-        const mobileViewport = window.matchMedia('(max-width: 767.98px)');
-        const placeToggler = () => {
-            if (mobileViewport.matches && header.isConnected) {
-                header.insertBefore(toggler, header.firstElementChild);
-            } else if (placeholder.parentNode) {
-                placeholder.parentNode.insertBefore(toggler, placeholder);
-            }
-        };
-        placeToggler();
-        mobileViewport.addEventListener('change', placeToggler);
     }
 
     // Gestiona el menú del usuario con el toque en móvil, sin depender del cierre global de Bootstrap.
@@ -202,154 +160,45 @@ document.addEventListener('DOMContentLoaded', () => {
         mobileViewport.addEventListener('change', closeMenu);
     }
 
-    // Muestra las acciones directamente fuera del teléfono y las compacta solo en móvil.
-    function initializePageHeaderActions(header, actionGroups) {
-        const actions = Array.from(new Set(actionGroups.flatMap((group) => Array.from(group.querySelectorAll('a.btn, button.btn, input.btn')))));
-        if (!actions.length) return;
+    // Abre el panel móvil sin trasladar controles ni alterar sus formularios.
+    function initializePageHeaderActions() {
+        const header = document.querySelector('.app-page-header');
+        const tools = header?.querySelector('.app-page-header-tools');
+        const toggle = header?.querySelector('.app-page-header-more-toggle');
+        if (!tools || !toggle) return;
 
-        const actionBar = actionGroups[0];
-        actionBar.classList.add('app-page-header-actions');
-        if (!header.contains(actionBar)) header.appendChild(actionBar);
-
-        actionGroups.slice(1).forEach((group) => {
-            if (group !== actionBar) group.remove();
-        });
-
-        const more = document.createElement('div');
-        more.className = 'dropdown app-page-header-more';
-        more.innerHTML = '<button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false">Acciones</button><ul class="dropdown-menu dropdown-menu-end"></ul>';
-        const toggle = more.querySelector('.app-page-header-more-toggle');
-        const menu = more.querySelector('.dropdown-menu');
-        const menuItems = new Map(actions.map((action) => {
-            const item = document.createElement('li');
-            return [action, item];
-        }));
-        actionBar.appendChild(more);
-
-        // Cierra el menú compartido y sincroniza su estado accesible.
-        const closeMenu = () => {
-            menu.classList.remove('show');
+        const viewport = window.matchMedia('(max-width: 767.98px)');
+        const close = () => {
+            header.classList.remove('app-page-tools-open');
             toggle.setAttribute('aria-expanded', 'false');
         };
-        toggle.addEventListener('click', (event) => {
-            event.stopPropagation();
-            const open = !menu.classList.contains('show');
-            closeMenu();
+        const syncVisibility = () => {
+            const visible = Array.from(tools.querySelectorAll('a.btn, button.btn, input.btn')).some(action =>
+                !action.hidden && !action.classList.contains('d-none') && !action.closest('[hidden], .d-none'));
+            header.classList.toggle('app-page-has-actions', visible);
+            if (!visible) close();
+        };
+        toggle.addEventListener('click', () => {
+            const open = !header.classList.contains('app-page-tools-open');
+            close();
             if (open) {
-                menu.classList.add('show');
+                header.classList.add('app-page-tools-open');
                 toggle.setAttribute('aria-expanded', 'true');
             }
         });
-        menu.addEventListener('click', (event) => {
-            if (event.target.closest('a, button, input')) closeMenu();
+        document.addEventListener('click', event => {
+            if (!header.contains(event.target) || event.target.closest('.navbar-toggler, .app-page-header-tools a, .app-page-header-tools button')) close();
         });
-        document.addEventListener('click', (event) => {
-            if (!more.contains(event.target)) closeMenu();
-        });
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && menu.classList.contains('show')) {
-                closeMenu();
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && header.classList.contains('app-page-tools-open')) {
+                close();
                 toggle.focus();
             }
         });
-
-        const renderActions = () => {
-            const compact = window.matchMedia('(max-width: 767.98px)').matches;
-            actions.forEach((action) => {
-                const useMenu = compact;
-                action.classList.toggle('dropdown-item', useMenu);
-                action.classList.toggle('app-page-header-menu-action', useMenu);
-                if (useMenu) {
-                    const item = menuItems.get(action);
-                    item.appendChild(action);
-                    menu.appendChild(item);
-                } else {
-                    actionBar.insertBefore(action, more);
-                }
-            });
-            more.classList.toggle('d-none', !menu.children.length);
-        };
-
-        renderActions();
-        window.addEventListener('resize', renderActions, { passive: true });
-    }
-
-    // Retira imágenes e iconos para que la barra contextual conserve su altura compacta.
-    function removePageHeaderVisuals(header) {
-        header.querySelectorAll('img, picture, svg, i, .bi, [class^="bi-"], [class*=" bi-"]').forEach((visual) => visual.remove());
-    }
-
-    // Reemplaza el texto del encabezado sin eliminar números, estados ni controles dinámicos.
-    function setCanonicalPageTitle(titleElement, label) {
-        if (!titleElement || !label) return;
-        const walker = document.createTreeWalker(titleElement, NodeFilter.SHOW_TEXT);
-        const plainTextNodes = [];
-        while (walker.nextNode()) {
-            const node = walker.currentNode;
-            let ancestor = node.parentElement;
-            let protectedFragment = false;
-            while (ancestor && ancestor !== titleElement) {
-                if (ancestor.matches('[id], .badge, [data-preserve-title-fragment]')) {
-                    protectedFragment = true;
-                    break;
-                }
-                ancestor = ancestor.parentElement;
-            }
-            if (protectedFragment) continue;
-            plainTextNodes.push(node);
-        }
-        const firstTextNode = plainTextNodes.find((node) => node.nodeValue.trim() !== '');
-        if (!firstTextNode) {
-            titleElement.prepend(document.createTextNode(label));
-            return;
-        }
-        firstTextNode.nodeValue = label;
-        plainTextNodes.filter((node) => node !== firstTextNode).forEach((node) => { node.nodeValue = ''; });
-    }
-
-    // Prepara el encabezado contextual y lo fija fuera del panel desplazable.
-    function initializePageHeader() {
-        const container = document.querySelector('.contain');
-        if (!container) return;
-
-        let header = container.querySelector(':scope > .app-page-header');
-        if (!header) {
-            const title = container.querySelector('h1, #titulo_direccion, .dashboard-hero h2')
-                || container.querySelector('h2, h3');
-            header = title?.closest('.contacto-form-header, .contactos-header, .empresa-detalle-header, .contacto-detail-header, .dashboard-hero, .row');
-        }
-        if (!header) return;
-
-        header.classList.remove('row', 'text-center', 'dashboard-hero', 'contacto-form-header', 'contactos-header', 'empresa-detalle-header', 'contacto-detail-header');
-        header.classList.add('app-page-header');
-        const titleColumn = header.querySelector(':scope > .col, :scope > [class*="col-"]');
-        titleColumn?.classList.add('app-page-header-copy');
-        const title = header.querySelector('h1') || header.querySelector('h2') || header.querySelector('h3');
-        title?.classList.add('app-page-header-title');
-        setCanonicalPageTitle(title, body.dataset.sectionTitle);
-        const kicker = header.querySelector('.contactos-kicker, .empresa-header-kicker, .dashboard-kicker');
-        kicker?.remove();
-
-        const actionGroups = [];
-        let directActionGroup = null;
-        header.querySelectorAll('.btn').forEach((button) => {
-            let group = button.closest('.d-flex, [class*="col-"]');
-            if (group === header) {
-                directActionGroup ||= document.createElement('div');
-                directActionGroup.className = 'app-page-header-actions';
-                directActionGroup.appendChild(button);
-                group = directActionGroup;
-            }
-            if (group && group !== titleColumn && !actionGroups.includes(group)) actionGroups.push(group);
-        });
-
-        container.querySelectorAll('[data-page-header-actions]').forEach((actions) => {
-            if (!actionGroups.includes(actions)) actionGroups.push(actions);
-        });
-        initializePageHeaderActions(header, actionGroups);
-        removePageHeaderVisuals(header);
-        body.insertBefore(header, container);
-        initializeMobileHeaderNavigation(header);
+        const observer = new MutationObserver(syncVisibility);
+        observer.observe(tools, {subtree: true, attributes: true, attributeFilter: ['class', 'hidden']});
+        viewport.addEventListener('change', close);
+        syncVisibility();
     }
 
     // Aplica y conserva la preferencia visual en este navegador y dispositivo.
@@ -376,14 +225,24 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     }
 
-    updateHeaderOffset();
+    // Ajusta la franja cuando se abre el menú horizontal en pantallas intermedias.
+    const navigation = document.getElementById('navbarDigitApp');
+    const intermediate = window.matchMedia('(min-width: 768px) and (max-width: 1199.98px)');
+    const syncExpandedNavigation = () => {
+        const root = document.documentElement;
+        root.style.removeProperty('--app-navbar-offset');
+        if (intermediate.matches && navigation?.classList.contains('show')) {
+            const navbar = navigation.closest('.navbar');
+            if (navbar) root.style.setProperty('--app-navbar-offset', (Math.ceil(navbar.getBoundingClientRect().height) + 4) + 'px');
+        }
+    };
+    navigation?.addEventListener('shown.bs.collapse', syncExpandedNavigation);
+    navigation?.addEventListener('hidden.bs.collapse', syncExpandedNavigation);
+    intermediate.addEventListener('change', syncExpandedNavigation);
     initializeSidebarDropdownPersistence();
-    initializePageHeader();
+    initializePageHeaderActions();
     initializeMobileUserMenu();
     initializeResponsiveNavbarDismiss();
-    window.addEventListener('resize', updateHeaderOffset, { passive: true });
-    document.getElementById('navbarDigitApp')?.addEventListener('shown.bs.collapse', updateHeaderOffset);
-    document.getElementById('navbarDigitApp')?.addEventListener('hidden.bs.collapse', updateHeaderOffset);
 
     if (!version || !userId || !applyVersion(version)) return;
 

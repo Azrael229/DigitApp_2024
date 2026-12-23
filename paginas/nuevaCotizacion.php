@@ -16,20 +16,26 @@ require_once __DIR__ . '/../backend/cotizaciones/common.php';
 <?php  require (__DIR__ . "/../backend/empresas/query_all_empresas.php")  ?>
 
 
-<div class="container mt-5 mb-5 contain shadow-lg cotizacion-form-page">
-     <!-- titulo  -->
-     <div class="row align-items-center contacto-form-header app-page-header g-3 pt-3 mb-4">
-        <div class="col app-page-header-copy">
-            <p class="contactos-kicker mb-1">Gestión comercial</p>
-            <h1 class="h2 mb-0"><?= $editandoCotizacion ? 'Editar cotización' : ($duplicandoCotizacion ? 'Duplicar cotización' : 'Nueva cotización') ?></h1>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
+            <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
             <div class="app-page-header-meta"><span class="app-page-header-meta-item">Oportunidad <strong id="cot-header-opportunity">Sin seleccionar</strong></span><?php if ($duplicandoCotizacion): ?><span class="app-page-header-meta-item">Origen <strong id="cot-header-source">Cargando...</strong></span><?php endif; ?></div>
         </div>
-        <div class="col-12 col-lg-auto app-page-header-actions">
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions">
             <a href="<?= htmlspecialchars($paginaRegreso, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">Cancelar</a>
             <button id="btn_guardar" type="submit" form="form_cotizacion" formnovalidate class="btn btn-success"><i class="bi bi-save" aria-hidden="true"></i> <?= $editandoCotizacion ? 'Guardar cambios' : 'Guardar borrador' ?></button>
             <button id="btn_imprimir" type="button" form="form_cotizacion" class="btn btn-primary"<?= $editandoCotizacion ? '' : ' disabled' ?>><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Imprimir PDF</button>
         </div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg cotizacion-form-page">
+     <!-- titulo  -->
+
     <!-- titulo  -->
 
     <form action="<?= $prefijoRuta ?>fpdf/cotizacionPDF.php" method="POST" target="_blank" id="form_cotizacion" class="cotizacion-form" novalidate data-oportunidad-id="<?= $oportunidadId ? (int) $oportunidadId : '' ?>" data-cotizacion-id="<?= $editandoCotizacion ? (int) $cotizacionId : '' ?>" data-duplicate-id="<?= $duplicandoCotizacion ? (int) $cotizacionDuplicarId : '' ?>" data-return-url="<?= htmlspecialchars($paginaRegreso, ENT_QUOTES, 'UTF-8') ?>">
@@ -104,7 +110,7 @@ require_once __DIR__ . '/../backend/cotizaciones/common.php';
         </div>
     </div>
     <!-- Sección Control de Cotizacion -->
-    
+
 
     <!-- Seccion datos del cliente -->
         <div class="row cotizacion-form-section">
@@ -376,7 +382,7 @@ require_once __DIR__ . '/../backend/cotizaciones/common.php';
             </div>
             <!-- Tabla de Totales -->
 
-            
+
 
         </div>
         <!-- Totales --> 

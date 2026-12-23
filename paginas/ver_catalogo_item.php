@@ -31,11 +31,17 @@ if ($catalogType === 'servicio' && (int) $item['es_tercero']) {
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
-<div class="container mt-5 mb-5 contain shadow-lg empresa-detail-page">
-    <div class="row align-items-center empresa-detalle-header g-3">
-        <div class="col"><p class="empresa-header-kicker mb-1">Catálogo comercial</p><h1 class="h2 mb-1">Detalle de <?= catalogo_escape($catalogTitle) ?></h1><p class="empresa-header-subtitle mb-0"><?= catalogo_escape($item['codigo']) ?></p></div>
-        <div class="col-auto d-flex gap-2"><?php if ($isCatalogAdmin): ?><a class="btn btn-success" href="<?= catalogo_escape($catalogForm) ?>?id=<?= (int) $item['id'] ?>">Editar</a><?php endif; ?><a class="btn btn-secondary" href="<?= catalogo_escape($catalogReturn) ?>">Volver</a></div>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy"><h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1></div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions"><?php if ($isCatalogAdmin): ?><a class="btn btn-success" href="<?= catalogo_escape($catalogForm) ?>?id=<?= (int) $item['id'] ?>">Editar</a><?php endif; ?><a class="btn btn-secondary" href="<?= catalogo_escape($catalogReturn) ?>">Volver</a></div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg empresa-detail-page">
+
     <section class="card mb-4 empresa-form-card empresa-detail-section"><div class="card-body empresa-card-body p-4"><div class="mb-4"><p class="empresa-section-kicker mb-1">Identificación</p><h2 class="h4 mb-1">Datos generales</h2></div><div class="row g-3">
         <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Código</div><div class="empresa-data-value"><?= catalogo_escape($item['codigo']) ?></div></div>
         <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Categoría</div><div class="empresa-data-value"><?= catalogo_escape($item['categoria']) ?></div></div>

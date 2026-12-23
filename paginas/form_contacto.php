@@ -46,13 +46,23 @@ mysqli_close($conexion);
 require __DIR__ . '/../construct/header.php';
 ?>
 
-<div class="container mt-5 mb-5 contain shadow-lg contacto-form-page" data-contact-id="<?= $idContacto ? (int) $idContacto : '' ?>" data-context-company-id="<?= !$empresaContextoInvalida && $empresaContextoId ? (int) $empresaContextoId : '' ?>" data-return-company-id="<?= !$empresaContextoInvalida && $empresaRetornoId ? (int) $empresaRetornoId : '' ?>" data-return-url="<?= htmlspecialchars($returnUrl, ENT_QUOTES, 'UTF-8') ?>">
-    <div class="row align-items-center contacto-form-header">
-        <div class="col">
-            <p class="contactos-kicker mb-1">Directorio de contactos</p>
-            <h1 id="titulo_form_contacto" class="h2 mb-0"><?= $idContacto && $idContacto > 0 ? 'Editar contacto' : 'Añadir contacto' ?></h1>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
+            <h1 id="titulo_form_contacto" class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
+        </div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions" data-page-header-actions>
+            <a id="btn_cancelar_contacto" href="contactos.php" class="btn btn-danger">Cancelar</a>
+            <button id="btn_guardar_contacto" type="submit" form="form_contacto" class="btn btn-secondary">Guardar contacto</button>
         </div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg contacto-form-page" data-contact-id="<?= $idContacto ? (int) $idContacto : '' ?>" data-context-company-id="<?= !$empresaContextoInvalida && $empresaContextoId ? (int) $empresaContextoId : '' ?>" data-return-company-id="<?= !$empresaContextoInvalida && $empresaRetornoId ? (int) $empresaRetornoId : '' ?>" data-return-url="<?= htmlspecialchars($returnUrl, ENT_QUOTES, 'UTF-8') ?>">
+
 
     <?php if ($idInvalido): ?>
         <div class="alert alert-danger mt-4" role="alert">El identificador del contacto no es válido.</div>
@@ -171,10 +181,7 @@ require __DIR__ . '/../construct/header.php';
             </section>
         </div>
 
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-end gap-2 mt-4 contacto-form-actions" data-page-header-actions>
-            <a id="btn_cancelar_contacto" href="contactos.php" class="btn btn-danger">Cancelar</a>
-            <button id="btn_guardar_contacto" type="submit" form="form_contacto" class="btn btn-secondary">Guardar contacto</button>
-        </div>
+
     </form>
 </div>
 

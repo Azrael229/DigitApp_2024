@@ -15,14 +15,28 @@ require(__DIR__ . "/../construct/header.php");
 ?>
 
 <!-- container -->
-<div class="container mt-5 mb-5 contain shadow-lg" ">
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+            <h1 id="titulo_form_empresa" class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
+        </div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions" data-page-header-actions>
+                    <button id="btn_guardar_empresa" type="submit" form="formEmpresa" class="btn btn-outline-success btn-empresa-guardar px-4">
+                        Guardar
+                    </button>
+                    <a id="btn_cancelar_empresa" href="<?= htmlspecialchars($returnUrl !== '' ? $returnUrl : ($contactoRetornoId ? 'ver_contacto.php?id=' . (int) $contactoRetornoId : 'empresas.php'), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-danger px-4">
+                        Cancelar
+                    </a>
+                </div>
+    </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg">
 
     <!-- row de titulo -->
-    <div class="row">
-        <div class="col text-center mt-3 mb-5">
-            <h1 id="titulo_form_empresa"><span>Nueva Empresa</span></h1>
-        </div>
-    </div>
+
 
     <?php if (isset($_GET['guardado'])): ?>
         <div class="alert alert-success" role="alert">
@@ -46,24 +60,6 @@ require(__DIR__ . "/../construct/header.php");
     <input type="hidden" name="version" id="empresa_version" value="">
     <input type="hidden" name="contacto_retorno_id" id="contacto_retorno_id" value="<?= $contactoRetornoId ? (int) $contactoRetornoId : '' ?>">
     <input type="hidden" name="return_url" value="<?= htmlspecialchars($returnUrl, ENT_QUOTES, 'UTF-8') ?>">
-    <!-- row de botones de formulario empresas  -->
-    <div class="row border-top justify-content-center">
-        <!-- bloque de botones -->
-        <div class="row">
-            <div class="col mt-4 mb-4">
-                <!-- crear aqui los botones-->
-                <div class="d-flex flex-column flex-md-row justify-content-md-end gap-2" data-page-header-actions>
-                    <button id="btn_guardar_empresa" type="submit" form="formEmpresa" class="btn btn-outline-success btn-empresa-guardar px-4">
-                        Guardar
-                    </button>
-                    <a id="btn_cancelar_empresa" href="<?= htmlspecialchars($returnUrl !== '' ? $returnUrl : ($contactoRetornoId ? 'ver_contacto.php?id=' . (int) $contactoRetornoId : 'empresas.php'), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-danger px-4">
-                        Cancelar
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- row de botones de OS  -->
 
 
 

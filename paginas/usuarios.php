@@ -4,11 +4,17 @@ require __DIR__ . '/../backend/auth/bootstrap.php';
 auth_require_permission('usuarios');
 require __DIR__ . '/../construct/header.php';
 ?>
-<div class="container mt-5 mb-5 contain shadow-lg auth-section" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
-    <div class="contacto-form-header d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div><p class="contactos-kicker mb-1">Administración</p><h1 class="h2 mb-0">Usuarios y seguridad</h1></div>
-        <div class="d-flex gap-2"><button id="cerrar-todas-global" type="button" class="btn btn-outline-danger">Cerrar todas las sesiones</button><button id="nuevo-usuario" type="button" class="btn btn-success">Nuevo usuario</button></div>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy"><h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1></div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions"><button id="cerrar-todas-global" type="button" class="btn btn-outline-danger">Cerrar todas las sesiones</button><button id="nuevo-usuario" type="button" class="btn btn-success">Nuevo usuario</button></div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg auth-section" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
+
     <div id="usuarios-mensaje" class="alert d-none mt-4" role="status"></div>
     <ul class="nav nav-tabs mt-4" role="tablist">
         <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-usuarios" type="button">Usuarios</button></li>

@@ -13,18 +13,24 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
 ?>
 <?php require (__DIR__ . "/../construct/header.php"); ?>
 
-<div class="container mt-5 mb-5 contain shadow-lg empresa-detalle detail-page" data-notas-csrf="<?= htmlspecialchars($_SESSION['empresa_notas_csrf'], ENT_QUOTES, 'UTF-8') ?>" data-contactos-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>" data-return-url="<?= htmlspecialchars($returnUrl, ENT_QUOTES, 'UTF-8') ?>" data-is-admin="<?= $esAdministrador ? '1' : '0' ?>"<?= $esAdministrador ? ' data-admin-delete-csrf="' . htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
-    <div class="row align-items-center pt-3 pb-4 mb-4 empresa-detalle-header">
-        <div class="col empresa-header-copy">
-            <p class="empresa-header-kicker mb-1">Directorio de empresas</p>
-            <h1 id="titulo_empresa" class="h2 mb-1">Empresa</h1>
-            <p class="empresa-header-subtitle mb-0">Información general y registros asociados</p>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
+            <h1 id="titulo_empresa" class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
+
         </div>
-        <div class="col-12 col-md-auto mt-3 mt-md-0 d-flex flex-column flex-sm-row gap-2 empresa-header-actions">
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions">
             <a id="btn_editar_empresa" href="#" class="btn btn-secondary disabled text-nowrap" aria-disabled="true"><i class="bi bi-pencil"></i> Editar datos generales</a>
             <a href="<?= htmlspecialchars($returnUrl !== '' ? $returnUrl : 'empresas.php', ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary text-nowrap"><i class="bi bi-arrow-left"></i> <?= $returnUrl !== '' ? 'Volver al informe' : 'Directorio' ?></a>
         </div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg empresa-detalle detail-page" data-notas-csrf="<?= htmlspecialchars($_SESSION['empresa_notas_csrf'], ENT_QUOTES, 'UTF-8') ?>" data-contactos-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>" data-return-url="<?= htmlspecialchars($returnUrl, ENT_QUOTES, 'UTF-8') ?>" data-is-admin="<?= $esAdministrador ? '1' : '0' ?>"<?= $esAdministrador ? ' data-admin-delete-csrf="' . htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+
 
     <?php if (isset($_GET['equipo_guardado'])): ?>
         <div class="alert alert-success" role="alert">Equipo registrado correctamente.</div>

@@ -2,7 +2,15 @@
 <?php  require (__DIR__ . "/../construct/header.php")  ?>
 
 <!-- container -->
-<div class="container mt-5 mb-5 contain shadow-lg" ">
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+                        <div class="app-page-header-copy">
+                            <h3 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h3>
+
+                        </div>
+                    </header>
+
+<div class="container mt-5 mb-5 contain shadow-lg">
 
 
     <!-- row de Contenido -->
@@ -19,16 +27,7 @@
                 <div class="container-fluid mt-4">
 
                     <!-- Título -->
-                    <div class="row mb-3">
-                        <div class="col-12">
-                            <h3 class="fw-bold">
-                                Zonas de Servicio - SERVICOM Básculas Digitales
-                            </h3>
-                            <p class="text-muted mb-0">
-                                Cobertura comercial y radios operativos desde base principal
-                            </p>
-                        </div>
-                    </div>
+
 
                     <!-- Tarjeta principal -->
                     <div class="card shadow-sm border-0">
@@ -169,7 +168,7 @@
                                             <div>Pedro Escobedo</div>
                                             <div>Huimilpan</div>
                                           </td>   
-                                      
+
                                           <td class="text-start">
                                             <div>Parque Industrial Opción</div>
                                             <div>Polígono Empresarial San Miguel</div>

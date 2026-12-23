@@ -7,15 +7,21 @@ if (($authUser['rol'] ?? '') !== 'administrador') {
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
-<main class="container mt-5 mb-5 contain shadow-lg empresa-form-page" data-exchange-rate-page data-csrf="<?= catalogo_escape($_SESSION['catalogo_comercial_csrf']) ?>">
-    <div class="row align-items-center pt-3 pb-4 mb-4 empresa-detalle-header g-3">
-        <div class="col">
-            <p class="empresa-header-kicker mb-1">Catálogo comercial</p>
-            <h1 class="h2 mb-1">Tipo de cambio</h1>
-            <p class="empresa-header-subtitle mb-0">Configura la tasa manual vigente para convertir costos de productos en dólares.</p>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
+            <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
+
         </div>
-        <div class="col-auto"><a href="productos.php" class="btn btn-secondary">Volver a productos</a></div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions"><a href="productos.php" class="btn btn-secondary">Volver a productos</a></div>
     </div>
+</header>
+
+<main class="container mt-5 mb-5 contain shadow-lg empresa-form-page" data-exchange-rate-page data-csrf="<?= catalogo_escape($_SESSION['catalogo_comercial_csrf']) ?>">
+
 
     <div id="exchange-rate-message" class="alert alert-info" role="status" aria-live="polite">Consultando la tasa vigente...</div>
 

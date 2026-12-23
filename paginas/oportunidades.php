@@ -3,14 +3,20 @@ require __DIR__ . '/../backend/oportunidades/common.php';
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
-<div class="container mt-5 mb-5 contain shadow-lg oportunidades-page table-list-page" data-csrf="<?= op_escape($_SESSION['oportunidades_csrf']) ?>">
-    <div class="row align-items-center contacto-form-header g-3">
-        <div class="col"><p class="contactos-kicker mb-1">Gestión comercial</p><h1 class="h2 mb-0">Oportunidades comerciales</h1></div>
-        <div class="col-auto d-flex flex-wrap gap-2">
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy"><h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1></div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions">
             <a href="form_oportunidad.php" class="btn btn-success"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva oportunidad</a>
             <a href="tablaCotizaciones.php" class="btn btn-secondary"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Cotizaciones</a>
         </div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg oportunidades-page table-list-page" data-csrf="<?= op_escape($_SESSION['oportunidades_csrf']) ?>">
+
     <div id="mensaje_oportunidades" class="alert d-none mt-4" role="status" aria-live="polite"></div>
     <div class="data-table-shell data-table-managed table-wide mt-4 oportunidades-table-shell">
         <table id="tabla-oportunidades" class="table table-secondary table-striped align-middle mb-0 w-100">

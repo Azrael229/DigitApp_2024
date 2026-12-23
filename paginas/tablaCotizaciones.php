@@ -7,18 +7,24 @@ $esAdministrador = ($authUser['rol'] ?? '') === 'administrador';
 ?>
 <?php  require (__DIR__ . "/../construct/header.php")   ?>
 <?php  require (__DIR__ . "/../backend/cotizaciones/query_all_cotizaciones.php")   ?>
-<div class="container mt-5 mb-5 contain shadow-lg oportunidades-page table-list-page" data-cot-status-csrf="<?= htmlspecialchars($_SESSION['cotizacion_status_csrf'], ENT_QUOTES, 'UTF-8') ?>"<?= $esAdministrador ? ' data-admin-delete-csrf="' . htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
-    <div class="row align-items-center contacto-form-header g-3">
-            <div class="col">
-                <p class="contactos-kicker mb-1">Gestión comercial</p>
-                <h1 class="h2 mb-0">Cotizaciones</h1>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+            <div class="app-page-header-copy">
+
+                <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
             </div>
-            <div class="col-12 col-sm-auto">
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+            <div class="app-page-header-actions">
                 <a href="<?= $prefijoRuta ?>paginas/nuevaCotizacion.php" class="btn btn-success">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva cotización
                 </a>
             </div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg oportunidades-page table-list-page" data-cot-status-csrf="<?= htmlspecialchars($_SESSION['cotizacion_status_csrf'], ENT_QUOTES, 'UTF-8') ?>"<?= $esAdministrador ? ' data-admin-delete-csrf="' . htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+
     <div class="table-responsive data-table-shell data-table-managed table-wide mt-4 empresa-table-wrap">
                 <table id="example" class="table table-secondary table-striped align-middle mb-0 w-100 cotizaciones-directory-table">
                     <thead>
@@ -53,7 +59,7 @@ $esAdministrador = ($authUser['rol'] ?? '') === 'administrador';
                             <?php if ($esAdministrador): ?><td class="admin-delete-column"><button type="button" class="btn btn-outline-danger btn-sm" data-admin-delete data-delete-entity="cotizacion" data-delete-id="<?= (int) $row_coti['id_coti'] ?>" data-delete-label="la cotización <?= htmlspecialchars((string) ($row_coti['cot_numero'] ?? $row_coti['id_coti']), ENT_QUOTES, 'UTF-8') ?>"><i class="bi bi-trash" aria-hidden="true"></i> Eliminar</button></td><?php endif; ?>
                         </tr>
                         <?php endforeach;  ?>
-                        
+
                     </tbody>
                 </table>
     </div>

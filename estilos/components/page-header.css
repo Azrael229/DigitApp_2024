@@ -326,3 +326,100 @@ html[data-theme="dark"] .app-page-header-meta-item {
     }
 }
 /* FIN BLOQUE REVERSIBLE: franja móvil unificada 2026-10-31. */
+
+/* El control del panel se muestra en el encabezado únicamente en teléfonos. */
+.app-page-header .navbar-toggler {
+    display: none;
+}
+.app-page-header-more[hidden] {
+    display: none !important;
+}
+@media (max-width: 767.98px) {
+    body.app-mobile-crm-layout .app-page-header .navbar-toggler {
+        display: inline-flex;
+    }
+}
+
+/* Las acciones conservan su formulario y su posición en el documento. */
+.app-page-header-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.app-page-header-more-toggle {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .app-page-header.app-page-has-actions .app-page-header-more-toggle {
+        display: inline-block;
+        margin-left: auto;
+    }
+
+    .app-page-header-tools {
+        display: none;
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 10px;
+        flex-direction: column;
+        align-items: stretch;
+        width: min(280px, calc(100vw - 20px));
+        max-height: 65vh;
+        overflow-y: auto;
+        padding: 8px;
+        background: var(--app-shell-bg);
+        border: 1px solid var(--app-border-vivid);
+        border-radius: 9px;
+        box-shadow: var(--shadow-md);
+    }
+
+    .app-page-tools-open .app-page-header-tools {
+        display: flex;
+    }
+
+    .app-page-header-tools .app-page-header-actions {
+        flex-direction: column !important;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .app-page-header-tools .btn {
+        width: 100% !important;
+        text-align: left;
+    }
+}
+
+/* El encabezado ocupa su posición definitiva desde el primer renderizado. */
+:root {
+    --app-navbar-offset: 56px;
+}
+
+@media (max-width: 767.98px), (min-width: 1200px) {
+    :root {
+        --app-navbar-offset: 0px;
+    }
+}
+
+/* Mantiene estable la altura de la barra horizontal en pantallas intermedias. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .navbar.app-sidebar {
+        min-height: 56px;
+    }
+}
+
+/* Respeta los estados de los botones y evita duplicar el control móvil. */
+.app-page-header [hidden] {
+    display: none !important;
+}
+
+.app-page-header-tools .app-page-header-actions {
+    margin: 0 !important;
+}
+
+@media (max-width: 767.98px) {
+    .app-sidebar .navbar-toggler {
+        display: none !important;
+    }
+}

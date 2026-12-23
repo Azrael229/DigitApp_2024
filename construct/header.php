@@ -43,6 +43,12 @@ $currentNavigationPage = $navigationPages[$currentScript] ?? ['title' => '', 'gr
 $currentSectionTitle = $currentNavigationPage['title'];
 $activeNavigationGroup = $currentNavigationPage['group'];
 $isCurrentSection = static fn(string $title): bool => $currentSectionTitle === $title;
+
+// Renderiza el control móvil junto al título sin mover elementos al cargar la página.
+function app_page_navigation_toggle(): string
+{
+    return '<button class="navbar-toggler" type="button" aria-controls="navbarDigitApp" aria-expanded="false" aria-label="Mostrar navegación"><span class="navbar-toggler-icon"></span></button>';
+}
 if (!empty($authUser['debe_cambiar_password']) && $currentScript !== 'mi_cuenta.php') {
     header('Location: ' . $prefijoRuta . 'paginas/mi_cuenta.php?cambio=obligatorio');
     exit;
@@ -65,12 +71,12 @@ if (!empty($authUser['debe_cambiar_password']) && $currentScript !== 'mi_cuenta.
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="<?= $prefijoRuta ?>estilos/style.css?v=20261223-2">
+    <link rel="stylesheet" href="<?= $prefijoRuta ?>estilos/style.css?v=20261224-1">
     <script src="<?= $prefijoRuta ?>js/date-format.js?v=20261217-3"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-    <script defer src="<?= $prefijoRuta ?>js/app-state.js?v=20261219-2"></script>
+    <script defer src="<?= $prefijoRuta ?>js/app-state.js?v=20261224-1"></script>
 </head>
-<body class="app-sidebar-layout" data-app-version="<?= htmlspecialchars(DIGITAPP_VERSION, ENT_QUOTES, 'UTF-8') ?>" data-user-id="<?= (int) $authUser['id'] ?>" data-section-title="<?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?>">
+<body class="app-sidebar-layout app-mobile-crm-layout" data-app-version="<?= htmlspecialchars(DIGITAPP_VERSION, ENT_QUOTES, 'UTF-8') ?>" data-user-id="<?= (int) $authUser['id'] ?>" data-section-title="<?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?>">
 <nav class="navbar fixed-top navbar-expand-xl navbar-dark bg-dark app-sidebar">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2" href="<?= $prefijoRuta ?>index.php"><img src="<?= $prefijoRuta ?>imgs/LogoMakr_0mWRyT-1.png" alt="" width="30"><span>DigitApp</span></a>

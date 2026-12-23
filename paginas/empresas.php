@@ -13,14 +13,15 @@ if (empty($_SESSION['empresas_tabla_csrf'])) {
 
 
 <!-- container -->
-<div class="container mt-5 mb-5 contain shadow-lg oportunidades-page table-list-page" data-empresas-csrf="<?= htmlspecialchars($_SESSION['empresas_tabla_csrf'], ENT_QUOTES, 'UTF-8') ?>"<?= $esAdministrador ? ' data-admin-delete-csrf="' . htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
-          <!-- titulo container -->
-          <div class="row align-items-center contacto-form-header g-3">
-                    <div class="col">
-                              <p class="contactos-kicker mb-1">Clientes y relaciones</p>
-                              <h1 class="h2 mb-0">Empresas</h1>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+                    <div class="app-page-header-copy">
+
+                              <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
                     </div>
-                    <div class="col-12 col-md-auto text-center text-md-end pb-2 pb-md-0 d-flex flex-wrap justify-content-center justify-content-md-end gap-2">
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+                    <div class="app-page-header-actions">
                               <a href="form_empresa.php" class="btn btn-secondary">
                                         <i class="bi bi-plus-lg"></i> Añadir empresa
                               </a>
@@ -28,7 +29,12 @@ if (empty($_SESSION['empresas_tabla_csrf'])) {
                                         <i class="bi bi-person-lines-fill" aria-hidden="true"></i> Contactos
                               </a>
                     </div>
-          </div>
+    </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg oportunidades-page table-list-page" data-empresas-csrf="<?= htmlspecialchars($_SESSION['empresas_tabla_csrf'], ENT_QUOTES, 'UTF-8') ?>"<?= $esAdministrador ? ' data-admin-delete-csrf="' . htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+          <!-- titulo container -->
+
 
           <!-- Tabla de empresas -->
                     <div class="table-responsive table-wide data-table-shell data-table-managed empresa-directory-table-wrap">
@@ -45,7 +51,7 @@ if (empty($_SESSION['empresas_tabla_csrf'])) {
                                         <th class="empresa-col-rfc">RFC</th>
                                         <th>Rol</th>
                                         <?php if ($esAdministrador): ?><th class="admin-delete-column">Eliminar</th><?php endif; ?>
-                                        
+
                                    </tr>
                               </thead>
                               <tbody>
@@ -61,12 +67,12 @@ if (empty($_SESSION['empresas_tabla_csrf'])) {
                                              <td class="empresa-col-rfc"><?php echo htmlspecialchars($row['rfc'] ?? '') ?></td>
                                              <td><select class="form-select form-select-sm empresa-role-select" data-id="<?= (int) $row['id_e'] ?>" data-version="<?= (int) ($row['version'] ?? 1) ?>" aria-label="Rol de <?= htmlspecialchars((string) ($row['empresa'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?php foreach (['Cliente','Proveedor','Prospecto','Cliente-Proveedor','Otro'] as $rol): ?><option value="<?= $rol ?>"<?= ($row['rol'] ?? '') === $rol ? ' selected' : '' ?>><?= $rol ?></option><?php endforeach; ?></select></td>
                                              <?php if ($esAdministrador): ?><td class="admin-delete-column"><button type="button" class="btn btn-outline-danger btn-sm" data-admin-delete data-delete-entity="empresa" data-delete-id="<?= (int) $row['id_e'] ?>" data-delete-label="la empresa <?= htmlspecialchars((string) ($row['empresa'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><i class="bi bi-trash" aria-hidden="true"></i> Eliminar</button></td><?php endif; ?>
-                                             
+
                                         </tr>
                                    <?php  endforeach;    ?>
-                                   
+
                               </tbody>
-                              
+
                          </table>
                          <!-- tabla -->
                     </div>

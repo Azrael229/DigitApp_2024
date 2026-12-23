@@ -26,19 +26,26 @@ $registrosFacturacion = array_merge(array_map(static fn(array $factura): array =
 ], $remisiones));
 usort($registrosFacturacion, static fn(array $a, array $b): int => (strtotime($b['fecha'] ?? '') ?: 0) <=> (strtotime($a['fecha'] ?? '') ?: 0));
 ?>
-<div class="container mt-5 mb-5 contain shadow-lg">
-    <div class="row align-items-center contactos-header g-3">
-        <div class="col">
-            <p class="contactos-kicker mb-1">Facturación</p>
-            <h1 class="h2 mb-0">Facturación</h1>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
+            <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
         </div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions" data-page-header-actions><button type="button" class="btn btn-outline-success" id="abrir-remision">Remisión</button><button type="button" class="btn btn-outline-success" onclick="abrirSelectorXml()">Cargar XML</button><button type="button" class="btn btn-outline-success" onclick="abrirSelectorPdf()">Cargar PDF</button></div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg">
+
     <?php if (auth_has_permission('facturacion_graficas', $authUser)): ?>
     <div class="row" id="zonaGraficas"><div class="col-12 text-center mt-3 mb-5"><div class="dashboard-hero dashboard-monthly-chart"><h2 class="h5 text-white mb-3">Ventas mensuales · últimos 13 meses</h2><canvas id="chartMeses" aria-label="Gráfica de ventas mensuales de los últimos 13 meses" role="img"></canvas></div></div></div>
     <?php endif; ?>
     <div class="row mb-4"><div class="col section-shell">
         <div class="row p-3 mt-2 gy-3"><div class="col-12"><div class="d-flex flex-column align-items-center justify-content-center text-center h-100"><h5 class="mb-2"><i class="bi bi-receipt-cutoff" id="ico_coti"></i></h5><h5 class="mb-0">Registros de ventas</h5></div></div>
-        <div class="col-12"><div class="d-flex flex-column flex-sm-row justify-content-center justify-content-lg-end align-items-center gap-2 pt-2" data-page-header-actions><button type="button" class="btn btn-outline-success" id="abrir-remision">Remisión</button><button type="button" class="btn btn-outline-success" onclick="abrirSelectorXml()">Cargar XML</button><button type="button" class="btn btn-outline-success" onclick="abrirSelectorPdf()">Cargar PDF</button></div><input type="file" id="input-xml-cfdi" class="d-none" accept=".xml,application/xml,text/xml"><input type="file" id="input-pdf-cfdi" class="d-none" accept=".pdf,application/pdf"></div></div>
+        <div class="col-12"><input type="file" id="input-xml-cfdi" class="d-none" accept=".xml,application/xml,text/xml"><input type="file" id="input-pdf-cfdi" class="d-none" accept=".pdf,application/pdf"></div></div>
         <div class="col px-0 px-md-4 py-4">
             <div class="factura-resumen mb-4"><div class="factura-resumen-item"><span class="factura-resumen-label">Registros</span><strong id="card-registros">0</strong></div><div class="factura-resumen-item"><span class="factura-resumen-label">Subtotal CFDI</span><strong id="card-subtotal">0.00</strong></div><div class="factura-resumen-item"><span class="factura-resumen-label">IVA CFDI</span><strong id="card-iva">0.00</strong></div><div class="factura-resumen-item factura-resumen-total"><span class="factura-resumen-label">Total registrado</span><strong id="card-total">0.00</strong></div></div>
             <div class="d-flex flex-wrap align-items-end gap-3 mb-3" aria-label="Filtro de selección de facturación">

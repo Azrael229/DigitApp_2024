@@ -4,8 +4,15 @@ $usuarioOrdenServicio = auth_require_permission('operacion');
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?><div class="app-page-header-copy"><h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?> <span id="os-number" class="ov-title-number"></span> <span id="os-status" class="badge os-status ov-title-status d-none"></span></h1></div>
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools"><div class="app-page-header-actions"><a id="os-print" class="btn btn-success d-none"><span id="os-print-label">Imprimir orden</span></a><a id="os-edit" class="btn btn-secondary d-none"><i class="bi bi-pencil" aria-hidden="true"></i> Editar orden</a><a href="ordenes_servicio.php" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver</a></div>
+    </div>
+</header>
+
 <div class="container mt-5 mb-5 contain shadow-lg empresa-detalle detail-page" data-ov-csrf="<?= ov_escape($_SESSION['ordenes_venta_csrf']) ?>" data-informe-csrf="<?= ov_escape(auth_csrf()) ?>" data-auth-csrf="<?= ov_escape(auth_csrf()) ?>" data-es-administrador="<?= $usuarioOrdenServicio['rol'] === 'administrador' ? '1' : '0' ?>">
-    <div class="row align-items-center pt-3 pb-4 mb-4 empresa-detalle-header"><div class="col"><p class="empresa-header-kicker mb-1">Operación</p><h1 class="h2 mb-1 d-flex flex-wrap align-items-baseline gap-2"><span>Orden de servicio</span><span id="os-number" class="ov-title-number"></span><span id="os-status" class="badge os-status ov-title-status d-none"></span></h1><p class="empresa-header-subtitle mb-0">Documento operativo y evidencia para firma del cliente</p></div><div class="col-12 col-lg-auto mt-3 mt-lg-0 d-flex flex-column flex-sm-row gap-2"><a id="os-print" class="btn btn-success d-none"><span id="os-print-label">Imprimir orden</span></a><a id="os-edit" class="btn btn-secondary d-none"><i class="bi bi-pencil" aria-hidden="true"></i> Editar orden</a><a href="ordenes_servicio.php" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver</a></div></div>
+
     <div id="mensaje_servicio" class="alert d-none mt-4" role="status" aria-live="polite"></div>
     <div id="os-detail" class="d-none">
         <section class="card mb-4 empresa-form-card empresa-detail-section"><div class="card-body empresa-card-body"><div class="empresa-section-heading mb-3"><p class="empresa-section-kicker mb-1">Control</p><h2 class="h5 mb-0">Datos de la orden</h2></div><div class="row g-3"><div class="col-md-3 empresa-data-field"><div class="empresa-data-label">Fecha de generación</div><div id="os-date" class="empresa-data-value"></div></div><div class="col-md-3 empresa-data-field"><div class="empresa-data-label">Tipo de servicio</div><div id="os-type" class="empresa-data-value"></div></div><div class="col-md-3 empresa-data-field"><div class="empresa-data-label">Orden de venta</div><a id="os-sale" class="empresa-data-value entity-link"></a></div><div class="col-md-3 empresa-data-field"><div class="empresa-data-label">Empresa</div><a id="os-company" class="empresa-data-value entity-link"></a></div></div></div></section>

@@ -6,23 +6,25 @@ if (empty($_SESSION['cotizacion_status_csrf'])) {
 $prefijoRuta = '../';
 require __DIR__ . '/../construct/header.php';
 ?>
-<div class="container mt-5 mb-5 contain shadow-lg empresa-detalle oportunidades-page detail-page" data-csrf="<?= op_escape($_SESSION['oportunidades_csrf']) ?>" data-cot-status-csrf="<?= op_escape($_SESSION['cotizacion_status_csrf']) ?>">
-    <div class="row align-items-center pt-3 pb-4 mb-4 empresa-detalle-header">
-        <div class="col empresa-header-copy">
-            <p class="empresa-header-kicker mb-1">Gestión comercial</p>
-            <h1 id="op-titulo" class="h2 mb-1 d-flex flex-wrap align-items-baseline gap-2">
-                <span>Oportunidad comercial</span>
-                <span id="op-numero" class="app-page-header-number"></span>
-                <span id="op-estatus" class="badge op-status op-title-status d-none"></span>
-            </h1>
-            <p class="empresa-header-subtitle mb-0">Información general y actividad relacionada</p>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
+            <h1 id="op-titulo" class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?> <span id="op-numero" class="app-page-header-number"></span> <span id="op-estatus" class="badge op-status op-title-status d-none"></span></h1>
+
         </div>
-        <div class="col-12 col-md-auto mt-3 mt-md-0 d-flex flex-column flex-sm-row gap-2 empresa-header-actions">
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions">
             <a id="op-crear-orden" class="btn btn-success d-none text-nowrap"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Crear orden de venta</a>
             <a id="op-editar" class="btn btn-secondary d-none text-nowrap"><i class="bi bi-pencil" aria-hidden="true"></i> Editar oportunidad</a>
             <a href="oportunidades.php" class="btn btn-secondary text-nowrap"><i class="bi bi-arrow-left" aria-hidden="true"></i> Oportunidades</a>
         </div>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg empresa-detalle oportunidades-page detail-page" data-csrf="<?= op_escape($_SESSION['oportunidades_csrf']) ?>" data-cot-status-csrf="<?= op_escape($_SESSION['cotizacion_status_csrf']) ?>">
+
     <div id="mensaje_oportunidad" class="alert d-none mt-4" role="status" aria-live="polite"></div>
     <div id="op-detalle" class="d-none">
         <section class="card mb-4 empresa-form-card empresa-detail-section">

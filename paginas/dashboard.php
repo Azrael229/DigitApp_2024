@@ -22,14 +22,17 @@ foreach ($remisionesDashboard as $remision) {
     $datosDashboardCfdi[] = ['fecha' => $remision['fecha'], 'cliente' => $remision['cliente'], 'rfc' => $remision['rfc'] ?? '', 'importe_neto' => (float) $remision['importe_sin_iva']];
 }
 ?>
-<main class="container mt-5 mb-5 contain shadow-lg dashboard-admin">
-    <header class="row align-items-center contactos-header g-3 mb-4">
-        <div class="col">
-            <p class="contactos-kicker mb-1">Análisis del negocio</p>
-            <h1 class="h2 mb-0">Dashboard</h1>
-            <p class="text-body-secondary mb-0 mt-2">Indicadores de facturación, oportunidades, ventas y cartera comercial.</p>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
+            <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
+
         </div>
     </header>
+
+<main class="container mt-5 mb-5 contain shadow-lg dashboard-admin">
+
 
     <div id="dashboard-error" class="alert alert-danger d-none" role="alert"></div>
     <section class="dashboard-admin-grid" aria-label="Indicadores históricos">

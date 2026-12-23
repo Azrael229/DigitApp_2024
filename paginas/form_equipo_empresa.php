@@ -14,19 +14,29 @@ $versionFormEquipoJs = (string) filemtime(__DIR__ . '/../js/form_equipo_empresa.
 ?>
 <?php require __DIR__ . '/../construct/header.php'; ?>
 
-<div class="container mt-5 mb-5 contain shadow-lg empresa-equipo-form">
-    <div class="row align-items-center pt-3 pb-4 mb-4 empresa-detalle-header">
-        <div class="col">
-            <p class="empresa-header-kicker mb-1">Inventario de equipos</p>
-            <h1 id="titulo_equipo" class="h2 mb-1"><?= $equipoId ? 'Editar equipo' : 'Nuevo equipo' ?></h1>
-            <p id="subtitulo_equipo" class="empresa-header-subtitle mb-0">Cargando información de la empresa...</p>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+        <div class="app-page-header-copy">
+
+            <h1 id="titulo_equipo" class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
+            <span id="subtitulo_equipo" hidden></span>
         </div>
-        <div class="col-12 col-md-auto mt-3 mt-md-0">
+    <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
+    <div class="app-page-header-tools">
+        <div class="app-page-header-actions">
             <a href="<?= htmlspecialchars($returnUrl !== '' ? $returnUrl : 'ver_empresa.php?id=' . (string) ($empresaId ?: '') . '#equipos', ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i> <?= $returnUrl !== '' ? 'Volver al informe' : 'Volver a empresa' ?>
             </a>
         </div>
+        <?php if ($empresaId !== false && $empresaId !== null): ?><div class="app-page-header-actions" data-page-header-actions>
+                <a href="<?= htmlspecialchars($returnUrl !== '' ? $returnUrl : 'ver_empresa.php?id=' . (string) $empresaId . '#equipos', ENT_QUOTES, 'UTF-8') ?>" class="btn btn-danger">Cancelar</a>
+                <button id="btn_guardar_equipo" class="btn btn-secondary" type="submit" form="form_equipo_empresa" disabled>Guardar equipo</button>
+            </div><?php endif; ?>
     </div>
+</header>
+
+<div class="container mt-5 mb-5 contain shadow-lg empresa-equipo-form">
+
 
     <?php if ($empresaId === false || $empresaId === null): ?>
         <div class="alert alert-danger">No se indicó una empresa válida.</div>
@@ -153,10 +163,7 @@ $versionFormEquipoJs = (string) filemtime(__DIR__ . '/../js/form_equipo_empresa.
                 </div>
             </div>
 
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-end gap-2 pb-4" data-page-header-actions>
-                <a href="<?= htmlspecialchars($returnUrl !== '' ? $returnUrl : 'ver_empresa.php?id=' . (string) $empresaId . '#equipos', ENT_QUOTES, 'UTF-8') ?>" class="btn btn-danger">Cancelar</a>
-                <button id="btn_guardar_equipo" class="btn btn-secondary" type="submit" form="form_equipo_empresa" disabled>Guardar equipo</button>
-            </div>
+
         </form>
     <?php endif; ?>
 </div>
