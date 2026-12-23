@@ -83,7 +83,7 @@ $consultaEquipos = $conexion->prepare(
             COALESCE(ee.modelo, \'\') AS modelo,
             COALESCE(ee.identificacion, \'\') AS identificacion,
             COALESCE(ee.numero_serie, \'\') AS numero_serie,
-            ee.unidad, ee.capacidad_maxima, ee.division_real, ee.division_verificacion,
+            ee.tipo_equipo, ee.valor_nominal, ee.material_fabricacion, ee.unidad, ee.capacidad_maxima, ee.division_real, ee.division_verificacion,
             COALESCE(ee.clase_exactitud, \'\') AS clase_exactitud, ee.estatus, ee.version,
             COALESCE(cd.nombre, \'\') AS descripcion, COALESCE(cm.nombre, \'\') AS marca
      FROM empresa_equipos ee

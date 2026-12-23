@@ -78,7 +78,7 @@ var columnasEquiposEmpresa = [
     {
         data: 'capacidad_maxima', defaultContent: '',
         render: function (valor, tipo, fila) {
-            return tipo === 'display' ? escaparHtmlEmpresa(formatearMedidaEquipoEmpresa(valor, fila.unidad)) : Number(valor);
+            return tipo === 'display' ? escaparHtmlEmpresa(formatearMedidaEquipoEmpresa(fila.tipo_equipo === 'pesa' ? fila.valor_nominal : valor, fila.unidad)) : Number(fila.tipo_equipo === 'pesa' ? fila.valor_nominal : valor);
         }
     },
     {

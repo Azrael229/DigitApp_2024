@@ -43,22 +43,35 @@ if ($nombre === '' || mb_strlen($nombre, 'UTF-8') > 100) {
     responderCatalogoEquipo('Escribe un nombre de hasta 100 caracteres.', 422);
 }
 
+$tipoEquipo = (string) ($_POST['tipo_equipo'] ?? 'bascula');
+if (!in_array($tipoEquipo, ['bascula', 'pesa'], true)) {
+    mysqli_close($conexion);
+    responderCatalogoEquipo('Tipo de equipo no válido.', 422);
+}
 $tabla = $tablas[$tipo];
 try {
+    $columnas = $tipo === 'descripcion' ? ', tipo_equipo' : '';
+    $valorTipo = $tipo === 'descripcion' ? ', ?' : '';
     $guardar = $conexion->prepare(
-        "INSERT INTO {$tabla} (nombre, activo) VALUES (?, 1)
-         ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), nombre = VALUES(nombre), activo = 1"
+        "INSERT INTO {$tabla} (nombre, activo{$columnas}) VALUES (?, 1{$valorTipo})
+         ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), activo = 1"
     );
-    $guardar->bind_param('s', $nombre);
+    if ($tipo === 'descripcion') $guardar->bind_param('ss', $nombre, $tipoEquipo);
+    else $guardar->bind_param('s', $nombre);
     $guardar->execute();
     $id = $conexion->insert_id;
     $guardar->close();
 
-    $consulta = $conexion->prepare("SELECT id, nombre FROM {$tabla} WHERE id = ? LIMIT 1");
+    $extra = $tipo === 'descripcion' ? ', tipo_equipo' : '';
+    $consulta = $conexion->prepare("SELECT id, nombre{$extra} FROM {$tabla} WHERE id = ? LIMIT 1");
     $consulta->bind_param('i', $id);
     $consulta->execute();
     $elemento = $consulta->get_result()->fetch_assoc();
     $consulta->close();
+    if ($tipo === 'descripcion' && $elemento['tipo_equipo'] !== $tipoEquipo) {
+        mysqli_close($conexion);
+        responderCatalogoEquipo('La descripción ya pertenece a otro tipo de equipo.', 409);
+    }
 } catch (Throwable $error) {
     mysqli_close($conexion);
     responderCatalogoEquipo('No fue posible guardar el nuevo elemento.', 409);

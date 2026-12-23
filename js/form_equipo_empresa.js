@@ -28,6 +28,7 @@ function llenarSelectorEquipo(selector, elementos, crearEtiqueta) {
     elementos.forEach(function (elemento) {
         var opcion = document.createElement('option');
         opcion.value = elemento.id;
+        if (elemento.tipo_equipo) opcion.dataset.tipo = elemento.tipo_equipo;
         opcion.textContent = crearEtiqueta ? crearEtiqueta(elemento) : elemento.nombre;
         selector.appendChild(opcion);
     });
@@ -42,6 +43,10 @@ function seleccionarNuevoElementoCatalogo(selector, elemento) {
         opcion = document.createElement('option');
         opcion.value = elemento.id;
         selector.appendChild(opcion);
+    }
+    if (elemento.tipo_equipo) {
+        opcion.dataset.tipo = elemento.tipo_equipo;
+        opcion.hidden = elemento.tipo_equipo !== document.getElementById('tipo_equipo').value;
     }
     opcion.textContent = elemento.nombre;
     selector.value = String(elemento.id);
@@ -65,7 +70,7 @@ async function guardarElementoCatalogo(tipo, entrada, boton, selector, estado) {
         var respuesta = await fetch('../backend/empresas/guardar_catalogo_equipo.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-            body: new URLSearchParams({ tipo: tipo, nombre: nombre, csrf: tokenEquipo })
+            body: new URLSearchParams({ tipo: tipo, nombre: nombre, csrf: tokenEquipo, tipo_equipo: document.getElementById('tipo_equipo').value })
         });
         var datos = await respuesta.json();
         if (!respuesta.ok || datos.error) {
@@ -127,6 +132,11 @@ function mostrarEquipoEnFormulario(equipo) {
     if (!equipo) {
         return;
     }
+    document.getElementById('tipo_pesa').checked = equipo.tipo_equipo === 'pesa';
+    actualizarTipoEquipo(false);
+    document.getElementById('material_fabricacion').value = equipo.material_fabricacion || '';
+    document.getElementById('valor_nominal').value = normalizarDecimalEquipo(equipo.valor_nominal);
+    document.getElementById('clase_pesa').value = equipo.tipo_equipo === 'pesa' ? (equipo.clase_exactitud || '') : '';
     campoDireccionEquipo.value = equipo.direccion_id || '';
     campoDescripcionEquipo.value = equipo.descripcion_id || '';
     campoMarcaEquipo.value = equipo.marca_id || '';
@@ -140,8 +150,37 @@ function mostrarEquipoEnFormulario(equipo) {
     campoDivisionVerificacionEquipo.value = normalizarDecimalEquipo(equipo.division_verificacion);
     document.getElementById('estatus').value = equipo.estatus || 'activo';
     document.getElementById('equipo_version').value = equipo.version || '';
-    actualizarClaseEquipo();
+    if (equipo.tipo_equipo !== 'pesa') actualizarClaseEquipo();
 }
+
+// Alterna los campos metrológicos y filtra las descripciones por tipo de equipo.
+function actualizarTipoEquipo(limpiar = true) {
+    var pesa = document.getElementById('tipo_pesa').checked;
+    var tipo = pesa ? 'pesa' : 'bascula';
+    document.getElementById('tipo_equipo').value = tipo;
+    ['grupo_material', 'grupo_nominal', 'clase_pesa'].forEach(function (id) {
+        document.getElementById(id).classList.toggle('d-none', !pesa);
+    });
+    ['grupo_division_real', 'grupo_division_verificacion', 'clase_exactitud'].forEach(function (id) {
+        var control = document.getElementById(id);
+        if (id === 'clase_exactitud') control.classList.toggle('d-none', pesa);
+        else control.classList.toggle('d-none', pesa);
+    });
+    document.getElementById('etiqueta_clase_equipo').htmlFor = pesa ? 'clase_pesa' : 'clase_exactitud';
+    document.getElementById('titulo_caracteristicas').textContent = pesa ? 'Características de la pesa' : 'Capacidad y divisiones';
+    document.getElementById('etiqueta_capacidad').parentElement.classList.toggle('d-none', pesa);
+    document.getElementById('unidad').querySelector('option[value="mg"]').hidden = !pesa;
+    if (!pesa && document.getElementById('unidad').value === 'mg') document.getElementById('unidad').value = '';
+    Array.from(campoDescripcionEquipo.options).forEach(function (opcion) {
+        opcion.hidden = Boolean(opcion.value && opcion.dataset.tipo !== tipo);
+    });
+    if (limpiar) {
+        campoDescripcionEquipo.value = '';
+        marcarFormularioEquipoModificado();
+    }
+}
+
+document.getElementById('tipo_pesa').addEventListener('change', function () { actualizarTipoEquipo(); });
 
 // Carga direcciones, descripciones, marcas y, cuando aplica, el equipo a editar.
 async function prepararFormularioEquipo() {
@@ -162,6 +201,7 @@ async function prepararFormularioEquipo() {
         llenarSelectorEquipo(campoDescripcionEquipo, datos.descripciones || []);
         llenarSelectorEquipo(campoMarcaEquipo, datos.marcas || []);
 
+        actualizarTipoEquipo(false);
         mostrarEquipoEnFormulario(datos.equipo);
         mensajeFormularioEquipo.classList.add('d-none');
         formularioEquipo.classList.remove('d-none');
@@ -173,13 +213,15 @@ async function prepararFormularioEquipo() {
 
 // Rechaza separadores, exponentes y decimales sin cero a la izquierda antes del envío.
 function validarNumerosEquipo(evento) {
-    var camposObligatorios = [campoCapacidadEquipo, campoDivisionRealEquipo];
+    var camposObligatorios = document.getElementById('tipo_pesa').checked
+        ? [document.getElementById('valor_nominal')]
+        : [campoCapacidadEquipo, campoDivisionRealEquipo];
     var invalido = camposObligatorios.find(function (campo) {
         var valor = DigitAppMeasure.compact(campo.value);
-        return !patronNumeroEquipo.test(valor) || Number(valor) <= 0;
+        return valor !== '' && (!patronNumeroEquipo.test(valor) || Number(valor) <= 0);
     });
     var divisionVerificacion = DigitAppMeasure.compact(campoDivisionVerificacionEquipo.value);
-    if (!invalido && divisionVerificacion
+    if (!document.getElementById('tipo_pesa').checked && !invalido && divisionVerificacion
         && (!patronNumeroEquipo.test(divisionVerificacion) || Number(divisionVerificacion) <= 0)) {
         invalido = campoDivisionVerificacionEquipo;
     }
@@ -196,7 +238,7 @@ function validarNumerosEquipo(evento) {
         formularioEquipo.reportValidity();
         return;
     }
-    [campoCapacidadEquipo, campoDivisionRealEquipo, campoDivisionVerificacionEquipo].forEach(campo => {
+    [campoCapacidadEquipo, campoDivisionRealEquipo, campoDivisionVerificacionEquipo, document.getElementById('valor_nominal')].forEach(campo => {
         campo.value = DigitAppMeasure.compact(campo.value);
     });
 }

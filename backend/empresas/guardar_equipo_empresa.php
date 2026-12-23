@@ -90,14 +90,18 @@ $modelo = textoEquipo('modelo');
 $identificacion = textoEquipo('identificacion');
 $numeroSerie = textoEquipo('numero_serie');
 $unidad = textoEquipo('unidad');
-$capacidad = decimalEquipo('capacidad_maxima', true);
-$divisionReal = decimalEquipo('division_real', true);
-$divisionVerificacion = decimalEquipo('division_verificacion', false);
+$tipoEquipo = textoEquipo('tipo_equipo') ?? 'bascula';
+$material = textoEquipo('material_fabricacion');
+$nominal = $tipoEquipo === 'pesa' ? decimalEquipo('valor_nominal', false) : null;
+$capacidad = $tipoEquipo === 'bascula' ? decimalEquipo('capacidad_maxima', false) : null;
+$divisionReal = $tipoEquipo === 'bascula' ? decimalEquipo('division_real', false) : null;
+$divisionVerificacion = $tipoEquipo === 'bascula' ? decimalEquipo('division_verificacion', false) : null;
 $estatus = textoEquipo('estatus') ?? 'activo';
 
 if (
     $direccionId === false || $descripcionId === false || $marcaId === false
-    || !in_array($unidad, ['kg', 'g'], true)
+    || !in_array($tipoEquipo, ['bascula', 'pesa'], true)
+    || !in_array($unidad, [null, 'kg', 'g', 'mg'], true) || $nominal === false
     || $capacidad === false || $divisionReal === false || $divisionVerificacion === false
     || !in_array($estatus, ['activo', 'fuera_servicio', 'inactivo'], true)
 ) {
@@ -117,9 +121,9 @@ if ($direccionId !== null) {
 $descripcionValida = true;
 if ($descripcionId !== null) {
     $consultaDescripcion = $conexion->prepare(
-        'SELECT id FROM catalogo_descripciones_equipo WHERE id = ? AND activo = 1 LIMIT 1'
+        'SELECT id FROM catalogo_descripciones_equipo WHERE id = ? AND activo = 1 AND tipo_equipo = ? LIMIT 1'
     );
-    $consultaDescripcion->bind_param('i', $descripcionId);
+    $consultaDescripcion->bind_param('is', $descripcionId, $tipoEquipo);
     $consultaDescripcion->execute();
     $descripcionValida = $consultaDescripcion->get_result()->fetch_assoc() !== null;
     $consultaDescripcion->close();
@@ -139,19 +143,26 @@ if (!$direccionValida || !$descripcionValida || !$marcaValida) {
     redirigirEquipoEmpresa($empresaId, 'error_equipo=La%20dirección%2C%20descripción%20o%20marca%20no%20es%20válida', $returnUrl);
 }
 
-$clase = $divisionVerificacion === null ? null : claseExactitudEquipo($capacidad, $divisionVerificacion);
+$clasePesa = textoEquipo('clase_pesa');
+if ($tipoEquipo === 'pesa' && !in_array($clasePesa, [null, 'E2', 'F2', 'F1', 'M3', 'M2', 'M1'], true)) {
+    mysqli_close($conexion);
+    redirigirEquipoEmpresa($empresaId, 'error_equipo=Clase%20no%20válida', $returnUrl);
+}
+$clase = $tipoEquipo === 'pesa' ? $clasePesa
+    : ($capacidad !== null && $divisionVerificacion !== null ? claseExactitudEquipo($capacidad, $divisionVerificacion) : null);
+if ($tipoEquipo !== 'pesa') { $nominal = null; $material = null; }
 
 try {
     if ($equipoId !== false && $equipoId !== null && $equipoId > 0) {
         $guardar = $conexion->prepare(
             'UPDATE empresa_equipos SET direccion_id = ?, ubicacion = ?, descripcion_id = ?, marca_id = ?,
                 modelo = ?, identificacion = ?, numero_serie = ?, unidad = ?, capacidad_maxima = ?,
-                division_real = ?, division_verificacion = ?, clase_exactitud = ?, estatus = ?,
+                division_real = ?, division_verificacion = ?, clase_exactitud = ?, estatus = ?, tipo_equipo = ?, valor_nominal = ?, material_fabricacion = ?,
                 version = version + 1
              WHERE id = ? AND empresa_id = ? AND version = ?'
         );
         $guardar->bind_param(
-            'isiisssssssssiii',
+            'isiissssssssssssiii',
             $direccionId,
             $ubicacion,
             $descripcionId,
@@ -165,6 +176,9 @@ try {
             $divisionVerificacion,
             $clase,
             $estatus,
+            $tipoEquipo,
+            $nominal,
+            $material,
             $equipoId,
             $empresaId,
             $version
@@ -181,11 +195,11 @@ try {
             'INSERT INTO empresa_equipos
                 (empresa_id, direccion_id, ubicacion, descripcion_id, marca_id, modelo, identificacion,
                  numero_serie, unidad, capacidad_maxima, division_real, division_verificacion,
-                 clase_exactitud, estatus)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                 clase_exactitud, estatus, tipo_equipo, valor_nominal, material_fabricacion)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $guardar->bind_param(
-            'iisiisssssssss',
+            'iisiissssssssssss',
             $empresaId,
             $direccionId,
             $ubicacion,
@@ -199,7 +213,10 @@ try {
             $divisionReal,
             $divisionVerificacion,
             $clase,
-            $estatus
+            $estatus,
+            $tipoEquipo,
+            $nominal,
+            $material
         );
         $guardar->execute();
         $guardar->close();

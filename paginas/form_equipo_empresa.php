@@ -74,6 +74,11 @@ $versionFormEquipoJs = (string) filemtime(__DIR__ . '/../js/form_equipo_empresa.
                         <p class="empresa-section-kicker mb-1">Identificación</p>
                         <h2 class="h4 mb-1">Datos del equipo</h2>
                     </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" role="switch" id="tipo_pesa">
+                        <label class="form-check-label" for="tipo_pesa">Registrar pesa</label>
+                        <input type="hidden" name="tipo_equipo" id="tipo_equipo" value="bascula">
+                    </div>
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="descripcion_id">Descripción de equipo</label>
@@ -105,6 +110,10 @@ $versionFormEquipoJs = (string) filemtime(__DIR__ . '/../js/form_equipo_empresa.
                             <label class="form-label" for="identificacion">Identificación</label>
                             <input class="form-control" type="text" name="identificacion" id="identificacion" maxlength="100">
                         </div>
+                        <div class="col-12 col-md-3 d-none" id="grupo_material">
+                            <label class="form-label" for="material_fabricacion">Material de fabricación</label>
+                            <input class="form-control" name="material_fabricacion" id="material_fabricacion" maxlength="100">
+                        </div>
                         <div class="col-12 col-md-3">
                             <label class="form-label" for="numero_serie">Número de serie</label>
                             <input class="form-control" type="text" name="numero_serie" id="numero_serie" maxlength="100">
@@ -122,33 +131,42 @@ $versionFormEquipoJs = (string) filemtime(__DIR__ . '/../js/form_equipo_empresa.
                 <div class="card-body empresa-card-body p-4">
                     <div class="mb-4">
                         <p class="empresa-section-kicker mb-1">Características metrológicas</p>
-                        <h2 class="h4 mb-1">Capacidad y divisiones</h2>
+                        <h2 class="h4 mb-1" id="titulo_caracteristicas">Capacidad y divisiones</h2>
                         <p class="empresa-notes-help mb-0">Captura los números sin espacios ni comas. Para decimales utiliza punto y cero a la izquierda, por ejemplo: 3000, 0.5 o 0.005.</p>
                     </div>
                     <div class="row g-3">
                         <div class="col-12 col-md-3">
-                            <label class="form-label" for="unidad">Unidad <span class="required-mark">*</span></label>
-                            <select class="form-select" name="unidad" id="unidad" required>
+                            <label class="form-label" for="unidad">Unidad</label>
+                            <select class="form-select" name="unidad" id="unidad">
                                 <option value="">Selecciona una unidad</option>
+                                <option value="mg" hidden id="unidad_mg">mg</option>
                                 <option value="kg">kg</option>
                                 <option value="g">g</option>
                             </select>
                         </div>
                         <div class="col-12 col-md-3">
-                            <label class="form-label" for="capacidad_maxima">Capacidad máxima <span class="required-mark">*</span></label>
-                            <input class="form-control equipo-numero" type="text" inputmode="decimal" name="capacidad_maxima" id="capacidad_maxima" maxlength="30" placeholder="3000" required>
+                            <label class="form-label" for="capacidad_maxima" id="etiqueta_capacidad">Capacidad máxima</label>
+                            <input class="form-control equipo-numero" type="text" inputmode="decimal" name="capacidad_maxima" id="capacidad_maxima" maxlength="30" placeholder="3000">
                         </div>
-                        <div class="col-12 col-md-3">
-                            <label class="form-label" for="division_real">División real <span class="required-mark">*</span></label>
-                            <input class="form-control equipo-numero" type="text" inputmode="decimal" name="division_real" id="division_real" maxlength="30" placeholder="0.005" required>
+                        <div class="col-12 col-md-3 d-none" id="grupo_nominal">
+                            <label class="form-label" for="valor_nominal">Valor nominal</label>
+                            <input class="form-control equipo-numero" type="text" inputmode="decimal" name="valor_nominal" id="valor_nominal" maxlength="30">
                         </div>
-                        <div class="col-12 col-md-3">
+                        <div class="col-12 col-md-3" id="grupo_division_real">
+                            <label class="form-label" for="division_real">División real</label>
+                            <input class="form-control equipo-numero" type="text" inputmode="decimal" name="division_real" id="division_real" maxlength="30" placeholder="0.005">
+                        </div>
+                        <div class="col-12 col-md-3" id="grupo_division_verificacion">
                             <label class="form-label" for="division_verificacion">División de verificación</label>
                             <input class="form-control equipo-numero" type="text" inputmode="decimal" name="division_verificacion" id="division_verificacion" maxlength="30" placeholder="0.01">
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="clase_exactitud">Clase de exactitud</label>
+                            <label class="form-label" for="clase_exactitud" id="etiqueta_clase_equipo">Clase de exactitud</label>
                             <input class="form-control" type="text" id="clase_exactitud" readonly aria-readonly="true" placeholder="Se calcula con la capacidad y la división de verificación">
+                            <select class="form-select d-none" id="clase_pesa" name="clase_pesa">
+                                <option value="">Selecciona una clase</option>
+                                <?php foreach (['E2','F2','F1','M3','M2','M1'] as $clase): ?><option value="<?= $clase ?>"><?= $clase ?></option><?php endforeach; ?>
+                            </select>
                         </div>
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="estatus">Estatus</label>

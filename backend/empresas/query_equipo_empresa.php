@@ -40,7 +40,7 @@ $direcciones = $consultaDirecciones->get_result()->fetch_all(MYSQLI_ASSOC);
 $consultaDirecciones->close();
 
 $descripciones = $conexion->query(
-    'SELECT id, nombre FROM catalogo_descripciones_equipo WHERE activo = 1 ORDER BY nombre ASC'
+    'SELECT id, nombre, tipo_equipo FROM catalogo_descripciones_equipo WHERE activo = 1 ORDER BY nombre ASC'
 )->fetch_all(MYSQLI_ASSOC);
 $marcas = $conexion->query(
     'SELECT id, nombre FROM catalogo_marcas_equipo WHERE activo = 1 ORDER BY nombre ASC'
@@ -50,7 +50,7 @@ $equipo = null;
 if ($equipoId !== false && $equipoId !== null && $equipoId > 0) {
     $consultaEquipo = $conexion->prepare(
         'SELECT id, empresa_id, direccion_id, ubicacion, descripcion_id, marca_id, modelo,
-                identificacion, numero_serie, unidad, capacidad_maxima,
+                identificacion, numero_serie, tipo_equipo, valor_nominal, material_fabricacion, unidad, capacidad_maxima,
                 division_real, division_verificacion, clase_exactitud, estatus, version
          FROM empresa_equipos
          WHERE id = ? AND empresa_id = ?
