@@ -104,7 +104,7 @@ function informe_completo(array $data, bool $permitirCeroHistorico = false): voi
                 if ($test === 'exactitud' && $field === "{$prefix}_carga_0" && $number != 0) {
                     throw new InvalidArgumentException('La carga del punto inicial debe ser cero.');
                 }
-                if ($test === 'exactitud' && str_contains($field, '_carga_')
+                if ($test === 'exactitud' && str_contains($field, '_carga_') && $field !== "{$prefix}_carga_0"
                     && (($number == 0 && !$permitirCeroHistorico) || $number > (float) $data['equipo']['capacidad_maxima'])) {
                     throw new InvalidArgumentException('Las cargas de exactitud deben ser mayores que cero y no superar la capacidad máxima.');
                 }
