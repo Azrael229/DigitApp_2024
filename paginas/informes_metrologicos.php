@@ -18,7 +18,7 @@ require __DIR__ . '/../construct/header.php';
     <p id="informes-mensaje" role="status">Cargando informes…</p>
     <div class="table-responsive data-table-shell data-table-managed table-wide">
         <table class="table table-striped align-middle mb-0 w-100" id="informes-tabla">
-            <thead><tr><th>Folio</th><th>Fecha</th><th>Orden de servicio</th><th class="table-razon-social-column">Razón social</th><th>Equipo</th><th>Estado</th><th>Acción</th></tr></thead>
+            <thead><tr><th class="table-nowrap informe-fecha-column">Fecha de creación</th><th class="table-nowrap">Folio</th><th class="table-razon-social-column">Razón social</th><th class="table-contacto-column">Contacto</th><th>Descripción del equipo</th><th class="table-nowrap informe-max-column">Máx</th><th class="table-nowrap">Estatus</th></tr></thead>
             <tbody></tbody>
         </table>
     </div>

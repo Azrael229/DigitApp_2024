@@ -4,8 +4,6 @@ const registroInforme = (() => {
     const orden = document.getElementById('informe-orden');
     const equipo = document.getElementById('informe-equipo-orden');
     const estado = document.getElementById('estado-registro-informe');
-    const alertaGuardado = document.getElementById('informe-guardado-alerta');
-    const volverOrden = document.getElementById('informe-volver-orden');
     const guardar = document.getElementById('informe-guardar');
     const enviar = document.getElementById('informe-enviar');
     const aprobar = document.getElementById('informe-aprobar');
@@ -66,7 +64,7 @@ const registroInforme = (() => {
         selectEquipo.disabled = true;
         selectDireccion.disabled = bloqueado || !selectDireccion.value;
         form.querySelectorAll('input, select, textarea, button').forEach((control) => {
-            if (control.matches('#informe-aprobar, #informe-guardar, #informe-enviar, #informe-editar-aprobado, #informe-imprimir-registro')) return;
+            if (control.matches('#informe-aprobar, #informe-guardar, #informe-enviar, #informe-editar-aprobado, #informe-imprimir-registro, #informe-ver-pdf, #informe-enviar-documento')) return;
             if (bloqueado && !control.disabled) { control.disabled = true; control.dataset.bloqueadoRegistro = '1'; }
             else if (!bloqueado && control.dataset.bloqueadoRegistro) { control.disabled = false; delete control.dataset.bloqueadoRegistro; }
         });
@@ -78,26 +76,36 @@ const registroInforme = (() => {
         guardar.hidden = bloqueado;
         enviar.hidden = bloqueado || modoEdicionAprobada;
         enviar.disabled = pendiente;
-        if (aprobar) aprobar.hidden = !soloConsulta || !pendiente;
+        // La aprobación sigue reservada a administradores e informes pendientes.
+        if (aprobar) {
+            aprobar.hidden = !actual || !bloqueado || aprobado || modoEdicionAprobada;
+            aprobar.disabled = !pendiente;
+            aprobar.title = pendiente ? '' : 'Envía primero el informe para aprobación.';
+        }
         const editarConsulta = document.getElementById('informe-editar-consulta');
         const imprimirRegistro = document.getElementById('informe-imprimir-registro');
         editarConsulta.hidden = !actual || aprobado || !soloConsulta;
         if (editarAprobado) editarAprobado.hidden = !actual || !aprobado || !esAdministrador || modoEdicionAprobada;
         imprimirRegistro.hidden = !actual || !aprobado || modoEdicionAprobada;
         imprimirRegistro.disabled = imprimirRegistro.hidden;
+        // Las acciones de documento se muestran en consulta y requieren un informe aprobado.
+        for (const id of ['informe-ver-pdf', 'informe-enviar-documento']) {
+            const boton = document.getElementById(id);
+            boton.hidden = !actual || !bloqueado || modoEdicionAprobada;
+            const requiereAprobacion = id === 'informe-enviar-documento';
+            boton.disabled = requiereAprobacion && !aprobado;
+            boton.title = boton.disabled ? 'Disponible cuando el informe esté aprobado.' : '';
+            boton.dataset.documentoId = actual?.id || '';
+        }
         if (actual) {
             editarConsulta.href = `informe.php?id=${encodeURIComponent(actual.id)}`;
             document.getElementById('informe-id-imprimir').value = actual.id;
         }
     }
 
-    // Confirma el guardado y da acceso directo a la orden de servicio asociada.
-    function mostrarConfirmacionGuardado(ordenId, mensaje) {
-        if (!ordenId) return;
-        document.getElementById('informe-guardado-mensaje').textContent = mensaje;
-        volverOrden.href = `ver_orden_servicio.php?id=${encodeURIComponent(ordenId)}`;
-        alertaGuardado.classList.remove('d-none');
-        alertaGuardado.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Confirma el guardado en consulta sin abandonar el informe.
+    async function mostrarConfirmacionGuardado(ordenId, mensaje) {
+        await DigitAppFeedback.saved(mensaje);
     }
 
     // Abre el diálogo para solicitar la contraseña del administrador.
@@ -371,9 +379,9 @@ const registroInforme = (() => {
                 const mensaje = action === 'send'
                     ? 'El informe se envió para aprobación y permanece pendiente de aprobación.'
                     : 'Los cambios del informe se guardaron correctamente.';
-                mostrarConfirmacionGuardado(actual?.orden_servicio_id || orden.value, mensaje);
+                await mostrarConfirmacionGuardado(actual?.orden_servicio_id || orden.value, mensaje);
             }
-        } catch (error) { estado.textContent = error.message; }
+        } catch (error) { DigitAppFeedback.message(error.message); }
         finally { ocupado = false; }
     }
 
@@ -400,13 +408,13 @@ const registroInforme = (() => {
                 await seleccionarOrigen();
                 mostrarEstado();
             } else mostrarEstado();
-        } catch (error) { estado.textContent = error.message; }
+        } catch (error) { DigitAppFeedback.message(error.message); }
     }
 
     orden.addEventListener('change', () => { cargarEquipos(); selectEmpresa.value = ''; if (window.jQuery && jQuery.fn.select2) jQuery(selectEmpresa).trigger('change.select2'); seleccionarEmpresa(); });
-    equipo.addEventListener('change', () => seleccionarOrigen().then(mostrarEstado).catch((error) => { estado.textContent = error.message; }));
-    form.addEventListener('input', () => { cambiosPendientes = true; alertaGuardado.classList.add('d-none'); });
-    form.addEventListener('change', () => { cambiosPendientes = true; alertaGuardado.classList.add('d-none'); });
+    equipo.addEventListener('change', () => seleccionarOrigen().then(mostrarEstado).catch((error) => { DigitAppFeedback.message(error.message); }));
+    form.addEventListener('input', () => { cambiosPendientes = true;  });
+    form.addEventListener('change', () => { cambiosPendientes = true;  });
     guardar.addEventListener('click', () => ejecutar('save'));
     enviar.addEventListener('click', () => ejecutar('send'));
     aprobar?.addEventListener('click', () => ejecutar('approve'));

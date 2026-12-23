@@ -401,3 +401,18 @@
         overflow-wrap: break-word;
     }
 }
+
+/* Columnas compactas del listado de informes. */
+.informe-fecha-column,
+.informe-max-column {
+    width: 1%;
+    white-space: nowrap;
+    padding-inline: .5rem;
+}
+.informe-max-column { min-width: 4rem; }
+
+/* Los filtros compactos conservan el ancho de sus encabezados al usar scrollX. */
+:is(.informe-fecha-column, .informe-max-column) .dt-filter-input {
+    min-width: 0;
+    padding-inline: .35rem;
+}

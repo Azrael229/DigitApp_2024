@@ -27,7 +27,7 @@ if ($returnUrl !== '' && !preg_match('/^informe\.php(?:\?.*)?$/', $returnUrl)) {
 
 
     <?php if ($empresaId === false || $empresaId === null): ?>
-        <div class="alert alert-danger">No se indicó una empresa válida.</div>
+        <script>DigitAppFeedback.notify(<?= json_encode('No se indicó una empresa válida.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "error");</script>
     <?php else: ?>
         <form id="form_direccion_empresa" class="direccion-empresa-form" action="<?= $prefijoRuta ?>backend/empresas/guardar_direccion_empresa.php" method="POST">
             <input type="hidden" name="empresa_id" value="<?= htmlspecialchars((string) $empresaId) ?>">

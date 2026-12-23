@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/../backend/ordenes_servicio/common.php';
+require_once __DIR__ . '/../backend/ordenes_servicio/common.php';
 require_once __DIR__ . '/../backend/ordenes_servicio/firmas.php';
 require __DIR__ . '/../config/conexion.php';
 require __DIR__ . '/fpdf.php';
@@ -457,4 +457,5 @@ $number = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $orden['numero_servicio
 $type = ucfirst(str_replace('_', '-', (string) ($orden['tipo'] ?? '')));
 $type = preg_replace('/[^A-Za-z0-9-]/', '', $type);
 $filename = $number . ($type !== '' ? '-' . $type : '') . '.pdf';
+if (defined('DIGITAPP_PDF_MEMORIA')) return ['bytes' => $pdf->Output('S'), 'nombre' => $filename];
 $pdf->Output(($input['download'] ?? '') === '1' ? 'D' : 'I', $filename);

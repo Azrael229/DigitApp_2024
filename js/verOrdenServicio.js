@@ -216,10 +216,14 @@ function osRenderDetail(order) {
     const edit = document.getElementById('os-edit');
     edit.href = 'form_orden_servicio.php?id=' + Number(order.id);
     edit.classList.toggle('d-none', order.sellada && !osIsAdmin);
-    const print = document.getElementById('os-print');
-    print.href = '../fpdf/ordenServicioPDF.php?id=' + Number(order.id);
-    document.getElementById('os-print-label').textContent = order.sellada ? 'Descargar orden' : 'Imprimir orden';
-    print.classList.remove('d-none');
+    // La vista previa y el envío documental requieren una orden sellada.
+    for (const id of ['os-ver-pdf', 'os-enviar-documento']) {
+        const button = document.getElementById(id);
+        button.classList.remove('d-none');
+        button.disabled = !order.sellada;
+        button.title = button.disabled ? 'Disponible cuando la orden esté aprobada y sellada.' : '';
+        button.dataset.documentoId = order.id;
+    }
     osSignatureRender(order, osDetailFingerprint);
     document.getElementById('os-detail').classList.remove('d-none');
 }
@@ -228,14 +232,14 @@ function osRenderDetail(order) {
 osSealButton.addEventListener('click', async () => {
     try {
         const signatures = osSignatureCapture();
-        if (!window.confirm('¿Deseas sellar esta orden con ambas firmas?')) return;
+        if (!await DigitAppFeedback.confirm('¿Deseas sellar esta orden con ambas firmas?')) return;
         osSealButton.disabled = true;
         const result = await OS.request('seal', {id: osDetailId, version: osDetailVersion, huella: osDetailFingerprint, ...signatures}, true);
         osDetailFingerprint = result.huella || '';
         osRenderDetail(result.order);
         osSignatureKeep(signatures, 'original');
         window.DigitAppMasterSync?.publish('orden_servicio', result.order.id);
-        OS.message('mensaje_servicio', 'Orden sellada. Pulsa Descargar orden para obtener el PDF firmado.', true);
+        OS.message('mensaje_servicio', 'Orden sellada correctamente.', true);
     } catch (error) {
         OS.message('mensaje_servicio', error.message);
         osSealButton.disabled = false;

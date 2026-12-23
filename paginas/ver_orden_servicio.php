@@ -7,7 +7,7 @@ require __DIR__ . '/../construct/header.php';
 <header class="app-page-header">
     <?= app_page_navigation_toggle() ?><div class="app-page-header-copy"><h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?> <span id="os-number" class="ov-title-number"></span> <span id="os-status" class="badge os-status ov-title-status d-none"></span></h1></div>
     <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
-    <div class="app-page-header-tools"><div class="app-page-header-actions"><a id="os-print" class="btn btn-success d-none"><span id="os-print-label">Imprimir orden</span></a><a id="os-edit" class="btn btn-secondary d-none"><i class="bi bi-pencil" aria-hidden="true"></i> Editar orden</a><a href="ordenes_servicio.php" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver</a></div>
+    <div class="app-page-header-tools"><div class="app-page-header-actions"><button type="button" id="os-ver-pdf" class="btn btn-secondary d-none">Ver PDF</button><button type="button" id="os-enviar-documento" class="btn btn-primary d-none" disabled>Enviar</button><a id="os-edit" class="btn btn-secondary d-none"><i class="bi bi-pencil" aria-hidden="true"></i> Editar orden</a><a href="ordenes_servicio.php" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver</a></div>
     </div>
 </header>
 
@@ -74,5 +74,5 @@ require __DIR__ . '/../construct/header.php';
     </form>
 </dialog>
 <script src="../js/signature_pad.min.js?v=5.1.9"></script>
-<script src="../js/ordenes-servicio-common.js?v=20261015-1"></script><script src="../js/orden-servicio-firmas.js?v=<?= filemtime(__DIR__ . '/../js/orden-servicio-firmas.js') ?>"></script><script src="../js/verOrdenServicio.js?v=<?= filemtime(__DIR__ . '/../js/verOrdenServicio.js') ?>"></script>
+<script src="../js/ordenes-servicio-common.js?v=20261224-5"></script><script src="../js/orden-servicio-firmas.js?v=<?= filemtime(__DIR__ . '/../js/orden-servicio-firmas.js') ?>"></script><script src="../js/verOrdenServicio.js?v=<?= filemtime(__DIR__ . '/../js/verOrdenServicio.js') ?>"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

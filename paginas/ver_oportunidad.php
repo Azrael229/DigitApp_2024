@@ -89,7 +89,7 @@ require __DIR__ . '/../construct/header.php';
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="../js/datatable-filters.js?v=20261219-3"></script>
 <script src="../js/datatable-config.js?v=20261208-2"></script>
-<script src="../js/oportunidades-common.js?v=20261009-1"></script>
+<script src="../js/oportunidades-common.js?v=20261224-5"></script>
 <script src="../js/cotizaciones-status.js?v=20261003-1"></script>
 <script src="../js/ver_oportunidad.js?v=20261219-2"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

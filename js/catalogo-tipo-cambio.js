@@ -6,9 +6,7 @@ const exchangeRateButton = document.getElementById('exchange-rate-apply');
 
 // Presenta una respuesta de estado sin interpretar contenido recibido como HTML.
 function exchangeRateMessage(message, success = false) {
-    const box = document.getElementById('exchange-rate-message');
-    box.className = `alert ${success ? 'alert-success' : 'alert-danger'}`;
-    box.textContent = message;
+    DigitAppFeedback.message(message, success ? 'success' : 'error');
 }
 
 // Consulta la tasa vigente, el número de productos USD y la versión de configuración.
@@ -28,7 +26,6 @@ async function exchangeRateLoad() {
     document.getElementById('exchange-rate-product-count').value = data.product_count;
     if (currentRate !== null) document.getElementById('exchange-rate-input').value = currentRate;
     exchangeRateButton.disabled = false;
-    exchangeRateMessage('Tasa vigente consultada en la base de datos local.', true);
 }
 
 // Guarda la tasa y recalcula los costos USD en una única operación confirmada.
@@ -41,10 +38,9 @@ exchangeRateForm.addEventListener('submit', async function (event) {
     const message = count === 1
         ? 'Se recalculará 1 producto USD. Su precio público manual y las cotizaciones guardadas permanecerán intactos.'
         : `Se recalcularán ${count} productos USD. Sus precios públicos manuales y las cotizaciones guardadas permanecerán intactos.`;
-    if (!window.confirm(message + '\n\n¿Deseas continuar?')) return;
+    if (!await DigitAppFeedback.confirm(message + '\n\n¿Deseas continuar?')) return;
 
     exchangeRateButton.disabled = true;
-    exchangeRateMessage('Actualizando la tasa y los costos del catálogo...');
     try {
         const body = new URLSearchParams({
             action: 'apply_exchange_rate',

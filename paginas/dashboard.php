@@ -54,5 +54,5 @@ foreach ($remisionesDashboard as $remision) {
 </main>
 <script>window.dashboardInvoiceData = <?= json_encode($datosDashboardCfdi, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="../js/dashboard-charts.js?v=20261118-1"></script>
+<script src="../js/dashboard-charts.js?v=20261224-5"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

@@ -17,7 +17,7 @@ require __DIR__ . '/../construct/header.php';
 
 <div class="container mt-5 mb-5 contain shadow-lg empresa-form-page" data-catalog-type="<?= catalogo_escape($catalogType) ?>" data-catalog-id="<?= catalogo_escape($catalogId) ?>" data-catalog-csrf="<?= catalogo_escape($_SESSION['catalogo_comercial_csrf']) ?>" data-catalog-return="<?= catalogo_escape($catalogReturn) ?>">
 
-    <div id="catalog-message" class="alert alert-info" role="status" aria-live="polite">Preparando el formulario...</div>
+    <div id="catalog-message" class="visually-hidden" role="status" aria-live="polite">Preparando el formulario...</div>
     <form id="catalog-form" class="d-none" novalidate>
         <input type="hidden" id="catalog-version"><input type="hidden" id="catalog-id" value="<?= catalogo_escape($catalogId) ?>">
         <section class="card mb-4 empresa-form-card"><div class="card-body empresa-card-body p-4"><div class="mb-4"><p class="empresa-section-kicker mb-1">Identificación</p><h2 class="h4 mb-1">Datos generales</h2></div><div class="row g-3">
@@ -53,5 +53,5 @@ require __DIR__ . '/../construct/header.php';
         <div class="d-flex flex-column flex-sm-row justify-content-sm-end gap-2 pb-4"><a href="<?= catalogo_escape($catalogReturn) ?>" class="btn btn-danger">Cancelar</a><button id="catalog-save" type="submit" class="btn btn-success" disabled>Guardar <?= catalogo_escape($catalogTitle) ?></button></div>
     </form>
 </div>
-<script src="../js/catalogo-form.js?v=20261111-1"></script>
+<script src="../js/catalogo-form.js?v=20261224-5"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

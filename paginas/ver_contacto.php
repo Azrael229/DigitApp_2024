@@ -25,7 +25,7 @@ require __DIR__ . '/../construct/header.php';
 <div class="container mt-5 mb-5 contain shadow-lg contacto-detalle detail-page">
 
 
-    <div id="mensaje_contacto" class="alert alert-info" role="status" aria-live="polite">Cargando información del contacto...</div>
+    <div id="mensaje_contacto" class="visually-hidden" role="status" aria-live="polite">Cargando información del contacto...</div>
 
     <div id="contenido_contacto" class="d-none">
         <section class="card mb-4 contacto-detail-card">
@@ -63,6 +63,6 @@ require __DIR__ . '/../construct/header.php';
     </div>
 </div>
 
-<script src="<?= $prefijoRuta ?>js/ver_contacto.js?v=20261101-1"></script>
+<script src="<?= $prefijoRuta ?>js/ver_contacto.js?v=20261224-5"></script>
 
 <?php require __DIR__ . '/../construct/footer.html'; ?>

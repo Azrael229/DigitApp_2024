@@ -17,9 +17,7 @@ const osServicomAddress = {
 
 // Muestra mensajes accesibles dentro del formulario de orden de servicio.
 function osMessage(text, success = false) {
-    const box = document.getElementById('mensaje_form_servicio');
-    box.textContent = text;
-    box.className = `alert ${success ? 'alert-success' : 'alert-danger'}`;
+    DigitAppFeedback.message(text, success ? 'success' : 'error');
 }
 
 // Convierte la fecha actual a la forma esperada por el campo HTML.

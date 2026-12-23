@@ -745,6 +745,7 @@ $archivo = basename((string) $cotizacion['cot_archivo']);
 if ($archivo === '' || !preg_match('/\.pdf$/i', $archivo)) {
     $archivo = 'COT SERVICOM ' . (string) $cotizacion['cot_numero'] . '.pdf';
 }
+if (defined('DIGITAPP_PDF_MEMORIA')) return ['bytes' => $pdf->Output('S'), 'nombre' => $archivo];
 $ruta = __DIR__ . '/../filesPDF/' . $archivo;
 $pdf->Output('F', $ruta);
 $pdf->Output('I', $archivo);

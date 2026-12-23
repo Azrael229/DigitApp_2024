@@ -33,14 +33,14 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
 
 
     <?php if (isset($_GET['equipo_guardado'])): ?>
-        <div class="alert alert-success" role="alert">Equipo registrado correctamente.</div>
+        <script>DigitAppFeedback.notify(<?= json_encode('Equipo registrado correctamente.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "success");</script>
     <?php elseif (isset($_GET['equipo_actualizado'])): ?>
-        <div class="alert alert-success" role="alert">Equipo actualizado correctamente.</div>
+        <script>DigitAppFeedback.notify(<?= json_encode('Equipo actualizado correctamente.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "success");</script>
     <?php elseif (!empty($_GET['error_equipo'])): ?>
-        <div class="alert alert-danger" role="alert"><?= htmlspecialchars((string) $_GET['error_equipo'], ENT_QUOTES, 'UTF-8') ?></div>
+        <script>DigitAppFeedback.notify(<?= json_encode((string) $_GET['error_equipo'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "error");</script>
     <?php endif; ?>
 
-    <div id="mensaje_empresa" class="alert alert-info" role="status" aria-live="polite">Cargando información de la empresa...</div>
+    <div id="mensaje_empresa" class="visually-hidden" role="status" aria-live="polite">Cargando información de la empresa...</div>
 
     <div id="contenido_empresa" class="d-none">
         <div class="card mb-4 empresa-form-card empresa-detail-section">
@@ -261,7 +261,7 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261219-3"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
-<?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261009-1"></script><?php endif; ?>
-<script src="<?= $prefijoRuta ?>js/ver_empresa.js?v=20261219-2"></script>
+<?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261224-5"></script><?php endif; ?>
+<script src="<?= $prefijoRuta ?>js/ver_empresa.js?v=20261224-5"></script>
 
 <?php require (__DIR__ . "/../construct/footer.html"); ?>

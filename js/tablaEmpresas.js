@@ -31,7 +31,7 @@ document.querySelector('#example tbody').addEventListener('change', async functi
         select.dataset.previous = data.rol;
     } catch (error) {
         select.value = previous;
-        window.alert(error.message);
+        DigitAppFeedback.message(error.message);
     } finally {
         select.disabled = false;
     }

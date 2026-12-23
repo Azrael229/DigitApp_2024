@@ -20,7 +20,7 @@ require __DIR__ . '/../construct/header.php';
      data-sale-order-id="<?= ov_escape($saleOrderId ?: '') ?>"
      data-service-order-id="<?= ov_escape($serviceOrderId ?: '') ?>">
 
-    <div id="mensaje_form_servicio" class="alert alert-info" role="status" aria-live="polite">Preparando el formulario...</div>
+    <div id="mensaje_form_servicio" class="visually-hidden" role="status" aria-live="polite">Preparando el formulario...</div>
     <form id="form_orden_servicio" class="d-none" novalidate>
         <input type="hidden" id="os-version">
         <section class="card mb-4 empresa-form-card"><div class="card-body empresa-card-body p-4">
@@ -40,6 +40,6 @@ require __DIR__ . '/../construct/header.php';
 
     </form>
 </div>
-<script src="../js/ordenes-servicio-common.js?v=20261015-1"></script>
+<script src="../js/ordenes-servicio-common.js?v=20261224-5"></script>
 <script src="../js/formOrdenServicio.js?v=<?= filemtime(__DIR__ . '/../js/formOrdenServicio.js') ?>"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

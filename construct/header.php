@@ -25,6 +25,7 @@ $navigationPages = [
     'ordenes_servicio.php' => ['title' => 'Órdenes de servicio', 'group' => 'ordenes_servicio'],
     'form_orden_servicio.php' => ['title' => 'Órdenes de servicio', 'group' => 'ordenes_servicio'],
     'ver_orden_servicio.php' => ['title' => 'Órdenes de servicio', 'group' => 'ordenes_servicio'],
+    'informes_metrologicos.php' => ['title' => 'Informes metrológicos', 'group' => 'ordenes_servicio'],
     'informe.php' => ['title' => 'Informes metrológicos', 'group' => 'ordenes_servicio'],
     'productos.php' => ['title' => 'Productos', 'group' => 'productos'],
     'form_producto.php' => ['title' => 'Productos', 'group' => 'productos'],
@@ -71,10 +72,13 @@ if (!empty($authUser['debe_cambiar_password']) && $currentScript !== 'mi_cuenta.
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="<?= $prefijoRuta ?>estilos/style.css?v=20261224-1">
+    <link rel="stylesheet" href="<?= $prefijoRuta ?>estilos/style.css?v=20261225-1">
     <script src="<?= $prefijoRuta ?>js/date-format.js?v=20261217-3"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-    <script defer src="<?= $prefijoRuta ?>js/app-state.js?v=20261224-1"></script>
+    <script src="<?= $prefijoRuta ?>js/sweetalert2-11.26.28.min.js"></script>
+    <script src="<?= $prefijoRuta ?>js/digitapp-feedback.js?v=20261224-5"></script>
+    <script defer src="<?= $prefijoRuta ?>js/documentos-envio.js?v=20261225-1"></script>
+    <script defer src="<?= $prefijoRuta ?>js/app-state.js?v=20261224-2"></script>
 </head>
 <body class="app-sidebar-layout app-mobile-crm-layout" data-app-version="<?= htmlspecialchars(DIGITAPP_VERSION, ENT_QUOTES, 'UTF-8') ?>" data-user-id="<?= (int) $authUser['id'] ?>" data-section-title="<?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?>">
 <nav class="navbar fixed-top navbar-expand-xl navbar-dark bg-dark app-sidebar">

@@ -139,6 +139,8 @@ require __DIR__ . '/../construct/header.php';
     <div class="app-page-header-tools">
         <div class="app-page-header-actions">
             <a href="nuevaCotizacion.php?id=<?= (int) $cotizacion['id_coti'] ?>" class="btn btn-secondary text-nowrap"><i class="bi bi-pencil" aria-hidden="true"></i> Editar cotización</a>
+            <button type="button" class="btn btn-secondary" data-documento="cotizacion" data-documento-id="<?= (int) $cotizacion['id_coti'] ?>">Ver PDF</button>
+            <button type="button" class="btn btn-primary" data-documento="cotizacion" data-documento-accion="enviar" data-documento-id="<?= (int) $cotizacion['id_coti'] ?>">Enviar</button>
             <form id="form-imprimir-cotizacion" action="../fpdf/cotizacionPDF.php" method="post" target="_blank" class="m-0">
                 <input type="hidden" name="cotizacion_id" value="<?= (int) $cotizacion['id_coti'] ?>">
                 <button type="submit" form="form-imprimir-cotizacion" class="btn btn-secondary w-100 text-nowrap"><i class="bi bi-printer" aria-hidden="true"></i> Imprimir</button>
@@ -322,6 +324,6 @@ require __DIR__ . '/../construct/header.php';
 <script src="../js/datatable-filters.js?v=20261219-3"></script>
 <script src="../js/datatable-config.js?v=20261208-2"></script>
 <script src="../js/cotizaciones-status.js?v=20261003-1"></script>
-<script src="../js/ver_cotizacion.js?v=20261101-1"></script>
+<script src="../js/ver_cotizacion.js?v=20261224-5"></script>
 
 <?php require __DIR__ . '/../construct/footer.html'; ?>

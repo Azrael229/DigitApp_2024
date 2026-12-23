@@ -86,6 +86,6 @@ $esAdministrador = ($authUser['rol'] ?? '') === 'administrador';
 <script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261219-3"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
 <script src="<?= $prefijoRuta ?>js/cotizaciones-status.js?v=20261003-1"></script>
-<?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261009-1"></script><?php endif; ?>
-<script src="<?= $prefijoRuta ?>js/tablaCotizacion.js?v=20261117-1"></script>
+<?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261224-5"></script><?php endif; ?>
+<script src="<?= $prefijoRuta ?>js/tablaCotizacion.js?v=20261224-5"></script>
 <?php  require (__DIR__ . "/../construct/footer.html")   ?>

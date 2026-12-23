@@ -74,9 +74,6 @@ DigitAppDuplicateWarning.protegerFormulario({
         return '../backend/helpers/query_posibles_duplicados.php?' + parametros.toString();
     },
     mostrarError: function (mensaje) {
-        var alerta = document.createElement('div');
-        alerta.className = 'alert alert-danger';
-        alerta.textContent = mensaje;
-        formularioEmpresa.prepend(alerta);
+        DigitAppFeedback.message(mensaje);
     }
 });

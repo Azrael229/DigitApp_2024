@@ -73,11 +73,11 @@ async function guardarElementoCatalogo(tipo, entrada, boton, selector, estado) {
         }
         seleccionarNuevoElementoCatalogo(selector, datos.elemento);
         entrada.value = '';
-        estado.textContent = datos.elemento.nombre + ' quedó disponible y seleccionado.';
-        estado.className = 'empresa-notes-status empresa-notes-status-success mt-1';
+        estado.textContent = '';
+        DigitAppFeedback.notify(datos.elemento.nombre + ' quedó disponible y seleccionado.', 'success');
     } catch (error) {
-        estado.textContent = error.message;
-        estado.className = 'empresa-notes-status empresa-notes-status-error mt-1';
+        estado.textContent = '';
+        DigitAppFeedback.message(error.message);
     } finally {
         boton.disabled = false;
     }
@@ -166,8 +166,8 @@ async function prepararFormularioEquipo() {
         mensajeFormularioEquipo.classList.add('d-none');
         formularioEquipo.classList.remove('d-none');
     } catch (error) {
-        mensajeFormularioEquipo.textContent = error.message;
-        mensajeFormularioEquipo.className = 'alert alert-danger';
+        mensajeFormularioEquipo.classList.add('d-none');
+        DigitAppFeedback.message(error.message);
     }
 }
 

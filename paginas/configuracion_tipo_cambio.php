@@ -23,7 +23,7 @@ require __DIR__ . '/../construct/header.php';
 <main class="container mt-5 mb-5 contain shadow-lg empresa-form-page" data-exchange-rate-page data-csrf="<?= catalogo_escape($_SESSION['catalogo_comercial_csrf']) ?>">
 
 
-    <div id="exchange-rate-message" class="alert alert-info" role="status" aria-live="polite">Consultando la tasa vigente...</div>
+    <div id="exchange-rate-message" class="visually-hidden" role="status" aria-live="polite">Consultando la tasa vigente...</div>
 
     <section class="card mb-4 empresa-form-card">
         <div class="card-body empresa-card-body p-4">
@@ -55,5 +55,5 @@ require __DIR__ . '/../construct/header.php';
         </div>
     </section>
 </main>
-<script src="../js/catalogo-tipo-cambio.js?v=20261111-2"></script>
+<script src="../js/catalogo-tipo-cambio.js?v=20261224-5"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

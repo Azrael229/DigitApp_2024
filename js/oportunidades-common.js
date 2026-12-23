@@ -24,9 +24,7 @@ window.Op = {
     date(value) { return DigitAppDate.date(value); },
     // Muestra u oculta mensajes de resultado en el contenedor indicado.
     message(id, message, success = false) {
-        const element = document.getElementById(id);
-        element.textContent = message;
-        element.className = 'alert mt-4 ' + (message ? (success ? 'alert-success' : 'alert-danger') : 'd-none');
+        DigitAppFeedback.message(message, success ? 'success' : 'error');
     },
     // Ejecuta una operación del API y normaliza sus errores para la interfaz.
     async request(action, params = {}, write = false) {

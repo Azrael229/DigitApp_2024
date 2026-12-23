@@ -54,6 +54,8 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
                     <button type="button" class="btn btn-success" id="informe-aprobar" hidden>Aprobar informe</button>
                     <button type="button" class="btn btn-warning" id="informe-editar-aprobado" hidden>Editar informe</button>
                     <?php endif; ?>
+                    <button type="button" class="btn btn-secondary" id="informe-ver-pdf" hidden>Ver PDF</button>
+                    <button type="button" class="btn btn-primary" id="informe-enviar-documento" hidden disabled>Enviar</button>
                     <button id="informe-imprimir-registro" class="btn btn-secondary" type="submit" form="informe-imprimir-form" hidden><i class="bi bi-printer" aria-hidden="true"></i> Imprimir informe</button>
                 </div>
     </div>
@@ -66,11 +68,6 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
     </div>
     <form id="form_informe" data-rol="<?= htmlspecialchars($usuarioInforme['rol'], ENT_QUOTES, 'UTF-8') ?>" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
 
-
-        <div id="informe-guardado-alerta" class="alert alert-success d-none d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2" role="status" aria-live="polite">
-            <span id="informe-guardado-mensaje">Los cambios del informe se guardaron correctamente.</span>
-            <a id="informe-volver-orden" class="btn btn-success btn-sm">Volver a la orden de servicio</a>
-        </div>
 
         <section class="informe-seccion">
             <h2 class="informe-titulo-seccion">Datos generales</h2>
@@ -168,7 +165,6 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
                 <div class="col-12 col-md-6"><label class="form-label" for="clase">Clase</label><input class="form-control" type="text" name="clase" id="clase" readonly></div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
-                <button name="btn_analizar" id="btn_analizar" type="button" class="btn btn-success">CALCULAR PARÁMETROS Y CARGAS</button>
                 <div id="resumen_emt" class="informe-resumen-emt" aria-live="polite"></div>
             </div>
             <div class="informe-emt-referencia mt-4" aria-labelledby="titulo_tabla_emt">
@@ -275,8 +271,6 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
                 </div>
             </div>
         </section>
-
-        <div id="errores_informe" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
     </form>
     <form id="informe-imprimir-form" action="../fpdf/informePDF.php" method="post" target="_blank" rel="noopener" hidden>
         <input type="hidden" name="informe_registro_id" id="informe-id-imprimir">

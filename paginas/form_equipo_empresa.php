@@ -39,9 +39,9 @@ $versionFormEquipoJs = (string) filemtime(__DIR__ . '/../js/form_equipo_empresa.
 
 
     <?php if ($empresaId === false || $empresaId === null): ?>
-        <div class="alert alert-danger">No se indicó una empresa válida.</div>
+        <script>DigitAppFeedback.notify(<?= json_encode('No se indicó una empresa válida.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "error");</script>
     <?php else: ?>
-        <div id="mensaje_form_equipo" class="alert alert-info" role="status" aria-live="polite">Preparando el formulario...</div>
+        <div id="mensaje_form_equipo" class="visually-hidden" role="status" aria-live="polite">Preparando el formulario...</div>
 
         <form id="form_equipo_empresa" class="d-none" action="<?= $prefijoRuta ?>backend/empresas/guardar_equipo_empresa.php" method="POST" novalidate>
             <input type="hidden" name="empresa_id" id="empresa_id" value="<?= htmlspecialchars((string) $empresaId) ?>">
@@ -169,7 +169,7 @@ $versionFormEquipoJs = (string) filemtime(__DIR__ . '/../js/form_equipo_empresa.
 </div>
 
 <?php if ($empresaId !== false && $empresaId !== null): ?>
-<script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261219-2"></script>
+<script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261224-5"></script>
 <script src="<?= $prefijoRuta ?>js/form_equipo_empresa.js?v=<?= $versionFormEquipoJs ?>"></script>
 <?php endif; ?>
 

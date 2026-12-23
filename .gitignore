@@ -3,7 +3,12 @@
 /config/correo.php
 
 # Datos locales, documentos generados y archivos protegidos.
-/database/
+/database/*
+!/database/migrations/
+/database/migrations/*
+!/database/migrations/20261215_informes_metrologicos.sql
+!/database/migrations/20261215_informe_unico_equipo.sql
+!/database/migrations/20261216_sellos_orden_servicio.sql
 /filesPDF/
 /files PDF/
 /global_xml/

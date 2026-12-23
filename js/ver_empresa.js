@@ -428,16 +428,17 @@ async function guardarNotasEmpresa() {
         notasGuardadas = String(datos.notas || '');
         notasEmpresa.value = notasGuardadas;
         notasConCambios = false;
-        estadoNotasEmpresa.textContent = 'Notas guardadas. Última actualización: ' + formatearFechaEmpresa(datos.updated_at);
-        estadoNotasEmpresa.className = 'empresa-notes-status empresa-notes-status-success mt-2';
+        estadoNotasEmpresa.textContent = 'Última actualización: ' + formatearFechaEmpresa(datos.updated_at);
+        estadoNotasEmpresa.className = 'empresa-notes-status mt-2';
+        DigitAppFeedback.notify('Notas guardadas correctamente.', 'success');
         var fechaActualizacion = document.getElementById('empresa-dato-8');
         if (fechaActualizacion) {
             fechaActualizacion.textContent = formatearFechaEmpresa(datos.updated_at);
         }
     } catch (error) {
         botonGuardarNotas.disabled = false;
-        estadoNotasEmpresa.textContent = error.message;
-        estadoNotasEmpresa.className = 'empresa-notes-status empresa-notes-status-error mt-2';
+        estadoNotasEmpresa.textContent = '';
+        DigitAppFeedback.message(error.message);
     }
 }
 
@@ -506,7 +507,7 @@ async function vincularContactoEmpresa() {
         await cargarDetalleEmpresa();
     } catch (error) {
         botonVincularContacto.disabled = false;
-        estadoVincularContacto.textContent = error.message;
+        DigitAppFeedback.message(error.message);
     }
 }
 
@@ -609,8 +610,8 @@ function mostrarContactos(contactos) {
 async function cargarDetalleEmpresa() {
     var empresaId = obtenerEmpresaId();
     if (!empresaId) {
-        mensajeEmpresa.textContent = 'No se indicó una empresa para consultar.';
-        mensajeEmpresa.className = 'alert alert-warning';
+        mensajeEmpresa.classList.add('d-none');
+        DigitAppFeedback.message('No se indicó una empresa para consultar.');
         return;
     }
 
@@ -655,8 +656,8 @@ async function cargarDetalleEmpresa() {
             oportunidadesEmpresa.columns.adjust();
             equiposEmpresa.columns.adjust();
     } catch (error) {
-        mensajeEmpresa.textContent = error.message || 'No fue posible cargar la información de la empresa.';
-        mensajeEmpresa.className = 'alert alert-danger';
+        mensajeEmpresa.classList.add('d-none');
+        DigitAppFeedback.message(error.message || 'No fue posible cargar la información de la empresa.');
     }
 }
 

@@ -73,14 +73,6 @@ formulario.addEventListener('change', function () {
      formularioModificado = true;
 });
 
-window.addEventListener('beforeunload', function (event) {
-     if (!formularioModificado || guardando) {
-          return;
-     }
-     event.preventDefault();
-     event.returnValue = '';
-});
-
 // Convierte una dirección estructurada en el texto que se muestra y se envía al PDF.
 function formatearDireccion(direccion) {
      var primeraLinea = [
@@ -185,7 +177,7 @@ async function cargarEmpresaCotizacion(contactoSeleccionado, direccionSelecciona
           contactosEmpresa = [];
           direccionesEmpresa = [];
           cargarSelectorDirecciones();
-          alert(error.message);
+          DigitAppFeedback.message(error.message);
      }
 }
 
@@ -243,7 +235,7 @@ async function aplicarOportunidadCotizacion(oportunidadId, contactoSeleccionado,
           );
           return oportunidad;
      } catch (error) {
-          alert(error.message);
+          DigitAppFeedback.message(error.message);
           return null;
      }
 }
@@ -570,7 +562,7 @@ async function cargarCotizacionBase(id, duplicar) {
           cargarContenidoCotizacion(cotizacion);
           formularioModificado = false;
      } catch (error) {
-          alert(error.message);
+          DigitAppFeedback.message(error.message);
           window.location.href = 'tablaCotizaciones.php';
      }
 }
@@ -606,7 +598,7 @@ async function inicializarFormulario() {
           }
           formularioModificado = false;
      } catch (error) {
-          alert(error.message);
+          DigitAppFeedback.message(error.message);
      }
      asegurarPartidaCaptura();
 }
@@ -708,7 +700,7 @@ formulario.addEventListener('submit', async function (event) {
      }
      contenedorPartidas.querySelectorAll('.partida-cotizacion').forEach(actualizarPartidaSecundaria);
      if (!selectEmpresaCotizacion.value || !document.getElementById('coti_fecha').value) {
-          alert('Para guardar el borrador selecciona una empresa e indica la fecha.');
+          DigitAppFeedback.message('Para guardar el borrador selecciona una empresa e indica la fecha.');
           selectEmpresaCotizacion.focus();
           return;
      }
@@ -740,9 +732,9 @@ formulario.addEventListener('submit', async function (event) {
           window.DigitAppMasterSync?.publish('cotizacion', resultado.id);
           btnGuardar.innerHTML = '<i class="bi bi-save" aria-hidden="true"></i> Guardar cambios';
           window.history.replaceState(null, '', 'nuevaCotizacion.php?id=' + encodeURIComponent(resultado.id));
-          alert(resultado.message || 'El borrador se guardó correctamente.');
+          DigitAppFeedback.message(resultado.message || 'El borrador se guardó correctamente.', 'success');
      } catch (error) {
-          alert(error.message);
+          DigitAppFeedback.message(error.message);
      } finally {
           guardando = false;
           btnGuardar.disabled = false;
@@ -754,11 +746,11 @@ formulario.addEventListener('submit', async function (event) {
 btnImprimir.addEventListener('click', function () {
      contenedorPartidas.querySelectorAll('.partida-cotizacion').forEach(actualizarPartidaSecundaria);
      if (!cotizacionEditarId) {
-          alert('Guarda primero el borrador de la cotización.');
+          DigitAppFeedback.message('Guarda primero el borrador de la cotización.');
           return;
      }
      if (formularioModificado) {
-          alert('Guarda los cambios pendientes antes de imprimir el PDF.');
+          DigitAppFeedback.message('Guarda los cambios pendientes antes de imprimir el PDF.');
           btnGuardar.focus();
           return;
      }
@@ -766,7 +758,7 @@ btnImprimir.addEventListener('click', function () {
           return;
      }
      if (!contenedorPartidas.querySelector('.partida-cotizacion')) {
-          alert('Agrega al menos una partida completa antes de imprimir.');
+          DigitAppFeedback.message('Agrega al menos una partida completa antes de imprimir.');
           btnAgregarPartida.focus();
           return;
      }

@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!orders.length) select.innerHTML = '<option value="">No hay órdenes completadas disponibles</option>';
         } catch (error) {
             select.innerHTML = '<option value="">No se pudieron cargar las órdenes</option>';
-            errorBox.textContent = error.message;
+            DigitAppFeedback.message(error.message);
         }
     }
 
@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Envía únicamente el identificador: el servidor vuelve a validar la orden y toma sus importes.
     saveButton.addEventListener('click', async function () {
         const order = orders.find(item => String(item.id) === select.value);
-        if (!order || !dateInput.value || !window.confirm(`¿Agregar la orden ${order.numero_venta} como remisión por ${money.format(Number(order.importe_sin_iva))} con fecha ${dateInput.value}?`)) return;
+        if (!order || !dateInput.value || !await DigitAppFeedback.confirm(`¿Agregar la orden ${order.numero_venta} como remisión por ${money.format(Number(order.importe_sin_iva))} con fecha ${dateInput.value}?`)) return;
         saveButton.disabled = true;
         errorBox.textContent = '';
         try {
@@ -77,8 +77,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!response.ok) throw new Error(data.error || 'No se pudo registrar la remisión.');
             window.DigitAppMasterSync?.publish('remision', data.id);
             dialog.close();
+            DigitAppFeedback.notify('Remisión registrada correctamente.', 'success');
         } catch (error) {
-            errorBox.textContent = error.message;
+            DigitAppFeedback.message(error.message);
             saveButton.disabled = false;
         }
     });
@@ -108,7 +109,7 @@ document.addEventListener('DOMContentLoaded', function () {
         await loadOrders();
     }
     window.refrescarFacturacionSinRecarga = refreshBillingData;
-    window.DigitAppMasterSync?.subscribe(() => refreshBillingData().catch(error => { errorBox.textContent = error.message; }));
+    window.DigitAppMasterSync?.subscribe(() => refreshBillingData().catch(error => { DigitAppFeedback.message(error.message); }));
 });
 
 // Escapa los textos provenientes de la orden antes de presentarlos en el resumen del diálogo.

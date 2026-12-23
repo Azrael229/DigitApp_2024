@@ -48,7 +48,7 @@ function prepararArchivoSeleccionado(file, tipo) {
 
 function guardarArchivoCfdi(file, tipo) {
     if (!file) {
-        alert('No se selecciono ningun archivo.');
+        DigitAppFeedback.message('No se selecciono ningun archivo.');
         return;
     }
 
@@ -56,7 +56,7 @@ function guardarArchivoCfdi(file, tipo) {
     const allowedMimeTypes = tipo === 'xml' ? ['application/xml', 'text/xml'] : ['application/pdf'];
 
     if (!validarArchivoSeleccionado(file, allowedExtensions, allowedMimeTypes)) {
-        alert('El archivo seleccionado no es valido.');
+        DigitAppFeedback.message('El archivo seleccionado no es valido.');
         return;
     }
 
@@ -76,16 +76,16 @@ function guardarArchivoCfdi(file, tipo) {
         })
         .then(function (data) {
             if (!data.ok) {
-                alert(data.message || 'No se pudo guardar el archivo.');
+                DigitAppFeedback.message(data.message || 'No se pudo guardar el archivo.');
                 return;
             }
 
-            alert(data.message || 'Archivo guardado correctamente.');
+            DigitAppFeedback.message(data.message || 'Archivo guardado correctamente.', 'success');
 
             window.DigitAppMasterSync?.publish('cfdi', Date.now());
         })
         .catch(function () {
-            alert('Ocurrio un error al enviar el archivo.');
+            DigitAppFeedback.message('Ocurrio un error al enviar el archivo.');
         });
 }
 
@@ -98,7 +98,7 @@ function configurarCargaArchivosCfdi() {
             const file = event.target.files && event.target.files[0] ? event.target.files[0] : null;
 
             if (!validarArchivoSeleccionado(file, ['.xml'], ['application/xml', 'text/xml'])) {
-                alert('Selecciona un archivo XML valido.');
+                DigitAppFeedback.message('Selecciona un archivo XML valido.');
                 event.target.value = '';
                 return;
             }
@@ -112,7 +112,7 @@ function configurarCargaArchivosCfdi() {
             const file = event.target.files && event.target.files[0] ? event.target.files[0] : null;
 
             if (!validarArchivoSeleccionado(file, ['.pdf'], ['application/pdf'])) {
-                alert('Selecciona un archivo PDF valido.');
+                DigitAppFeedback.message('Selecciona un archivo PDF valido.');
                 event.target.value = '';
                 return;
             }

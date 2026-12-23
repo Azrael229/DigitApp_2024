@@ -141,13 +141,48 @@ try {
             i.id AS informe_id FROM orden_servicio_equipos oe LEFT JOIN informes_metrologicos i ON i.orden_servicio_equipo_id=oe.id
             ORDER BY oe.orden_servicio_id, oe.posicion')];
     } elseif ($method === 'GET' && $action === 'list') {
-        $result = ['reports' => informe_rows($db, 'SELECT i.id, i.folio, i.fecha_informe, i.estado,
-            os.numero_servicio, ov.numero_venta, COALESCE(NULLIF(e.razon_social, \'\'), e.empresa) AS empresa,
-            oe.descripcion, oe.identificacion, i.updated_at
+        $reports = informe_rows($db, "SELECT i.id, i.folio, i.fecha_informe, i.estado, i.created_at, i.datos_informe,
+            os.numero_servicio, ov.numero_venta, COALESCE(NULLIF(e.razon_social, ''), e.empresa) AS empresa,
+            cd.nombre AS descripcion, ee.capacidad_maxima, ee.unidad
             FROM informes_metrologicos i JOIN ordenes_servicio os ON os.id = i.orden_servicio_id
             JOIN orden_servicio_equipos oe ON oe.id = i.orden_servicio_equipo_id
             JOIN ordenes_venta ov ON ov.id = os.orden_venta_id JOIN empresas e ON e.id_e = ov.empresa_id
-            ORDER BY i.updated_at DESC, i.id DESC')];
+            LEFT JOIN empresa_equipos ee ON ee.id = oe.empresa_equipo_id AND ee.empresa_id = ov.empresa_id
+            LEFT JOIN catalogo_descripciones_equipo cd ON cd.id = ee.descripcion_id
+            ORDER BY i.created_at DESC, i.id DESC");
+        $contactIds = [];
+        foreach ($reports as &$report) {
+            $data = json_decode($report['datos_informe'], true) ?: [];
+            $contactId = (int) ($data['contacto_id'] ?? 0);
+            $snapshot = $report['estado'] === 'aprobado' ? ($data['maestros'] ?? []) : [];
+            if ($snapshot) {
+                $company = $snapshot['empresa'] ?? [];
+                $report['empresa'] = trim(implode(' ', array_filter([($company['razon_social'] ?? '') ?: ($company['empresa'] ?? ''), $company['regimen_capital'] ?? ''])));
+                $report['contacto'] = $snapshot['contacto']['nombre'] ?? '';
+                $equipment = $snapshot['equipo'] ?? [];
+                $report['descripcion'] = $equipment['descripcion'] ?? $report['descripcion'];
+                $report['capacidad_maxima'] = $equipment['capacidad_maxima'] ?? $report['capacidad_maxima'];
+                $report['unidad'] = $equipment['unidad'] ?? $report['unidad'];
+            } elseif ($contactId) {
+                $contactIds[$contactId] = $contactId;
+            }
+            $report['_contact_id'] = $snapshot ? 0 : $contactId;
+            unset($report['datos_informe']);
+        }
+        unset($report);
+        $contacts = [];
+        if ($contactIds) {
+            // Los identificadores se convierten a enteros antes de consultar el catálogo.
+            foreach (informe_rows($db, 'SELECT id, nombre FROM contactos WHERE id IN (' . implode(',', $contactIds) . ')') as $contact) {
+                $contacts[(int) $contact['id']] = $contact['nombre'];
+            }
+        }
+        foreach ($reports as &$report) {
+            $report['contacto'] = $report['contacto'] ?? ($contacts[$report['_contact_id']] ?? '');
+            unset($report['_contact_id']);
+        }
+        unset($report);
+        $result = ['reports' => $reports];
     } elseif ($method === 'GET' && $action === 'get') {
         $rows = informe_rows($db, 'SELECT * FROM informes_metrologicos WHERE id = ?', 'i', [(int) ($input['id'] ?? 0)]);
         if (!$rows) throw new OutOfBoundsException('Informe no encontrado.');

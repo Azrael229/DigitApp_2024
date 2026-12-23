@@ -6,10 +6,10 @@ document.addEventListener('click', async function (event) {
     if (!button) { return; }
 
     const label = button.dataset.deleteLabel || 'este registro';
-    const confirmation = window.prompt(`¿Está seguro de eliminar ${label}?\n\nEscriba BORRAR para continuar:`);
+    const confirmation = await DigitAppFeedback.prompt(`¿Está seguro de eliminar ${label}?\n\nEscriba BORRAR para continuar:`);
     if (confirmation === null) { return; }
     if (confirmation.trim().toLocaleUpperCase('es-MX') !== 'BORRAR') {
-        window.alert('La eliminación fue cancelada porque no se escribió BORRAR.');
+        DigitAppFeedback.message('La eliminación fue cancelada porque no se escribió BORRAR.');
         return;
     }
 
@@ -31,10 +31,10 @@ document.addEventListener('click', async function (event) {
         if (!response.ok || data.error) {
             throw new Error(data.error || 'No fue posible eliminar el registro.');
         }
-        window.alert(data.message || 'Registro eliminado correctamente.');
+        DigitAppFeedback.flash(data.message || 'Registro eliminado correctamente.');
         window.location.reload();
     } catch (error) {
         button.disabled = false;
-        window.alert(error.message);
+        DigitAppFeedback.message(error.message);
     }
 });

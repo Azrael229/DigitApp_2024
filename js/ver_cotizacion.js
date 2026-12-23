@@ -15,9 +15,7 @@ const cotCreateSale = document.getElementById('cot-create-sale');
 
 // Presenta mensajes del cambio de estatus sin recargar la vista de cotización.
 function cotStatusMessage(text, success = false) {
-    const box = document.getElementById('cot-status-message');
-    box.textContent = text;
-    box.className = `alert ${success ? 'alert-success' : 'alert-danger'} mb-3`;
+    DigitAppFeedback.message(text, success ? 'success' : 'error');
 }
 
 // Sincroniza la insignia, la ayuda y la disponibilidad de la nueva orden de venta.

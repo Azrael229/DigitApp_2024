@@ -20,8 +20,7 @@ var estadoDepartamento = document.getElementById('estado_departamento');
 
 // Muestra mensajes del formulario sin insertar texto remoto como HTML.
 function mostrarMensajeContacto(texto, tipo) {
-    mensajeFormularioContacto.textContent = texto;
-    mensajeFormularioContacto.className = 'alert alert-' + tipo + ' mt-4';
+    DigitAppFeedback.message(texto, tipo);
 }
 
 // Devuelve los IDs seleccionados en el selector multiple de empresas.
@@ -169,12 +168,12 @@ function agregarDepartamentoManual() {
             opcion.textContent = departamento.nombre;
             selectorDepartamento.value = String(departamento.id);
             entradaDepartamento.value = '';
-            estadoDepartamento.textContent = departamento.nombre + ' quedó disponible y seleccionado.';
-            estadoDepartamento.className = 'empresa-notes-status empresa-notes-status-success mt-1';
+            estadoDepartamento.textContent = '';
+            DigitAppFeedback.notify(departamento.nombre + ' quedó disponible y seleccionado.', 'success');
         })
         .catch(function (error) {
-            estadoDepartamento.textContent = error.message;
-            estadoDepartamento.className = 'empresa-notes-status empresa-notes-status-error mt-1';
+            estadoDepartamento.textContent = '';
+            DigitAppFeedback.message(error.message);
         })
         .finally(function () { botonAgregarDepartamento.disabled = false; });
 }

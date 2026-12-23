@@ -39,19 +39,13 @@ require(__DIR__ . "/../construct/header.php");
 
 
     <?php if (isset($_GET['guardado'])): ?>
-        <div class="alert alert-success" role="alert">
-            Empresa guardada correctamente.
-        </div>
+        <script>DigitAppFeedback.notify(<?= json_encode('Empresa guardada correctamente.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "success");</script>
     <?php endif; ?>
     <?php if (isset($_GET['actualizado'])): ?>
-        <div class="alert alert-success" role="alert">
-            Datos generales actualizados correctamente.
-        </div>
+        <script>DigitAppFeedback.notify(<?= json_encode('Datos generales actualizados correctamente.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "success");</script>
     <?php endif; ?>
     <?php if (!empty($_GET['error'])): ?>
-        <div class="alert alert-danger" role="alert">
-            <?= htmlspecialchars((string) $_GET['error'], ENT_QUOTES, 'UTF-8') ?>
-        </div>
+        <script>DigitAppFeedback.notify(<?= json_encode((string) $_GET['error'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "error");</script>
     <?php endif; ?>
     <!-- row de titulo -->
 
@@ -217,8 +211,8 @@ require(__DIR__ . "/../construct/header.php");
 
 <script src="../js/datatable-filters.js?v=20261219-3"></script>
 <script src="../js/main.js"></script>
-<script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261219-2"></script>
-<script src="<?= $prefijoRuta ?>js/form_empresa.js?v=20261009-1"></script>
+<script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261224-5"></script>
+<script src="<?= $prefijoRuta ?>js/form_empresa.js?v=20261224-5"></script>
 
 
 <?php require(__DIR__ . "/../construct/footer.html") ?>

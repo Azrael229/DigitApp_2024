@@ -12,8 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
     window.DigitAppMasterSync?.subscribe(() => {
         cargarGraficasDiariasOportunidades();
         actualizarGraficasHistoricasDesdeServidor().catch(error => {
-            document.getElementById('dashboard-error').textContent = error.message;
-            document.getElementById('dashboard-error').classList.remove('d-none');
+            DigitAppFeedback.message(error.message);
         });
     });
 });
@@ -187,8 +186,7 @@ async function cargarGraficasDiariasOportunidades() {
         actualizarGraficaMensualOportunidades(data);
         actualizarGraficaGlobalOportunidades(data);
     } catch (error) {
-        errorBox.textContent = error.message || 'No se pudieron cargar los indicadores.';
-        errorBox.classList.remove('d-none');
+        DigitAppFeedback.message(error.message || 'No se pudieron cargar los indicadores.');
     }
 }
 

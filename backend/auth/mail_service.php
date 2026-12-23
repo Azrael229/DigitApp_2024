@@ -42,3 +42,38 @@ function auth_send_mail(string $to, string $subject, string $body): bool
     return mail($to, $subject, $body, implode("\r\n", $headers));
 }
 
+
+// Envía documentos mediante SMTP autenticado sin exponer credenciales al navegador.
+function digitapp_document_mail(array $to, array $cc, string $subject, string $body, string $pdf, string $filename): void
+{
+    $path = __DIR__ . '/../../config/correo.php';
+    if (!is_file($path)) throw new RuntimeException('Configura el correo SMTP del servidor.');
+    require $path;
+    if (empty($digitappSmtpHost) || empty($digitappSmtpUsuario) || empty($digitappSmtpClave)
+        || !filter_var($digitappCorreoRemitente ?? '', FILTER_VALIDATE_EMAIL)
+        || !in_array($digitappSmtpSeguridad ?? '', ['tls', 'ssl'], true)) {
+        throw new RuntimeException('La cuenta SMTP aún no está configurada.');
+    }
+    require_once __DIR__ . '/../../lib/PHPMailer/Exception.php';
+    require_once __DIR__ . '/../../lib/PHPMailer/PHPMailer.php';
+    require_once __DIR__ . '/../../lib/PHPMailer/SMTP.php';
+    $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+    $mail->isSMTP();
+    $mail->Host = $digitappSmtpHost;
+    $mail->Port = (int) ($digitappSmtpPuerto ?? 587);
+    $mail->SMTPAuth = true;
+    $mail->Username = $digitappSmtpUsuario;
+    $mail->Password = $digitappSmtpClave;
+    $mail->SMTPSecure = $digitappSmtpSeguridad;
+    $mail->Timeout = 20;
+    $mail->CharSet = 'UTF-8';
+    $mail->setFrom($digitappCorreoRemitente, $digitappCorreoNombre ?? 'Notificaciones SERVICOM');
+    $contact = $digitappCorreoContacto ?? 'contacto@servicombasculas.com.mx';
+    if (filter_var($contact, FILTER_VALIDATE_EMAIL)) $mail->addReplyTo($contact);
+    foreach ($to as $address) $mail->addAddress($address);
+    foreach ($cc as $address) $mail->addCC($address);
+    $mail->Subject = $subject;
+    $mail->Body = $body . "\n\nEste mensaje fue generado automáticamente. Por favor, no respondas a este correo. Para aclaraciones escribe a " . $contact . ".\n\nNotificaciones SERVICOM";
+    $mail->addStringAttachment($pdf, $filename, 'base64', 'application/pdf');
+    $mail->send();
+}

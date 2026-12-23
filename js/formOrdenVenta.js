@@ -178,28 +178,18 @@ function ovPopulateQuotes(selectedQuote = '', opportunityId = ovOpportunity.valu
 
 // Habilita el guardado solo cuando la pareja comercial cumple las reglas de venta.
 function ovUpdateSourceAvailability(source) {
-    const message = document.getElementById('mensaje_form_orden');
     const save = document.getElementById('ov-save');
     if (ovExistingOrder || source?.eligible) {
-        if (ovContacts.length === 0 || ovAddresses.length === 0) {
-            save.disabled = true;
-            message.textContent = ovContacts.length === 0
+        save.disabled = ovContacts.length === 0 || ovAddresses.length === 0;
+        if (save.disabled) {
+            DigitAppFeedback.notify(ovContacts.length === 0
                 ? 'La empresa necesita al menos un contacto activo asociado antes de guardar la orden.'
-                : 'La empresa necesita al menos una dirección registrada antes de guardar la orden.';
-            message.className = 'alert alert-warning';
-            return;
+                : 'La empresa necesita al menos una dirección registrada antes de guardar la orden.', 'warning');
         }
-        save.disabled = false;
-        message.classList.add('d-none');
         return;
     }
     save.disabled = true;
-    if (!source) {
-        message.classList.add('d-none');
-        return;
-    }
-    message.textContent = 'Para guardar la orden, la oportunidad debe estar Ganada y la cotización debe estar Aceptada.';
-    message.className = 'alert alert-warning';
+    if (source) DigitAppFeedback.notify('Para guardar la orden, la oportunidad debe estar Ganada y la cotización debe estar Aceptada.', 'warning');
 }
 
 // Llena todos los controles cuando se edita una orden de venta existente.

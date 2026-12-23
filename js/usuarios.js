@@ -32,8 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Presenta mensajes de administración sin insertar contenido HTML recibido.
     function showMessage(text, type = 'success') {
-        message.textContent = text;
-        message.className = `alert alert-${type} mt-4`;
+        DigitAppFeedback.message(text, type);
     }
 
     // Envía operaciones administrativas protegidas por el token de sesión.
@@ -156,7 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (button.dataset.userAction === 'reset') {
-            const password = window.prompt('Escribe una contraseña temporal de al menos 5 caracteres:');
+            const password = await DigitAppFeedback.prompt('Escribe una contraseña temporal de al menos 5 caracteres:', {password: true});
             if (!password) return;
             try { await adminAction('reset_password', { usuario_id: user.id, password_temporal: password }); showMessage('Contraseña temporal asignada.'); }
             catch (error) { showMessage(error.message, 'danger'); }
@@ -182,7 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     document.getElementById('cerrar-todas-global').addEventListener('click', async () => {
-        if (!window.confirm('Se cerrarán las sesiones de todos los usuarios, incluida la actual. ¿Continuar?')) return;
+        if (!await DigitAppFeedback.confirm('Se cerrarán las sesiones de todos los usuarios, incluida la actual. ¿Continuar?')) return;
         try { await adminAction('revoke_all'); window.location.href = '../login.php'; }
         catch (error) { showMessage(error.message, 'danger'); }
     });

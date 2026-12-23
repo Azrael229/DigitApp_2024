@@ -77,7 +77,7 @@ document.querySelector('#example tbody').addEventListener('change', async functi
         window.DigitAppMasterSync?.publish('cotizacion', select.dataset.id);
     } catch (error) {
         select.value = previous;
-        window.alert(error.message);
+        DigitAppFeedback.message(error.message);
     } finally {
         select.disabled = false;
     }

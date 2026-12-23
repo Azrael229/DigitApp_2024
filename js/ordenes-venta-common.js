@@ -53,9 +53,7 @@ window.OV = {
     },
     // Muestra un aviso accesible de éxito o error dentro de la pantalla actual.
     message(id, text, success = false) {
-        const box = document.getElementById(id);
-        box.textContent = text;
-        box.className = `alert ${success ? 'alert-success' : 'alert-danger'} mt-4`;
+        DigitAppFeedback.message(text, success ? 'success' : 'error');
     },
     // Resume las fechas y la versión utilizada por el control de concurrencia.
     audit(order) {

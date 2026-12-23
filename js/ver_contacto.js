@@ -114,8 +114,8 @@ function mostrarEmpresasContacto(empresas) {
 function cargarContacto() {
     var idContacto = obtenerIdContacto();
     if (!idContacto) {
-        mensajeContacto.textContent = 'No se indicó un contacto válido para consultar.';
-        mensajeContacto.className = 'alert alert-warning';
+        mensajeContacto.classList.add('d-none');
+        DigitAppFeedback.message('No se indicó un contacto válido para consultar.');
         estadoContacto.textContent = 'Sin datos';
         return;
     }
@@ -151,8 +151,8 @@ function cargarContacto() {
             contenidoContacto.classList.remove('d-none');
         })
         .catch(function (error) {
-            mensajeContacto.textContent = error.message || 'No fue posible cargar la información del contacto.';
-            mensajeContacto.className = 'alert alert-danger';
+            mensajeContacto.classList.add('d-none');
+            DigitAppFeedback.message(error.message || 'No fue posible cargar la información del contacto.');
             estadoContacto.textContent = 'No disponible';
         });
 }

@@ -14,3 +14,68 @@
     border-color: var(--bs-alert-border-color);
     color: var(--bs-alert-color) !important;
 }
+
+/* Avisos y bloqueos compartidos de DigitApp. */
+.digitapp-dialog, .digitapp-toast, .digitapp-wait-panel {
+    border: 1px solid var(--app-border-vivid) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: var(--shadow-lg) !important;
+}
+.digitapp-confirm { background: #087d61 !important; color: #fff !important; }
+.digitapp-toast .swal2-title { color: var(--text-main) !important; }
+.digitapp-wait {
+    position: fixed; inset: 0; z-index: 2000;
+    display: grid; place-items: center;
+    background: rgba(2, 10, 25, .68); backdrop-filter: blur(2px);
+    cursor: wait;
+}
+.digitapp-wait[hidden] { display: none !important; }
+.digitapp-wait-panel {
+    display: flex; align-items: center; flex-direction: column; gap: 16px;
+    max-width: calc(100vw - 32px); padding: 26px 36px;
+    background: var(--bg-deep); color: var(--text-main); text-align: center;
+}
+.digitapp-wait-spinner.swal2-loader {
+    display: block; width: 42px; height: 42px; margin: 0;
+    border: 4px solid var(--border-soft);
+    border-top-color: var(--app-section-title);
+    border-radius: 50%;
+    animation: digitapp-spin .8s linear infinite;
+}
+@keyframes digitapp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .digitapp-wait-spinner.swal2-loader { animation-duration: 2s; }
+}
+
+.digitapp-toast .swal2-title { white-space: pre-line; }
+
+.document-send-dialog {
+    width: min(92vw, 480px);
+    border: 1px solid var(--app-border-vivid);
+    border-radius: .8rem;
+    padding: 1.4rem;
+    background: var(--bg-deep);
+    color: var(--text-main);
+}
+.document-send-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+
+.document-send-dialog .document-internal-copy {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    overflow-wrap: anywhere;
+}
+.document-send-dialog .document-internal-copy i { flex-shrink: 0; }
+
+/* El interruptor conserva un estado visible al activar o desactivar el contacto. */
+.document-send-dialog .form-switch .form-check-input {
+    width: 2.5em;
+    height: 1.3em;
+    border-radius: 2em !important;
+    background-color: #60788b !important;
+    cursor: pointer;
+}
+.document-send-dialog .form-switch .form-check-input:checked {
+    background-color: #198754 !important;
+    border-color: #38c98a !important;
+}

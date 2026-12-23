@@ -30,8 +30,6 @@ window.OS = {
         return data;
     },
     message(id, text, success = false) {
-        const box = document.getElementById(id);
-        box.textContent = text;
-        box.className = `alert ${success ? 'alert-success' : 'alert-danger'} mt-4`;
+        DigitAppFeedback.message(text, success ? 'success' : 'error');
     }
 };

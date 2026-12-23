@@ -7,9 +7,7 @@ const catalogReturn = catalogPage.dataset.catalogReturn;
 
 // Muestra el resultado de las operaciones del formulario de catálogo.
 function catalogMessage(text, success = false) {
-    const box = document.getElementById('catalog-message');
-    box.textContent = text;
-    box.className = `alert ${success ? 'alert-success' : 'alert-danger'}`;
+    DigitAppFeedback.message(text, success ? 'success' : 'error');
 }
 
 // Ejecuta las solicitudes del catálogo y conserva la protección CSRF en escrituras.

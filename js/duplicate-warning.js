@@ -1,59 +1,29 @@
 (function () {
     'use strict';
 
-    // Construye un aviso reutilizable con accesos seguros a los registros posiblemente repetidos.
-    function crearAvisoDuplicados(formulario, configuracion, coincidencias) {
-        var anterior = document.getElementById(configuracion.idAviso);
-        if (anterior) anterior.remove();
-
-        var aviso = document.createElement('div');
-        aviso.id = configuracion.idAviso;
-        aviso.className = 'alert alert-warning mt-4';
-        aviso.setAttribute('role', 'alert');
-
-        var titulo = document.createElement('h2');
-        titulo.className = 'h5';
-        titulo.textContent = configuracion.titulo;
-        aviso.appendChild(titulo);
-
-        var explicacion = document.createElement('p');
-        explicacion.textContent = 'Revisa las coincidencias antes de decidir si realmente necesitas crear o guardar otro registro.';
-        aviso.appendChild(explicacion);
-
-        var lista = document.createElement('ul');
-        lista.className = 'mb-3';
+    // Presenta coincidencias en un diálogo y devuelve la decisión del usuario.
+    async function confirmarDuplicados(configuracion, coincidencias) {
+        const contenido = document.createElement('div');
+        const explicacion = document.createElement('p');
+        explicacion.textContent = 'Revisa las coincidencias antes de guardar otro registro.';
+        contenido.append(explicacion);
+        const lista = document.createElement('ul');
+        lista.className = 'text-start';
         coincidencias.forEach(function (item) {
-            var elemento = document.createElement('li');
-            var enlace = document.createElement('a');
-            enlace.href = item.url;
-            enlace.rel = 'noopener';
+            const fila = document.createElement('li');
+            const enlace = document.createElement('a');
+            const url = new URL(item.url, location.href);
+            enlace.href = url.origin === location.origin ? url.href : '#';
             enlace.className = 'entity-link';
             enlace.textContent = item.titulo || 'Registro existente';
-            elemento.appendChild(enlace);
-            elemento.appendChild(document.createTextNode(' — ' + (item.detalle || '') + ' (' + item.motivos.join(', ') + ')'));
-            lista.appendChild(elemento);
+            fila.append(enlace, document.createTextNode(' — ' + (item.detalle || '') + ' (' + (item.motivos || []).join(', ') + ')'));
+            lista.append(fila);
         });
-        aviso.appendChild(lista);
-
-        var acciones = document.createElement('div');
-        acciones.className = 'd-flex flex-wrap gap-2';
-        var continuar = document.createElement('button');
-        continuar.type = 'button';
-        continuar.className = 'btn btn-warning';
-        continuar.textContent = 'Continuar y guardar';
-        var cancelar = document.createElement('button');
-        cancelar.type = 'button';
-        cancelar.className = 'btn btn-secondary';
-        cancelar.textContent = 'Cancelar y revisar';
-        acciones.append(continuar, cancelar);
-        aviso.appendChild(acciones);
-
-        formulario.prepend(aviso);
-        aviso.scrollIntoView({behavior: 'smooth', block: 'start'});
-        return {aviso: aviso, continuar: continuar, cancelar: cancelar};
+        contenido.append(lista);
+        return DigitAppFeedback.confirmContent(configuracion.titulo, contenido, 'Continuar y guardar', 'Cancelar y revisar');
     }
 
-    // Intercepta el guardado una sola vez y permite continuar expresamente después del aviso.
+    // Intercepta el guardado una sola vez y permite continuar expresamente despuÃ©s del aviso.
     function protegerFormulario(configuracion) {
         var formulario = configuracion.formulario;
         var continuarConfirmado = false;
@@ -82,13 +52,10 @@
                         return;
                     }
                     configuracion.boton.disabled = false;
-                    var controles = crearAvisoDuplicados(formulario, configuracion, coincidencias);
-                    controles.continuar.addEventListener('click', function () {
+                    confirmarDuplicados(configuracion, coincidencias).then(function (confirmado) {
+                        if (!confirmado) return;
                         continuarConfirmado = true;
                         formulario.requestSubmit();
-                    });
-                    controles.cancelar.addEventListener('click', function () {
-                        controles.aviso.remove();
                     });
                 })
                 .catch(function (error) {

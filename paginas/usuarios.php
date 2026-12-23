@@ -49,5 +49,5 @@ require __DIR__ . '/../construct/header.php';
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 <script src="../js/datatable-filters.js?v=20261219-3"></script>
 <script src="../js/datatable-config.js?v=20261208-2"></script>
-<script src="../js/usuarios.js?v=20261104-2"></script>
+<script src="../js/usuarios.js?v=20261224-5"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

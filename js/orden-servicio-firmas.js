@@ -8,7 +8,6 @@ let osSignedFingerprint = '';
 let osSignatureOrder = null;
 let osSignatureSealed = false;
 let osPrintSignatures = null;
-let osPrinting = false;
 let osSealedVersion = '';
 const osSigEl = id => document.getElementById(id);
 
@@ -51,7 +50,7 @@ function osSignatureUpdate() {
     }
     const ready = !!osSignatures.cliente && !!osSignatures.tecnico;
     osSigEl('os-signature-status').textContent = osSignatureSealed
-        ? (osPrintSignatures || ready ? 'Ambas firmas están listas para imprimir.' : 'Puedes volver a firmar para imprimir con firmas.')
+        ? (osPrintSignatures || ready ? 'Ambas firmas están listas para compartir.' : 'Puedes volver a firmar para compartir con firmas.')
         : (ready ? 'Ambas firmas fueron aceptadas. Ya puedes sellar la orden.' : 'Se requieren ambas firmas para sellar la orden.');
     const seal = osSigEl('os-seal');
     if (seal) seal.disabled = !ready || osSignatureSealed;
@@ -151,7 +150,7 @@ function osSignatureCapture() {
         nombre_cliente: client, nombre_tecnico: tech, consentimiento: '1'};
 }
 
-// Prepara la primera impresión firmada tras sellar.
+// Conserva temporalmente las firmas para compartir después del sello.
 function osSignatureKeep(signatures, mode) {
     osPrintSignatures = {...signatures, modo_firma: mode};
     osSignatures.cliente = null;
@@ -159,7 +158,7 @@ function osSignatureKeep(signatures, mode) {
     osSignatureUpdateAfterPrintPreparation();
 }
 
-// Actualiza las vistas sin reemplazar la impresión firmada pendiente.
+// Actualiza las vistas después de preparar las firmas temporales.
 function osSignatureUpdateAfterPrintPreparation() {
     for (const button of document.querySelectorAll('[data-signature-open]')) {
         button.querySelector('img').removeAttribute('src');
@@ -168,57 +167,8 @@ function osSignatureUpdateAfterPrintPreparation() {
         button.classList.remove('btn-success');
         button.classList.add('btn-secondary');
     }
-    osSigEl('os-signature-status').textContent = 'Orden sellada. La próxima impresión incluirá ambas firmas.';
+    osSigEl('os-signature-status').textContent = 'Orden sellada. Las firmas están disponibles para compartir en esta vista.';
 }
-
-// Descarga y abre el PDF sellado, consumiendo las firmas temporales al generarlo.
-async function osPrintOrder(event) {
-    event.preventDefault();
-    if (!osSignatureOrder || osPrinting) return;
-    const signatures = osPrintSignatures ? {...osPrintSignatures} : null;
-    const url = '../fpdf/ordenServicioPDF.php?id=' + Number(osSignatureOrder.id) + '&sin_firmas=1';
-    if (!osSignatureSealed) {
-        window.open(url, '_blank', 'noopener');
-        return;
-    }
-    const tab = window.open('about:blank', '_blank');
-    if (tab) tab.opener = null;
-    osPrinting = true;
-    try {
-        const body = new URLSearchParams({id: osSignatureOrder.id, download: '1',
-            csrf: document.querySelector('[data-auth-csrf]').dataset.authCsrf, ...(signatures || {})});
-        const response = await fetch(signatures ? '../fpdf/ordenServicioPDF.php' : url + '&download=1',
-            signatures ? {method: 'POST', body} : {});
-        if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf'))
-            throw new Error('No se pudo generar el PDF. Intenta nuevamente.');
-        const pdfUrl = URL.createObjectURL(await response.blob());
-        const filename = response.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/i)?.[1]
-            || osSignatureOrder.numero_servicio + '.pdf';
-        const link = document.createElement('a');
-        link.href = pdfUrl;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        if (tab) {
-            tab.location.href = pdfUrl;
-            tab.focus();
-        }
-        if (signatures) {
-            osPrintSignatures = null;
-            osSignatures.cliente = null;
-            osSignatures.tecnico = null;
-            osSignatureUpdate();
-        }
-        setTimeout(() => URL.revokeObjectURL(pdfUrl), 300000);
-    } catch (error) {
-        tab?.close();
-        OS.message('mensaje_servicio', error.message);
-    } finally {
-        osPrinting = false;
-    }
-}
-osSigEl('os-print').addEventListener('click', osPrintOrder);
 
 osSigEl('os-edit').addEventListener('click', event => {
     if (!osSignatureSealed) return;
@@ -243,3 +193,9 @@ osSigEl('os-admin-form').addEventListener('submit', async event => {
         osSigEl('os-admin-error').classList.remove('d-none');
     }
 });
+
+// Expone las firmas temporales únicamente mientras siguen disponibles en esta vista.
+window.DigitAppOrderSignatures = {
+    get: () => osPrintSignatures ? {...osPrintSignatures} : null,
+    consume: () => { osPrintSignatures = null; osSignatures.cliente = null; osSignatures.tecnico = null; osSignatureUpdate(); }
+};

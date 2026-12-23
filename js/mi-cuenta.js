@@ -6,8 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Muestra una respuesta uniforme para las acciones de seguridad de la cuenta.
     function showMessage(text, type = 'success') {
-        message.textContent = text;
-        message.className = `alert alert-${type} mt-4`;
+        DigitAppFeedback.message(text, type);
     }
 
     // Ejecuta una acción autenticada de la cuenta y normaliza los errores JSON.
@@ -67,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
             button.className = 'btn btn-sm btn-outline-danger';
             button.textContent = 'Quitar confianza';
             button.addEventListener('click', async () => {
-                if (!window.confirm('Este dispositivo deberá iniciar sesión nuevamente. ¿Continuar?')) return;
+                if (!await DigitAppFeedback.confirm('Este dispositivo deberá iniciar sesión nuevamente. ¿Continuar?')) return;
                 const result = await accountAction('revoke_device', { id: device.id });
                 if (result.reload && Number(device.actual)) window.location.href = '../login.php';
                 else await loadSessions();
@@ -106,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('cerrar-todas-propias').addEventListener('click', async () => {
-        if (!window.confirm('Se cerrarán todas tus sesiones, incluida la actual. ¿Continuar?')) return;
+        if (!await DigitAppFeedback.confirm('Se cerrarán todas tus sesiones, incluida la actual. ¿Continuar?')) return;
         try {
             const data = await accountAction('close_all');
             window.location.href = data.redirect;

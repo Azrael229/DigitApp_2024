@@ -6,14 +6,14 @@ require_once __DIR__ . '/../backend/helpers/medidas_basculas.php';
 require __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../backend/informes_metrologicos/datos_maestros.php';
 
-// Recupera un informe aprobado para imprimirlo bajo demanda sin almacenar archivos PDF.
+// Recupera el informe guardado para consulta o impresión según su estado.
 if (isset($_POST['informe_registro_id'])) {
     $idRegistro = filter_var($_POST['informe_registro_id'], FILTER_VALIDATE_INT);
     if (!$idRegistro || $idRegistro < 1) { http_response_code(422); exit('Informe no válido.'); }
     $consultaRegistro = $conexion->prepare('SELECT i.folio, i.fecha_informe, i.estado, i.datos_informe, i.orden_servicio_id,
-        oe.empresa_equipo_id, ov.empresa_id FROM informes_metrologicos i
+        oe.id AS orden_servicio_equipo_id, oe.empresa_equipo_id, ov.empresa_id FROM informes_metrologicos i
         JOIN orden_servicio_equipos oe ON oe.id=i.orden_servicio_equipo_id AND oe.orden_servicio_id=i.orden_servicio_id
-        JOIN ordenes_servicio os ON os.id=i.orden_servicio_id JOIN ordenes_venta ov ON ov.id=os.orden_venta_id WHERE i.id=? AND i.estado=\'aprobado\'');
+        JOIN ordenes_servicio os ON os.id=i.orden_servicio_id JOIN ordenes_venta ov ON ov.id=os.orden_venta_id WHERE i.id=?');
     $consultaRegistro->bind_param('i', $idRegistro);
     $consultaRegistro->execute();
     $registro = $consultaRegistro->get_result()->fetch_assoc();
@@ -21,8 +21,15 @@ if (isset($_POST['informe_registro_id'])) {
     if (!$registro) { http_response_code(404); exit('Informe no encontrado.'); }
     $datosRegistro = json_decode($registro['datos_informe'], true);
     if (!is_array($datosRegistro)) { http_response_code(422); exit('Datos de informe no válidos.'); }
-    $maestrosInformeAprobado = $datosRegistro['maestros']
-        ?? informe_maestros_anteriores($conexion, (int) $registro['orden_servicio_id'], $datosRegistro);
+    $GLOBALS['informePdfBorrador'] = $registro['estado'] !== 'aprobado';
+    if ($GLOBALS['informePdfBorrador']) {
+        $GLOBALS['maestrosInformeAprobado'] = informe_datos_maestros($conexion,
+            (int) $registro['orden_servicio_id'], (int) $registro['orden_servicio_equipo_id'],
+            (int) ($datosRegistro['contacto_id'] ?? 0), (int) ($datosRegistro['direccion_id'] ?? 0));
+    } else {
+        $GLOBALS['maestrosInformeAprobado'] = $datosRegistro['maestros']
+            ?? informe_maestros_anteriores($conexion, (int) $registro['orden_servicio_id'], $datosRegistro);
+    }
     $_POST = array_filter($datosRegistro, 'is_string');
     // Adapta la representación de informes antiguos sin modificar el registro guardado.
     foreach (['inicial', 'final'] as $faseAnterior) {
@@ -45,7 +52,7 @@ if (isset($_POST['informe_registro_id'])) {
     define('INFORME_FOLIO_FORZADO', $registro['folio']);
 } else {
     http_response_code(400);
-    exit('Selecciona un informe aprobado para imprimir.');
+    exit('Selecciona un informe guardado para consultar el PDF.');
 }
 
 // Sustituye los textos del informe por los datos maestros vigentes del cliente y el equipo.
@@ -56,7 +63,7 @@ function cargarDatosMaestrosInforme(mysqli $conexion): void
     $contactoId = filter_var($_POST['select_contacto'] ?? null, FILTER_VALIDATE_INT);
     $direccionId = filter_var($_POST['direccion_id'] ?? null, FILTER_VALIDATE_INT);
     $equipoId = filter_var($_POST['equipo_id'] ?? null, FILTER_VALIDATE_INT);
-    if (!$empresaId || !$contactoId || !$direccionId || !$equipoId) {
+    if (!$empresaId || !$equipoId || (empty($GLOBALS['informePdfBorrador']) && (!$contactoId || !$direccionId))) {
         throw new InvalidArgumentException('Selecciona empresa, contacto, dirección y equipo registrados.');
     }
     foreach (['nombre_empresa', 'nombre_contacto', 'correo_contacto', 'dir_empresa', 'desc_inst',
@@ -329,7 +336,7 @@ class InformePDF extends FPDF
         $this->SetTextColor(...self::MUTED);
         $this->SetFont('Arial', 'B', 7.2);
         $this->SetXY(116, 10);
-        $this->Cell(86, 4, $this->texto('DOCUMENTO TÉCNICO'), 0, 0, 'R');
+        $this->Cell(86, 4, $this->texto(!empty($GLOBALS['informePdfBorrador']) ? 'BORRADOR · SOLO CONSULTA' : 'DOCUMENTO TÉCNICO'), 0, 0, 'R');
         $this->SetTextColor(...self::AZUL);
         $this->SetFont('Arial', 'B', 15.5);
         $this->SetXY(104, 16);
@@ -956,7 +963,7 @@ try {
     exit($error->getMessage());
 }
 
-$erroresDivisionReal = validarIndicacionesPost();
+$erroresDivisionReal = !empty($GLOBALS['informePdfBorrador']) ? [] : validarIndicacionesPost();
 if ($erroresDivisionReal !== []) {
     http_response_code(422);
     exit('División real no válida. Revise las indicaciones de: ' . implode(', ', $erroresDivisionReal) . '. Todas deben ser múltiplos de d=' . datoPost('d') . '.');
@@ -983,4 +990,5 @@ dibujarPaginaPruebas($pdf, 'inicial', 'PRUEBAS METROLÓGICAS INICIALES', 'Exacti
 $pdf->AddPage();
 dibujarPaginaPruebas($pdf, 'final', 'PRUEBAS METROLÓGICAS FINALES', 'Exactitud - Comportamiento final');
 $nombreArchivo = 'Informe_SERVICOM_' . $folio . '.pdf';
+if (defined('DIGITAPP_PDF_MEMORIA')) return ['bytes' => $pdf->Output('S'), 'nombre' => $nombreArchivo];
 $pdf->Output('D', $nombreArchivo, true);

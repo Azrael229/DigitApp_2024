@@ -6,7 +6,7 @@ require __DIR__ . '/../construct/header.php';
 <header class="app-page-header">
     <?= app_page_navigation_toggle() ?><div class="app-page-header-copy"><h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1></div>
     <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
-    <div class="app-page-header-tools"><div class="app-page-header-actions"><a href="ordenes_venta.php" class="btn btn-secondary"><i class="bi bi-receipt" aria-hidden="true"></i> Órdenes de venta</a></div>
+    <div class="app-page-header-tools"><div class="app-page-header-actions"><a href="informes_metrologicos.php" class="btn btn-secondary"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Informes</a></div>
     </div>
 </header>
 
@@ -19,5 +19,5 @@ require __DIR__ . '/../construct/header.php';
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.js"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 <script src="../js/datatable-filters.js?v=20261219-3"></script><script src="../js/datatable-config.js?v=20261208-2"></script>
-<script src="../js/ordenes-servicio-common.js?v=20261009-1"></script><script src="../js/tablaOrdenesServicio.js?v=20261219-3"></script>
+<script src="../js/ordenes-servicio-common.js?v=20261224-5"></script><script src="../js/tablaOrdenesServicio.js?v=20261219-3"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

@@ -22,7 +22,7 @@ $quoteId = filter_input(INPUT_GET, 'cotizacion_id', FILTER_VALIDATE_INT);
      data-opportunity-id="<?= ov_escape($opportunityId ?: '') ?>"
      data-quote-id="<?= ov_escape($quoteId ?: '') ?>">
 
-    <div id="mensaje_form_orden" class="alert alert-info" role="status" aria-live="polite">Preparando el formulario...</div>
+    <div id="mensaje_form_orden" class="visually-hidden" role="status" aria-live="polite">Preparando el formulario...</div>
     <form id="form_orden_venta" class="d-none" novalidate>
         <input type="hidden" id="ov-id" value="<?= ov_escape($orderId ?: '') ?>">
         <input type="hidden" id="ov-version" value="">
@@ -70,6 +70,6 @@ $quoteId = filter_input(INPUT_GET, 'cotizacion_id', FILTER_VALIDATE_INT);
 </div>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="../js/ordenes-venta-common.js?v=20261009-1"></script>
+<script src="../js/ordenes-venta-common.js?v=20261224-5"></script>
 <script src="../js/formOrdenVenta.js?v=20261101-1"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

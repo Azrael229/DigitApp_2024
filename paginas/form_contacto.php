@@ -65,10 +65,10 @@ require __DIR__ . '/../construct/header.php';
 
 
     <?php if ($idInvalido): ?>
-        <div class="alert alert-danger mt-4" role="alert">El identificador del contacto no es válido.</div>
+        <script>DigitAppFeedback.notify(<?= json_encode('El identificador del contacto no es válido.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "error");</script>
     <?php endif; ?>
     <?php if ($empresaContextoInvalida): ?>
-        <div class="alert alert-warning mt-4" role="alert">La empresa de origen no pudo cargarse. Puedes seleccionar una empresa manualmente.</div>
+        <script>DigitAppFeedback.notify(<?= json_encode('La empresa de origen no pudo cargarse. Puedes seleccionar una empresa manualmente.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "error");</script>
     <?php endif; ?>
     <div id="mensaje_form_contacto" class="alert d-none mt-4" role="status" aria-live="polite"></div>
 
@@ -187,7 +187,7 @@ require __DIR__ . '/../construct/header.php';
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261219-2"></script>
-<script src="<?= $prefijoRuta ?>js/form_contacto.js?v=20261006-2"></script>
+<script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261224-5"></script>
+<script src="<?= $prefijoRuta ?>js/form_contacto.js?v=20261224-5"></script>
 
 <?php require __DIR__ . '/../construct/footer.html'; ?>

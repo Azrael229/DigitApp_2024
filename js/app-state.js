@@ -217,7 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const previous = localStorage.getItem(versionKey);
         if (previous && previous !== nextVersion) {
             localStorage.setItem(versionKey, nextVersion);
-            window.alert('DigitApp 2024 fue actualizado. La página se recargará y los datos no guardados serán descartados.');
+            DigitAppFeedback.flash('DigitApp 2024 se actualizó. La página se recargó.', 'info');
             window.location.reload();
             return false;
         }

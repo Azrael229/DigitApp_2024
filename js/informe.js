@@ -258,6 +258,7 @@ function cargarEquipoSeleccionado() {
     inputClase.value = equipo.clase_exactitud || '';
     actualizarParametros();
     actualizarPasoIndicaciones();
+    evaluarTodasLasPruebas(false);
 }
 
 // Convierte una dirección estructurada en el texto completo enviado al informe.
@@ -763,17 +764,11 @@ function evaluarTodasLasPruebas(validar = false) {
     return errores;
 }
 
-// Presenta errores de validación en un único bloque visible y accesible.
+// Presenta los errores de validación juntos en una notificación.
 function mostrarErrores(errores) {
-    const contenedor = document.getElementById('errores_informe');
-    if (!errores.length) {
-        contenedor.classList.add('d-none');
-        contenedor.innerHTML = '';
-        return;
+    if (errores.length) {
+        DigitAppFeedback.notify('Revise antes de guardar o enviar:\n' + errores.join('\n'), 'warning');
     }
-    contenedor.innerHTML = `<strong>Revise antes de guardar o enviar:</strong><ul class="mb-0">${errores.map((error) => `<li>${error}</li>`).join('')}</ul>`;
-    contenedor.classList.remove('d-none');
-    contenedor.focus();
 }
 
 // Ejecuta la validación integral antes de solicitar el PDF.
@@ -815,13 +810,6 @@ botonEditarCliente.addEventListener('click', () => {
 botonEditarEquipo.addEventListener('click', () => {
     if (!selectEmpresa.value || !selectEquipo.value) return;
     abrirEdicionDesdeInforme(`form_equipo_empresa.php?empresa_id=${encodeURIComponent(selectEmpresa.value)}&equipo_id=${encodeURIComponent(selectEquipo.value)}`);
-});
-document.getElementById('btn_analizar').addEventListener('click', () => {
-    if (!actualizarParametros()) mostrarErrores(['El equipo seleccionado debe tener capacidad máxima, división real y división de verificación mayores que cero. Corrija los datos desde el formulario del equipo.']);
-    else {
-        mostrarErrores([]);
-        evaluarTodasLasPruebas(false);
-    }
 });
 inputD.addEventListener('input', () => {
     actualizarPasoIndicaciones();

@@ -15,7 +15,8 @@ require __DIR__ . '/../construct/header.php';
 
 <div class="container mt-5 mb-5 contain shadow-lg oportunidades-page" data-csrf="<?= op_escape($_SESSION['oportunidades_csrf']) ?>" data-id="<?= $id ? (int) $id : '' ?>" data-empresa-id="<?= $empresaId ? (int) $empresaId : '' ?>">
 
-    <div id="mensaje_oportunidad" class="alert <?= $invalid ? 'alert-danger' : 'd-none' ?> mt-4" role="status" aria-live="polite"><?= $invalid ? 'El identificador de oportunidad no es válido.' : '' ?></div>
+    <div id="mensaje_oportunidad" hidden></div>
+    <?php if ($invalid): ?><script>DigitAppFeedback.notify(<?= json_encode('El identificador de oportunidad no es válido.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "error");</script><?php endif; ?>
     <form id="form-oportunidad" class="mt-4" <?= $invalid ? 'data-invalid="1"' : '' ?>>
         <input type="hidden" name="id" value="<?= $id ? (int) $id : '' ?>">
         <input type="hidden" name="version" id="op-version" value="">
@@ -40,6 +41,6 @@ require __DIR__ . '/../construct/header.php';
 </div>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="../js/oportunidades-common.js?v=20261009-1"></script>
+<script src="../js/oportunidades-common.js?v=20261224-5"></script>
 <script src="../js/form_oportunidad.js?v=20261215-1"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>
