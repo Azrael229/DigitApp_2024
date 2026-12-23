@@ -19,3 +19,9 @@ La consulta presenta los valores como texto compacto, incluidos los resultados d
 
 ## Captura de cargas
 En repetibilidad, excentricidad y exactitud el usuario captura manualmente las cargas iniciales y finales de forma independiente. La aplicación no propone ni copia cargas. Los cálculos de EMT y resultados se conservan.
+
+## Puntos de exactitud y gráficas
+
+Exactitud permite elegir de cinco a diez puntos, con cinco por defecto y sin fila de cero. La cantidad se comparte entre las pruebas inicial y final. Las cargas se capturan manualmente y deben ser positivas y no superar la capacidad máxima. La consulta muestra la gráfica de cada fase con las mediciones y los límites EMT sobre la escala completa de carga.
+
+En el PDF, cada fase conserva una hoja tamaño carta. Repetibilidad y excentricidad se colocan lado a lado y conservan carga, resultado, diferencia máxima y EMT. Exactitud ocupa todo el ancho y su gráfica se ajusta a la cantidad de puntos. Los informes antiguos se pueden representar con sus seis filas originales sin alterar el registro al consultarlo.

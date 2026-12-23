@@ -24,6 +24,19 @@ if (isset($_POST['informe_registro_id'])) {
     $maestrosInformeAprobado = $datosRegistro['maestros']
         ?? informe_maestros_anteriores($conexion, (int) $registro['orden_servicio_id'], $datosRegistro);
     $_POST = array_filter($datosRegistro, 'is_string');
+    // Adapta la representación de informes antiguos sin modificar el registro guardado.
+    foreach (['inicial', 'final'] as $faseAnterior) {
+        $p = $faseAnterior . '_exactitud';
+        if (isset($_POST[$p . '_puntos'])) continue;
+        if (isset($_POST[$p . '_carga_0']) && $_POST[$p . '_carga_0'] !== '') {
+            foreach (['carga', 'indicacion', 'error', 'emt', 'resultado', 'intervalo'] as $campo) {
+                for ($i = 5; $i >= 0; $i--) $_POST["{$p}_{$campo}_" . ($i + 1)] = $_POST["{$p}_{$campo}_{$i}"] ?? '';
+            }
+            $_POST[$p . '_puntos'] = '6';
+        } else {
+            $_POST[$p . '_puntos'] = '5';
+        }
+    }
     $_POST['inf_fecha'] = $registro['fecha_informe'];
     $_POST['select_empresa'] = $registro['empresa_id'];
     $_POST['equipo_id'] = $registro['empresa_equipo_id'];
@@ -265,7 +278,8 @@ function validarIndicacionesPost(): array
         }
         $prefijo = $fase . '_exactitud';
         if (datoPost($prefijo . '_no_aplica') !== '1') {
-            for ($i = 0; $i <= 5; $i++) {
+            $cantidad = max(5, min(10, (int) datoPost($prefijo . '_puntos', '5')));
+            for ($i = 1; $i <= $cantidad; $i++) {
                 if (!esIndicacionPostValida($prefijo . '_indicacion_' . $i, $divisionReal)) {
                     $errores[] = $prefijo;
                     break;
@@ -594,10 +608,13 @@ class InformePDF extends FPDF
         $cargas = [];
         $errores = [];
         $emts = [];
-        for ($i = 0; $i <= 5; $i++) {
+        $indices = [];
+        $cantidad = max(5, min(10, (int) datoPost($fase . '_exactitud_puntos', '5')));
+        for ($i = 1; $i <= $cantidad; $i++) {
             $cargas[] = numeroPost($fase . '_exactitud_carga_' . $i);
             $errores[] = numeroPost($fase . '_exactitud_error_' . $i);
             $emts[] = numeroPost($fase . '_exactitud_emt_' . $i);
+            $indices[] = $i;
         }
         $divisionE = numeroPost('e');
         $maximoInstrumento = numeroPost('max');
@@ -649,7 +666,7 @@ class InformePDF extends FPDF
 
         $fueraDeTolerancia = 0;
         foreach ($errores as $indice => $error) {
-            $resultadoPunto = strtoupper(datoPost($fase . '_exactitud_resultado_' . $indice));
+            $resultadoPunto = strtoupper(datoPost($fase . '_exactitud_resultado_' . $indices[$indice]));
             if ($resultadoPunto === 'NO CUMPLE' || abs($error) > $emts[$indice] + 1e-12) {
                 $fueraDeTolerancia++;
             }
@@ -688,12 +705,15 @@ class InformePDF extends FPDF
             $this->Cell(15.5, 3.2, $this->etiquetaGrafica($valorTick, $pasoY), 0, 0, 'R');
         }
 
-        // Las verticales se limitan a los puntos realmente medidos para evitar ruido visual.
+        // La escala cubre la capacidad completa, independientemente de las mediciones.
         $this->SetDrawColor(225, 230, 235);
         $this->SetLineWidth(0.12);
-        foreach (array_values(array_unique(array_map(static fn(float $valor): string => (string) $valor, $cargas))) as $cargaUnica) {
-            $gridX = $convertirX((float) $cargaUnica);
+        for ($tick = 0; $tick <= 5; $tick++) {
+            $cargaTick = $maxCarga * $tick / 5;
+            $gridX = $convertirX($cargaTick);
             $this->Line($gridX, $plotY, $gridX, $plotY + $plotH);
+            $this->SetXY($gridX - 9, $plotY + $plotH + 1);
+            $this->Cell(18, 3, $this->texto(formatearBascula($cargaTick, 9, true)), 0, 0, 'C');
         }
 
         $this->SetDrawColor(...self::ROJO);
@@ -710,21 +730,11 @@ class InformePDF extends FPDF
                 $this->SetLineWidth(0.52);
                 $this->Line($puntosX[$i], $errorY[$i], $puntosX[$i + 1], $errorY[$i + 1]);
             }
-            $resultadoPunto = strtoupper(datoPost($fase . '_exactitud_resultado_' . $i));
+            $resultadoPunto = strtoupper(datoPost($fase . '_exactitud_resultado_' . $indices[$i]));
             $puntoFuera = $resultadoPunto === 'NO CUMPLE' || abs($errores[$i]) > $emts[$i] + 1e-12;
             $this->SetFillColor(...($puntoFuera ? self::ROJO : self::AZUL));
             $this->SetDrawColor(255, 255, 255);
             $this->Rect($puntosX[$i] - 0.95, $errorY[$i] - 0.95, 1.9, 1.9, 'DF');
-            if ($i === 0) {
-                $this->SetXY($puntosX[$i] - 6, $plotY + $plotH + 1);
-                $this->Cell(5, 3, '0', 0, 0, 'R');
-            } elseif ($i === 1 && abs($puntosX[$i] - $puntosX[0]) < 9) {
-                $this->SetXY($puntosX[$i] + 1, $plotY + $plotH + 1);
-                $this->Cell(12, 3, $this->texto(formatearBascula($cargas[$i], 9, true)), 0, 0, 'L');
-            } else {
-                $this->SetXY($puntosX[$i] - 10, $plotY + $plotH + 1);
-                $this->Cell(20, 3, $this->texto(formatearBascula($cargas[$i], 9, true)), 0, 0, 'C');
-            }
         }
         $unidad = datoPost('unidad');
         $sufijoUnidad = $unidad !== '' ? ' (' . $unidad . ')' : '';
@@ -860,10 +870,46 @@ function dibujarExactitudFija(InformePDF $pdf, string $fase): void
 function dibujarPaginaPruebas(InformePDF $pdf, string $fase, string $tituloPagina, string $tituloGrafica): void
 {
     $pdf->tituloFijo(42, $tituloPagina, 7);
-    dibujarRepetibilidadFija($pdf, $fase);
-    dibujarExcentricidadFija($pdf, $fase);
-    dibujarExactitudFija($pdf, $fase);
-    $pdf->graficaExactitud($fase, 14, 191, 188, 53, $tituloGrafica);
+    // Distribuye repetibilidad y excentricidad en dos columnas de igual ancho.
+    foreach (['repetibilidad' => 14, 'excentricidad' => 110] as $prueba => $x) {
+        $p = $fase . '_' . $prueba;
+        $pdf->SetFillColor(18, 56, 94);
+        $pdf->Rect($x, 52, 92, 6, 'F');
+        $pdf->SetTextColor(255, 255, 255);
+        $pdf->SetFont('Arial', 'B', 7);
+        $pdf->SetXY($x + 2, 52);
+        $pdf->Cell(88, 6, strtoupper($prueba));
+        $pdf->SetFont('Arial', '', 6.3);
+        $pdf->filaFija(58, ['Carga aplicada', magnitudPost($p . '_carga'), 'Resultado', datoPost($p . '_resultado', 'PENDIENTE')], [25, 25, 19, 23], 6, [], false, $x);
+        $pdf->SetFillColor(242, 244, 246);
+        $pdf->SetFont('Arial', 'B', 6.3);
+        $pdf->filaFija(64, [$prueba === 'repetibilidad' ? 'Prueba' : 'Posición', 'Indicación'], [45, 47], 5, ['C', 'C'], true, $x);
+        $pdf->SetFont('Arial', '', 6.3);
+        for ($i = 1; $i <= 5; $i++) {
+            $nombre = $prueba === 'excentricidad' && $i === 1 ? '1 - Centro / referencia' : (string) $i;
+            $pdf->filaFija(69 + ($i - 1) * 4.2, [$nombre, indicacionPost($p . '_lectura_' . $i)], [45, 47], 4.2, ['L', 'C'], false, $x);
+        }
+        $diferencia = $prueba === 'repetibilidad' ? '_diferencia' : '_diferencia_maxima';
+        $pdf->filaFija(90, ['Dif. máxima encontrada', magnitudPost($p . $diferencia)], [61, 31], 5, [], false, $x);
+        $pdf->filaFija(95, ['EMT aplicable', magnitudPost($p . '_emt')], [61, 31], 5, [], false, $x);
+    }
+    $p = $fase . '_exactitud';
+    $cantidad = max(5, min(10, (int) datoPost($p . '_puntos', '5')));
+    $pdf->subtituloFijo(104, 'EXACTITUD');
+    $anchos = [16, 34, 36, 29, 29, 44];
+    $centro = ['C', 'C', 'C', 'C', 'C', 'C'];
+    $pdf->SetFillColor(242, 244, 246);
+    $pdf->SetFont('Arial', 'B', 6.3);
+    $pdf->filaFija(110, ['Punto', 'Carga', 'Indicación', 'Error', 'EMT', 'Resultado'], $anchos, 5, $centro, true);
+    $pdf->SetFont('Arial', '', 6.3);
+    for ($i = 1; $i <= $cantidad; $i++) {
+        $pdf->filaFija(115 + ($i - 1) * 4.2, [(string) $i, magnitudPost($p . '_carga_' . $i), indicacionPost($p . '_indicacion_' . $i), magnitudPost($p . '_error_' . $i), magnitudPost($p . '_emt_' . $i), datoPost($p . '_resultado_' . $i)], $anchos, 4.2, $centro);
+    }
+    $fin = 115 + $cantidad * 4.2;
+    $pdf->SetFont('Arial', 'B', 6.3);
+    $pdf->filaFija($fin, ['Resultado general', datoPost($p . '_resultado', 'PENDIENTE')], [43, 145], 6);
+    $inicioGrafica = $fin + 8;
+    $pdf->graficaExactitud($fase, 14, $inicioGrafica, 188, 244 - $inicioGrafica, $tituloGrafica);
 }
 
 try {

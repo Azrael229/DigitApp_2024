@@ -310,3 +310,16 @@
 /* En consulta, los interruptores se presentan como texto de estado. */
 .informe-modo-consulta .prueba-no-aplica { display: none !important; }
 .informe-modo-consulta .prueba-no-aplica:not(:checked) + label { display: none; }
+
+.grafica-exactitud-informe:empty { display: none; }
+.grafica-exactitud-informe {
+    color: var(--text-primary, #18324b);
+    background: #fff;
+    border: 1px solid #d8dee4;
+    border-radius: .5rem;
+    padding: .75rem;
+}
+.grafica-exactitud-informe h4 { color: #12385e; font-size: 1rem; }
+.grafica-exactitud-informe svg { display: block; width: 100%; height: auto; }
+.grafica-exactitud-informe svg text { fill: #344e63; font: 12px Arial, sans-serif; }
+.tabla-exactitud tr[hidden] { display: none; }

@@ -249,12 +249,24 @@ const registroInforme = (() => {
         inputFecha.value = report.fecha_informe;
         inputFolio.value = report.folio || '';
         document.getElementById('informe-header-folio').textContent = report.folio || '';
-        Object.entries(report.datos_informe).forEach(([name, value]) => {
+        const datosVista = {...report.datos_informe};
+        // Los informes anteriores tenían seis filas numeradas del cero al cinco.
+        for (const fase of ['inicial', 'final']) {
+            const prefijo = fase + '_exactitud';
+            if (datosVista[prefijo + '_puntos'] || !datosVista[prefijo + '_carga_0']) continue;
+            for (const campo of ['carga', 'indicacion', 'error', 'emt', 'resultado', 'intervalo']) {
+                for (let i = 5; i >= 0; i--) datosVista[prefijo + '_' + campo + '_' + (i + 1)] = datosVista[prefijo + '_' + campo + '_' + i] || '';
+                delete datosVista[prefijo + '_' + campo + '_0'];
+            }
+            datosVista[prefijo + '_puntos'] = '6';
+        }
+        Object.entries(datosVista).forEach(([name, value]) => {
             const control = form.elements.namedItem(name);
             if (!control || typeof value !== 'string') return;
             if (control.type === 'checkbox') control.checked = value === '1';
             else control.value = control.matches('[data-medida-bascula]') ? DigitAppMeasure.format(value) : value;
         });
+        document.querySelectorAll('[data-prueba$="_exactitud"]').forEach(actualizarPuntosExactitud);
         document.querySelectorAll('.prueba-no-aplica').forEach((control) => actualizarNoAplica(control.closest('.prueba-card')));
         actualizarParametros();
         evaluarInspeccion(false);

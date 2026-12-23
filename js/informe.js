@@ -485,6 +485,7 @@ function actualizarNoAplica(tarjeta) {
     contenido.querySelectorAll('input').forEach((control) => {
         if (!control.classList.contains('prueba-resultado') && !control.classList.contains('resultado-punto')) control.disabled = noAplica;
     });
+    if (tarjeta.dataset.prueba.endsWith('_exactitud')) actualizarPuntosExactitud(tarjeta);
     guardarResultadoPrueba(tarjeta, noAplica ? 'NO APLICA' : '');
 }
 
@@ -594,10 +595,77 @@ function cumpleErrorMaximoTolerado(error, emt) {
     return Math.abs(error) <= emt + toleranciaNumerica;
 }
 
-// Evalúa error con signo, EMT y resultado de los seis puntos de exactitud.
+// Devuelve la cantidad elegida de puntos de exactitud.
+function cantidadExactitud(prefijo) {
+    return Number(document.getElementById(prefijo + '_puntos').value) || 5;
+}
+
+// Ajusta las filas visibles sin borrar las mediciones al reducir la cantidad.
+function actualizarPuntosExactitud(tarjeta) {
+    const cantidad = cantidadExactitud(tarjeta.dataset.prueba);
+    const noAplica = tarjeta.querySelector('.prueba-no-aplica').checked;
+    tarjeta.querySelectorAll('[data-punto-exacto]').forEach(fila => {
+        const oculta = Number(fila.dataset.puntoExacto) > cantidad;
+        fila.hidden = oculta;
+        fila.querySelectorAll('input').forEach(control => { control.disabled = oculta || noAplica; });
+    });
+}
+
+// Dibuja la escala completa y las bandas EMT usando únicamente las mediciones disponibles.
+function dibujarGraficaExactitud(tarjeta) {
+    const contenedor = tarjeta.querySelector('.grafica-exactitud-informe');
+    if (!contenedor) return;
+    const prefijo = tarjeta.dataset.prueba;
+    const maximo = leerNumero(inputMax), e = leerNumero(inputE);
+    const clase = configuracionClase(inputClase.value);
+    const puntos = [];
+    for (let i = 1; i <= cantidadExactitud(prefijo); i++) {
+        const carga = leerNumero(document.getElementById(prefijo + '_carga_' + i));
+        const indicacion = leerNumero(document.getElementById(prefijo + '_indicacion_' + i));
+        if (carga !== null && carga > 0 && carga <= maximo && indicacion !== null) puntos.push([carga, indicacion - carga]);
+    }
+    if (!maximo || !e || !clase || !puntos.length || tarjeta.querySelector('.prueba-no-aplica').checked) {
+        contenedor.replaceChildren();
+        return;
+    }
+    puntos.sort((a, b) => a[0] - b[0]);
+    const limite = Math.max(3 * e, ...puntos.map(p => Math.abs(p[1]))) * 1.15;
+    const x = carga => 70 + Math.max(0, Math.min(maximo, carga)) / maximo * 650;
+    const y = error => 145 - error / limite * 100;
+    const formato = n => formatearNumero(n);
+    const tramos = [0, Math.min(maximo, clase.limite1 * e), Math.min(maximo, clase.limite2 * e), maximo];
+    let svg = '<svg viewBox="0 0 760 280" role="img" aria-label="Gráfica de exactitud"><rect x="70" y="45" width="650" height="200" fill="none" stroke="#aab9c5"/>';
+    for (let i = 0; i < 3; i++) {
+        if (tramos[i+1] <= tramos[i]) continue;
+        const alto = (i + 1) * e;
+        svg += `<rect x="${x(tramos[i])}" y="${y(alto)}" width="${x(tramos[i+1])-x(tramos[i])}" height="${y(-alto)-y(alto)}" fill="#e7f0f7" stroke="#cf3030" stroke-dasharray="5 4"/>`;
+    }
+    for (let i = 0; i <= 5; i++) {
+        const xx = x(maximo * i / 5);
+        svg += `<path d="M ${xx} 45 V 245" stroke="#d5dfe6"/><text x="${xx}" y="260" text-anchor="middle">${formato(maximo*i/5)}</text>`;
+    }
+    for (let i = -2; i <= 2; i++) {
+        const valor = limite * i / 2;
+        svg += `<path d="M70 ${y(valor)} H720" stroke="#d5dfe6"/><text x="62" y="${y(valor)+4}" text-anchor="end">${formato(valor)}</text>`;
+    }
+    svg += '<path d="M70 145 H720" stroke="#718392"/>';
+    svg += `<polyline points="${puntos.map(p => x(p[0])+','+y(p[1])).join(' ')}" fill="none" stroke="#163d60" stroke-width="2"/>`;
+    puntos.forEach(([carga, error]) => {
+        const emt = obtenerEMT(carga, inputClase.value, e);
+        svg += `<circle cx="${x(carga)}" cy="${y(error)}" r="4" fill="${Math.abs(error)>emt.valor ? '#cf3030' : '#163d60'}"/>`;
+    });
+    svg += '<text x="395" y="278" text-anchor="middle">Carga aplicada</text><text x="70" y="30">Error de indicación</text></svg>';
+    const titulo = document.createElement('h4');
+    titulo.textContent = prefijo.startsWith('inicial') ? 'Exactitud · comportamiento inicial' : 'Exactitud · comportamiento final';
+    contenedor.innerHTML = svg;
+    contenedor.prepend(titulo);
+}
+
+// Evalúa error con signo, EMT y resultado de los puntos seleccionados.
 function evaluarExactitud(tarjeta, validar = false, errores = []) {
     const prefijo = tarjeta.dataset.prueba;
     if (tarjeta.querySelector('.prueba-no-aplica').checked) {
+        dibujarGraficaExactitud(tarjeta);
         const motivo = tarjeta.querySelector('.motivo-no-aplica-input').value.trim();
         if (validar && !motivo) errores.push(`Indique el motivo de No aplica en ${prefijo.replaceAll('_', ' ')}.`);
         guardarResultadoPrueba(tarjeta, 'NO APLICA');
@@ -605,14 +673,25 @@ function evaluarExactitud(tarjeta, validar = false, errores = []) {
     }
     let completo = true;
     let indicacionesValidas = true;
+    let cargasValidas = true;
     let resultadoGeneral = 'CUMPLE';
-    for (let i = 0; i <= 5; i += 1) {
+    const cantidad = cantidadExactitud(prefijo);
+    for (let i = 1; i <= cantidad; i += 1) {
         const carga = leerNumero(document.getElementById(`${prefijo}_carga_${i}`));
         const controlIndicacion = document.getElementById(`${prefijo}_indicacion_${i}`);
         const indicacion = leerNumero(controlIndicacion);
         const campoResultado = document.getElementById(`${prefijo}_resultado_${i}`);
         if (carga === null || indicacion === null) {
             completo = false;
+            campoResultado.value = '';
+            pintarResultado(campoResultado.previousElementSibling, '');
+            continue;
+        }
+        if (carga <= 0 || (leerNumero(inputMax) !== null && carga > leerNumero(inputMax))) {
+            cargasValidas = false;
+            document.getElementById(`${prefijo}_error_${i}`).value = '';
+            document.getElementById(`${prefijo}_intervalo_${i}`).value = '';
+            document.getElementById(`${prefijo}_emt_${i}`).value = '';
             campoResultado.value = '';
             pintarResultado(campoResultado.previousElementSibling, '');
             continue;
@@ -637,14 +716,20 @@ function evaluarExactitud(tarjeta, validar = false, errores = []) {
         campoResultado.value = resultadoPunto;
         pintarResultado(campoResultado.previousElementSibling, resultadoPunto);
     }
+    dibujarGraficaExactitud(tarjeta);
+    if (!cargasValidas) {
+        guardarResultadoPrueba(tarjeta, '');
+        if (validar) errores.push(`Las cargas de ${prefijo.replaceAll('_', ' ')} deben ser mayores que cero y no superar la capacidad máxima.`);
+        return false;
+    }
     if (!completo) {
         guardarResultadoPrueba(tarjeta, '');
-        if (validar) errores.push(`Complete las seis cargas e indicaciones de ${prefijo.replaceAll('_', ' ')}.`);
+        if (validar) errores.push(`Complete las ${cantidad} cargas e indicaciones de ${prefijo.replaceAll('_', ' ')}.`);
         return false;
     }
     if (!indicacionesValidas) {
         guardarResultadoPrueba(tarjeta, '');
-        if (validar) validarIndicaciones(Array.from({ length: 6 }, (_, indice) => document.getElementById(`${prefijo}_indicacion_${indice}`)), true, errores, prefijo.replaceAll('_', ' '));
+        if (validar) validarIndicaciones(Array.from({ length: cantidad }, (_, indice) => document.getElementById(`${prefijo}_indicacion_${indice + 1}`)), true, errores, prefijo.replaceAll('_', ' '));
         return false;
     }
     guardarResultadoPrueba(tarjeta, resultadoGeneral);
@@ -741,6 +826,19 @@ document.querySelectorAll('.prueba-card').forEach((tarjeta) => {
         else if (tarjeta.dataset.prueba.endsWith('_excentricidad')) evaluarExcentricidad(tarjeta);
         else evaluarExactitud(tarjeta);
     });
+});
+// Sincroniza la cantidad de filas al cambiar el selector y recalcula el gráfico.
+document.querySelectorAll('[data-prueba$="_exactitud"]').forEach(tarjeta => {
+    const selector = document.getElementById(tarjeta.dataset.prueba + '_puntos');
+    selector.addEventListener('change', () => {
+        // La cantidad seleccionada se comparte entre las dos fases.
+        document.querySelectorAll('[data-prueba$="_exactitud"]').forEach(fase => {
+            document.getElementById(fase.dataset.prueba + '_puntos').value = selector.value;
+            actualizarPuntosExactitud(fase);
+            evaluarExactitud(fase);
+        });
+    });
+    actualizarPuntosExactitud(tarjeta);
 });
 actualizarPasoIndicaciones();
 // Enter no envía el formulario sin guardar explícitamente los cambios.

@@ -49,8 +49,23 @@ function informe_equipo(mysqli $db, int $order, int $equipment): array
     return $rows[0];
 }
 
+// Adapta las seis filas históricas al nuevo índice sin perder la medición cero.
+function informe_exactitud_compatible(array $data): array
+{
+    foreach (['inicial', 'final'] as $phase) {
+        $prefix = "{$phase}_exactitud";
+        if (isset($data["{$prefix}_puntos"]) || !isset($data["{$prefix}_carga_0"]) || $data["{$prefix}_carga_0"] === '') continue;
+        foreach (['carga', 'indicacion', 'error', 'emt', 'resultado', 'intervalo'] as $field) {
+            for ($i = 5; $i >= 0; $i--) $data["{$prefix}_{$field}_" . ($i + 1)] = $data["{$prefix}_{$field}_{$i}"] ?? '';
+            unset($data["{$prefix}_{$field}_0"]);
+        }
+        $data["{$prefix}_puntos"] = '6';
+    }
+    return $data;
+}
+
 // Comprueba los datos mínimos requeridos al enviar o aprobar un informe.
-function informe_completo(array $data): void
+function informe_completo(array $data, bool $permitirCeroHistorico = false): void
 {
     if (empty($data['contacto_id']) || empty($data['direccion_id'])) {
         throw new InvalidArgumentException('Selecciona el contacto y la dirección antes de enviar el informe.');
@@ -76,7 +91,11 @@ function informe_completo(array $data): void
             }
             $fields = $test === 'repetibilidad' ? ["{$prefix}_carga"] : [];
             if ($test === 'excentricidad') $fields[] = "{$prefix}_carga";
-            for ($i = $test === 'exactitud' ? 0 : 1; $i <= 5; $i++) {
+            $cantidad = $test === 'exactitud' ? filter_var($data["{$prefix}_puntos"] ?? 5, FILTER_VALIDATE_INT) : 5;
+            if ($test === 'exactitud' && ($cantidad < 5 || $cantidad > 10)) {
+                throw new InvalidArgumentException('Selecciona de cinco a diez puntos de exactitud.');
+            }
+            for ($i = 1; $i <= $cantidad; $i++) {
                 $fields[] = $test === 'exactitud' ? "{$prefix}_indicacion_{$i}" : "{$prefix}_lectura_{$i}";
                 if ($test === 'exactitud') $fields[] = "{$prefix}_carga_{$i}";
             }
@@ -86,6 +105,10 @@ function informe_completo(array $data): void
                 }
                 $number = (float) $data[$field];
                 if (str_contains($field, '_carga') && $number < 0) throw new InvalidArgumentException('Las cargas deben ser positivas.');
+                if ($test === 'exactitud' && str_contains($field, '_carga_')
+                    && (($number == 0 && !$permitirCeroHistorico) || $number > (float) $data['equipo']['capacidad_maxima'])) {
+                    throw new InvalidArgumentException('Las cargas de exactitud deben ser mayores que cero y no superar la capacidad máxima.');
+                }
                 if (str_contains($field, '_lectura_') || str_contains($field, '_indicacion_')) {
                     $multiple = $number / $division;
                     if (abs($multiple - round($multiple)) > max(1e-9, abs($multiple) * 1e-10)) {
@@ -199,10 +222,12 @@ try {
         $reason = null;
         if ($action === 'approve') {
             if (!$old || $old['estado'] !== 'pendiente_aprobacion') throw new InvalidArgumentException('El estado del informe no permite aprobarlo.');
-            $datos = json_decode($old['datos_informe'], true, 64, JSON_THROW_ON_ERROR);
+            $datosOriginales = json_decode($old['datos_informe'], true, 64, JSON_THROW_ON_ERROR);
+            $esHistorico = !isset($datosOriginales['inicial_exactitud_puntos']) && isset($datosOriginales['inicial_exactitud_carga_0']);
+            $datos = informe_exactitud_compatible($datosOriginales);
             $datos['maestros'] = informe_datos_maestros($db, $order, $equipment, (int) ($datos['contacto_id'] ?? 0), (int) ($datos['direccion_id'] ?? 0));
             $datos['equipo'] = $datos['maestros']['equipo'];
-            informe_completo($datos);
+            informe_completo($datos, $esHistorico);
             $json = json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             informe_query($db, "UPDATE informes_metrologicos SET datos_informe=?, estado='aprobado', aprobado_por=?, aprobado_at=NOW(), version=version+1 WHERE id=?", 'sii', [$json, $actor, $id])->close();
             $historyAction = 'aprobar';
