@@ -250,15 +250,13 @@ const registroInforme = (() => {
         inputFolio.value = report.folio || '';
         document.getElementById('informe-header-folio').textContent = report.folio || '';
         const datosVista = {...report.datos_informe};
-        // Los informes anteriores tenían seis filas numeradas del cero al cinco.
+        // Los informes antiguos ya usaban el índice cero para su lectura inicial.
         for (const fase of ['inicial', 'final']) {
             const prefijo = fase + '_exactitud';
+            const tarjeta = document.querySelector(`[data-prueba="${prefijo}"]`);
+            tarjeta.dataset.sinCeroHistorico = datosVista[prefijo + '_indicacion_0'] ? '' : '1';
             if (datosVista[prefijo + '_puntos'] || !datosVista[prefijo + '_carga_0']) continue;
-            for (const campo of ['carga', 'indicacion', 'error', 'emt', 'resultado', 'intervalo']) {
-                for (let i = 5; i >= 0; i--) datosVista[prefijo + '_' + campo + '_' + (i + 1)] = datosVista[prefijo + '_' + campo + '_' + i] || '';
-                delete datosVista[prefijo + '_' + campo + '_0'];
-            }
-            datosVista[prefijo + '_puntos'] = '6';
+            datosVista[prefijo + '_puntos'] = '5';
         }
         Object.entries(datosVista).forEach(([name, value]) => {
             const control = form.elements.namedItem(name);

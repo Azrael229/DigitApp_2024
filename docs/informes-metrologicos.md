@@ -24,4 +24,8 @@ En repetibilidad, excentricidad y exactitud el usuario captura manualmente las c
 
 Exactitud permite elegir de cinco a diez puntos, con cinco por defecto y sin fila de cero. La cantidad se comparte entre las pruebas inicial y final. Las cargas se capturan manualmente y deben ser positivas y no superar la capacidad máxima. La consulta muestra la gráfica de cada fase con las mediciones y los límites EMT sobre la escala completa de carga.
 
-En el PDF, cada fase conserva una hoja tamaño carta. Repetibilidad y excentricidad se colocan lado a lado y conservan carga, resultado, diferencia máxima y EMT. Exactitud ocupa todo el ancho y su gráfica se ajusta a la cantidad de puntos. Los informes antiguos se pueden representar con sus seis filas originales sin alterar el registro al consultarlo.
+La lectura de carga cero se captura al inicio, seguida de los cinco a diez puntos seleccionados. La gráfica se actualiza durante la edición conforme se capturan pares de carga e indicación, y permanece disponible en consulta. La línea une las mediciones en orden de carga y las etiquetas identifican las cargas reales sobre el eje X.
+
+En pantalla y PDF, el eje Y rotula cero y los EMT positivos y negativos de los tramos efectivos. La escala vertical se amplía para incluir errores fuera de tolerancia. El eje X identifica las transiciones de EMT dentro de la capacidad máxima y conserva referencias de escala y cargas medidas.
+
+En el PDF, cada fase conserva una hoja tamaño carta. Repetibilidad y excentricidad se colocan lado a lado y conservan carga, resultado, diferencia máxima y EMT. Exactitud ocupa todo el ancho. Los informes anteriores sin lectura cero conservan sus mediciones originales al consultarlos.

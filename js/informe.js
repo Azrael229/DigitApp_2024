@@ -256,6 +256,7 @@ function cargarEquipoSeleccionado() {
     inputD.value = normalizarDecimalEquipo(equipo.division_real);
     inputE.value = normalizarDecimalEquipo(equipo.division_verificacion);
     inputClase.value = equipo.clase_exactitud || '';
+    actualizarParametros();
     actualizarPasoIndicaciones();
 }
 
@@ -619,42 +620,58 @@ function dibujarGraficaExactitud(tarjeta) {
     const maximo = leerNumero(inputMax), e = leerNumero(inputE);
     const clase = configuracionClase(inputClase.value);
     const puntos = [];
-    for (let i = 1; i <= cantidadExactitud(prefijo); i++) {
+    for (let i = 0; i <= cantidadExactitud(prefijo); i++) {
         const carga = leerNumero(document.getElementById(prefijo + '_carga_' + i));
         const indicacion = leerNumero(document.getElementById(prefijo + '_indicacion_' + i));
-        if (carga !== null && carga > 0 && carga <= maximo && indicacion !== null) puntos.push([carga, indicacion - carga]);
+        if (carga !== null && carga >= 0 && carga <= maximo && indicacion !== null) puntos.push([carga, indicacion - carga]);
     }
-    if (!maximo || !e || !clase || !puntos.length || tarjeta.querySelector('.prueba-no-aplica').checked) {
+    if (!maximo || !e || !clase || tarjeta.querySelector('.prueba-no-aplica').checked) {
         contenedor.replaceChildren();
         return;
     }
     puntos.sort((a, b) => a[0] - b[0]);
-    const limite = Math.max(3 * e, ...puntos.map(p => Math.abs(p[1]))) * 1.15;
+    const cambios = [clase.limite1 * e, clase.limite2 * e].filter(v => v > 0 && v < maximo);
+    const tolerancias = Array.from({ length: cambios.length + 1 }, (_, i) => (i + 1) * e);
+    const limite = Math.max(...tolerancias, ...puntos.map(p => Math.abs(p[1]))) * 1.15;
     const x = carga => 70 + Math.max(0, Math.min(maximo, carga)) / maximo * 650;
     const y = error => 145 - error / limite * 100;
     const formato = n => formatearNumero(n);
-    const tramos = [0, Math.min(maximo, clase.limite1 * e), Math.min(maximo, clase.limite2 * e), maximo];
-    let svg = '<svg viewBox="0 0 760 280" role="img" aria-label="Gráfica de exactitud"><rect x="70" y="45" width="650" height="200" fill="none" stroke="#aab9c5"/>';
-    for (let i = 0; i < 3; i++) {
+    const tramos = [0, ...cambios, maximo];
+    let svg = '<svg viewBox="0 0 760 370" role="img" aria-label="Gráfica de exactitud"><rect x="70" y="45" width="650" height="200" fill="none" stroke="#aab9c5"/>';
+    for (let i = 0; i < tramos.length - 1; i++) {
         if (tramos[i+1] <= tramos[i]) continue;
         const alto = (i + 1) * e;
-        svg += `<rect x="${x(tramos[i])}" y="${y(alto)}" width="${x(tramos[i+1])-x(tramos[i])}" height="${y(-alto)-y(alto)}" fill="#e7f0f7" stroke="#cf3030" stroke-dasharray="5 4"/>`;
+        svg += `<rect x="${x(tramos[i])}" y="${y(alto)}" width="${x(tramos[i+1])-x(tramos[i])}" height="${y(-alto)-y(alto)}" fill="#e7f0f7"/>`;
+    }
+    // Conserva el límite rojo escalonado con saltos solo en los cambios de EMT.
+    for (const signo of [-1, 1]) {
+        const ruta = tramos.map((carga, i) => i === 0 ? `M${x(carga)} ${y(signo * e)}` : `H${x(carga)}${i < tramos.length - 1 ? ` V${y(signo * (i + 1) * e)}` : ''}`).join(' ');
+        svg += `<path d="${ruta}" fill="none" stroke="#cf3030" stroke-dasharray="5 4"/>`;
     }
     for (let i = 0; i <= 5; i++) {
-        const xx = x(maximo * i / 5);
-        svg += `<path d="M ${xx} 45 V 245" stroke="#d5dfe6"/><text x="${xx}" y="260" text-anchor="middle">${formato(maximo*i/5)}</text>`;
+        const valor = maximo * i / 5, xx = x(valor);
+        svg += `<path d="M ${xx} 45 V 245" stroke="#d5dfe6"/>`;
+        if (i === 0 || i === 5 || cambios.every(c => Math.abs(x(c) - xx) > 48)) {
+            svg += `<text x="${xx}" y="259" text-anchor="middle">${DigitAppMeasure.format(String(valor))}</text>`;
+        }
     }
-    for (let i = -2; i <= 2; i++) {
-        const valor = limite * i / 2;
-        svg += `<path d="M70 ${y(valor)} H720" stroke="#d5dfe6"/><text x="62" y="${y(valor)+4}" text-anchor="end">${formato(valor)}</text>`;
-    }
+    [...tolerancias.map(v => -v), 0, ...tolerancias].forEach(valor => {
+        const etiqueta = (valor > 0 ? '+' : '') + formato(valor);
+        svg += `<path d="M70 ${y(valor)} H720" stroke="#d5dfe6"/><text x="62" y="${y(valor)+4}" text-anchor="end">${etiqueta}</text>`;
+    });
+    cambios.forEach(valor => {
+        const xx = x(valor);
+        svg += `<text x="${xx}" y="274" text-anchor="middle" class="emt-cambio-etiqueta">${DigitAppMeasure.format(String(valor))}</text>`;
+    });
     svg += '<path d="M70 145 H720" stroke="#718392"/>';
-    svg += `<polyline points="${puntos.map(p => x(p[0])+','+y(p[1])).join(' ')}" fill="none" stroke="#163d60" stroke-width="2"/>`;
-    puntos.forEach(([carga, error]) => {
+    if (puntos.length > 1) svg += `<polyline points="${puntos.map(p => x(p[0])+','+y(p[1])).join(' ')}" fill="none" stroke="#163d60" stroke-width="2"/>`;
+    puntos.forEach(([carga, error], indice) => {
         const emt = obtenerEMT(carga, inputClase.value, e);
+        const xx = x(carga), etiquetaY = 293 + (indice % 3) * 15;
+        if (carga !== 0 && carga !== maximo) svg += `<path d="M${xx} 245 V${etiquetaY-10}" stroke="#718392" stroke-dasharray="2 3"/><text x="${xx}" y="${etiquetaY}" text-anchor="middle">${DigitAppMeasure.format(String(carga))}</text>`;
         svg += `<circle cx="${x(carga)}" cy="${y(error)}" r="4" fill="${Math.abs(error)>emt.valor ? '#cf3030' : '#163d60'}"/>`;
     });
-    svg += '<text x="395" y="278" text-anchor="middle">Carga aplicada</text><text x="70" y="30">Error de indicación</text></svg>';
+    svg += '<text x="395" y="362" text-anchor="middle">Carga aplicada</text><text x="70" y="30">Error / EMT</text></svg>';
     const titulo = document.createElement('h4');
     titulo.textContent = prefijo.startsWith('inicial') ? 'Exactitud · comportamiento inicial' : 'Exactitud · comportamiento final';
     contenedor.innerHTML = svg;
@@ -676,18 +693,19 @@ function evaluarExactitud(tarjeta, validar = false, errores = []) {
     let cargasValidas = true;
     let resultadoGeneral = 'CUMPLE';
     const cantidad = cantidadExactitud(prefijo);
-    for (let i = 1; i <= cantidad; i += 1) {
+    for (let i = 0; i <= cantidad; i += 1) {
         const carga = leerNumero(document.getElementById(`${prefijo}_carga_${i}`));
         const controlIndicacion = document.getElementById(`${prefijo}_indicacion_${i}`);
         const indicacion = leerNumero(controlIndicacion);
         const campoResultado = document.getElementById(`${prefijo}_resultado_${i}`);
+        if (i === 0 && indicacion === null && tarjeta.dataset.sinCeroHistorico === '1') continue;
         if (carga === null || indicacion === null) {
             completo = false;
             campoResultado.value = '';
             pintarResultado(campoResultado.previousElementSibling, '');
             continue;
         }
-        if (carga <= 0 || (leerNumero(inputMax) !== null && carga > leerNumero(inputMax))) {
+        if ((i === 0 ? carga !== 0 : carga <= 0) || (leerNumero(inputMax) !== null && carga > leerNumero(inputMax))) {
             cargasValidas = false;
             document.getElementById(`${prefijo}_error_${i}`).value = '';
             document.getElementById(`${prefijo}_intervalo_${i}`).value = '';
@@ -724,12 +742,12 @@ function evaluarExactitud(tarjeta, validar = false, errores = []) {
     }
     if (!completo) {
         guardarResultadoPrueba(tarjeta, '');
-        if (validar) errores.push(`Complete las ${cantidad} cargas e indicaciones de ${prefijo.replaceAll('_', ' ')}.`);
+        if (validar) errores.push(`Complete la lectura en cero y los ${cantidad} puntos de ${prefijo.replaceAll('_', ' ')}.`);
         return false;
     }
     if (!indicacionesValidas) {
         guardarResultadoPrueba(tarjeta, '');
-        if (validar) validarIndicaciones(Array.from({ length: cantidad }, (_, indice) => document.getElementById(`${prefijo}_indicacion_${indice + 1}`)), true, errores, prefijo.replaceAll('_', ' '));
+        if (validar) validarIndicaciones(Array.from({ length: cantidad + 1 }, (_, indice) => document.getElementById(`${prefijo}_indicacion_${indice}`)), true, errores, prefijo.replaceAll('_', ' '));
         return false;
     }
     guardarResultadoPrueba(tarjeta, resultadoGeneral);

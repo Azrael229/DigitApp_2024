@@ -49,17 +49,13 @@ function informe_equipo(mysqli $db, int $order, int $equipment): array
     return $rows[0];
 }
 
-// Adapta las seis filas históricas al nuevo índice sin perder la medición cero.
+// Identifica las seis filas históricas, que ya incluían la lectura cero.
 function informe_exactitud_compatible(array $data): array
 {
     foreach (['inicial', 'final'] as $phase) {
         $prefix = "{$phase}_exactitud";
         if (isset($data["{$prefix}_puntos"]) || !isset($data["{$prefix}_carga_0"]) || $data["{$prefix}_carga_0"] === '') continue;
-        foreach (['carga', 'indicacion', 'error', 'emt', 'resultado', 'intervalo'] as $field) {
-            for ($i = 5; $i >= 0; $i--) $data["{$prefix}_{$field}_" . ($i + 1)] = $data["{$prefix}_{$field}_{$i}"] ?? '';
-            unset($data["{$prefix}_{$field}_0"]);
-        }
-        $data["{$prefix}_puntos"] = '6';
+        $data["{$prefix}_puntos"] = '5';
     }
     return $data;
 }
@@ -95,7 +91,7 @@ function informe_completo(array $data, bool $permitirCeroHistorico = false): voi
             if ($test === 'exactitud' && ($cantidad < 5 || $cantidad > 10)) {
                 throw new InvalidArgumentException('Selecciona de cinco a diez puntos de exactitud.');
             }
-            for ($i = 1; $i <= $cantidad; $i++) {
+            for ($i = $test === 'exactitud' && !$permitirCeroHistorico ? 0 : 1; $i <= $cantidad; $i++) {
                 $fields[] = $test === 'exactitud' ? "{$prefix}_indicacion_{$i}" : "{$prefix}_lectura_{$i}";
                 if ($test === 'exactitud') $fields[] = "{$prefix}_carga_{$i}";
             }
@@ -105,6 +101,9 @@ function informe_completo(array $data, bool $permitirCeroHistorico = false): voi
                 }
                 $number = (float) $data[$field];
                 if (str_contains($field, '_carga') && $number < 0) throw new InvalidArgumentException('Las cargas deben ser positivas.');
+                if ($test === 'exactitud' && $field === "{$prefix}_carga_0" && $number != 0) {
+                    throw new InvalidArgumentException('La carga del punto inicial debe ser cero.');
+                }
                 if ($test === 'exactitud' && str_contains($field, '_carga_')
                     && (($number == 0 && !$permitirCeroHistorico) || $number > (float) $data['equipo']['capacidad_maxima'])) {
                     throw new InvalidArgumentException('Las cargas de exactitud deben ser mayores que cero y no superar la capacidad máxima.');
@@ -223,7 +222,8 @@ try {
         if ($action === 'approve') {
             if (!$old || $old['estado'] !== 'pendiente_aprobacion') throw new InvalidArgumentException('El estado del informe no permite aprobarlo.');
             $datosOriginales = json_decode($old['datos_informe'], true, 64, JSON_THROW_ON_ERROR);
-            $esHistorico = !isset($datosOriginales['inicial_exactitud_puntos']) && isset($datosOriginales['inicial_exactitud_carga_0']);
+            $esHistorico = !isset($datosOriginales['inicial_exactitud_indicacion_0'])
+                || $datosOriginales['inicial_exactitud_indicacion_0'] === '';
             $datos = informe_exactitud_compatible($datosOriginales);
             $datos['maestros'] = informe_datos_maestros($db, $order, $equipment, (int) ($datos['contacto_id'] ?? 0), (int) ($datos['direccion_id'] ?? 0));
             $datos['equipo'] = $datos['maestros']['equipo'];

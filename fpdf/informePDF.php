@@ -32,7 +32,7 @@ if (isset($_POST['informe_registro_id'])) {
             foreach (['carga', 'indicacion', 'error', 'emt', 'resultado', 'intervalo'] as $campo) {
                 for ($i = 5; $i >= 0; $i--) $_POST["{$p}_{$campo}_" . ($i + 1)] = $_POST["{$p}_{$campo}_{$i}"] ?? '';
             }
-            $_POST[$p . '_puntos'] = '6';
+            $_POST[$p . '_puntos'] = '5';
         } else {
             $_POST[$p . '_puntos'] = '5';
         }
@@ -279,7 +279,8 @@ function validarIndicacionesPost(): array
         $prefijo = $fase . '_exactitud';
         if (datoPost($prefijo . '_no_aplica') !== '1') {
             $cantidad = max(5, min(10, (int) datoPost($prefijo . '_puntos', '5')));
-            for ($i = 1; $i <= $cantidad; $i++) {
+            for ($i = 0; $i <= $cantidad; $i++) {
+                if ($i === 0 && datoPost($prefijo . '_indicacion_0') === '') continue;
                 if (!esIndicacionPostValida($prefijo . '_indicacion_' . $i, $divisionReal)) {
                     $errores[] = $prefijo;
                     break;
@@ -610,7 +611,8 @@ class InformePDF extends FPDF
         $emts = [];
         $indices = [];
         $cantidad = max(5, min(10, (int) datoPost($fase . '_exactitud_puntos', '5')));
-        for ($i = 1; $i <= $cantidad; $i++) {
+        for ($i = 0; $i <= $cantidad; $i++) {
+            if ($i === 0 && numeroPost($fase . '_exactitud_indicacion_0') === null) continue;
             $cargas[] = numeroPost($fase . '_exactitud_carga_' . $i);
             $errores[] = numeroPost($fase . '_exactitud_error_' . $i);
             $emts[] = numeroPost($fase . '_exactitud_emt_' . $i);
@@ -631,10 +633,10 @@ class InformePDF extends FPDF
         $plotX = $x + 18;
         $plotY = $y + 13;
         $plotW = $ancho - 24;
-        $plotH = $alto - 26;
+        $plotH = $alto - 34;
         $minCarga = 0.0;
-        $maxCarga = max(array_merge($cargas, [$maximoInstrumento]));
-        $rangoCarga = max($maxCarga - $minCarga, 1.0);
+        $maxCarga = $maximoInstrumento;
+        $rangoCarga = $maxCarga;
 
         $limitesCarga = [$configuracion[0] * $divisionE, $configuracion[1] * $divisionE];
         $multiplicador = $minCarga > $limitesCarga[1] ? 3 : ($minCarga > $limitesCarga[0] ? 2 : 1);
@@ -657,7 +659,9 @@ class InformePDF extends FPDF
         $maximoRelevante = max(array_merge(array_map('abs', $errores), [$emtMaximo, $divisionE]));
         $pasoY = $this->pasoLegibleGrafica(($maximoRelevante * 1.10) / 4);
         $limiteY = max($pasoY, ceil(($maximoRelevante * 1.10) / $pasoY) * $pasoY);
-        $cantidadTicks = (int) round($limiteY / $pasoY);
+        // Las etiquetas corresponden a los EMT efectivos de los tramos y al cero.
+        $ticksEmt = array_map('floatval', array_column($tramos, 2));
+        $ticksY = array_merge(array_map(static fn(float $v): float => -$v, $ticksEmt), [0.0], $ticksEmt);
 
         $convertirX = static fn(float $carga): float => $plotX + (($carga - $minCarga) / $rangoCarga) * $plotW;
         $convertirY = static fn(float $valor): float => $plotY + (($limiteY - $valor) / (2 * $limiteY)) * $plotH;
@@ -694,15 +698,16 @@ class InformePDF extends FPDF
         $this->Rect($plotX, $plotY, $plotW, $plotH);
         $this->SetFont('Arial', '', 5.5);
 
-        for ($tick = -$cantidadTicks; $tick <= $cantidadTicks; $tick++) {
-            $valorTick = $tick * $pasoY;
+        foreach ($ticksY as $valorTick) {
             $tickY = $convertirY($valorTick);
-            $this->SetDrawColor($tick === 0 ? 92 : 215, $tick === 0 ? 106 : 222, $tick === 0 ? 120 : 229);
-            $this->SetLineWidth($tick === 0 ? 0.35 : 0.12);
+            $this->SetDrawColor($valorTick == 0 ? 92 : 215, $valorTick == 0 ? 106 : 222, $valorTick == 0 ? 120 : 229);
+            $this->SetLineWidth($valorTick == 0 ? 0.35 : 0.12);
             $this->Line($plotX, $tickY, $plotX + $plotW, $tickY);
             $this->SetTextColor(...self::MUTED);
             $this->SetXY($x + 1, $tickY - 1.6);
-            $this->Cell(15.5, 3.2, $this->etiquetaGrafica($valorTick, $pasoY), 0, 0, 'R');
+            $etiqueta = rtrim(rtrim(formatearBascula($valorTick, 9), '0'), '.');
+            if ($etiqueta === '' || $etiqueta === '-0') $etiqueta = '0';
+            $this->Cell(15.5, 3.2, ($valorTick > 0 ? '+' : '') . $this->texto($etiqueta), 0, 0, 'R');
         }
 
         // La escala cubre la capacidad completa, independientemente de las mediciones.
@@ -712,8 +717,23 @@ class InformePDF extends FPDF
             $cargaTick = $maxCarga * $tick / 5;
             $gridX = $convertirX($cargaTick);
             $this->Line($gridX, $plotY, $gridX, $plotY + $plotH);
-            $this->SetXY($gridX - 9, $plotY + $plotH + 1);
-            $this->Cell(18, 3, $this->texto(formatearBascula($cargaTick, 9, true)), 0, 0, 'C');
+            $cercaCambio = false;
+            foreach (array_slice($tramos, 1) as $tramo) {
+                if (abs($convertirX($tramo[0]) - $gridX) < 13) $cercaCambio = true;
+            }
+            if ($tick === 0 || $tick === 5 || !$cercaCambio) {
+                $this->SetXY($gridX - 9, $plotY + $plotH + 1);
+                $this->Cell(18, 3, $this->texto(formatearBascula($cargaTick, 9, true)), 0, 0, 'C');
+            }
+        }
+
+        // Identifica cada transición real de EMT dentro de la capacidad del instrumento.
+        foreach ($tramos as $indiceTramo => [$inicio, $fin, $emt]) {
+            if ($indiceTramo === 0) continue;
+            $posicion = $convertirX($inicio);
+            $this->SetTextColor(...self::ROJO_OSCURO);
+            $this->SetXY(max($x + 1, min($x + $ancho - 22, $posicion - 10)), $plotY + $plotH + 4);
+            $this->Cell(20, 2.5, $this->texto(formatearBascula($inicio, 9, true)), 0, 0, 'C');
         }
 
         $this->SetDrawColor(...self::ROJO);
@@ -723,6 +743,10 @@ class InformePDF extends FPDF
         $this->SetDrawColor(...self::AZUL);
         $this->SetLineWidth(0.52);
         $this->SetTextColor(...self::TEXTO);
+        // Ordena las mediciones por carga antes de unirlas y rotularlas.
+        array_multisort($cargas, SORT_ASC, SORT_NUMERIC, $errores, $emts, $indices);
+        $puntosX = array_map($convertirX, $cargas);
+        $errorY = array_map($convertirY, $errores);
         $cantidadPuntos = count($cargas);
         for ($i = 0; $i < $cantidadPuntos; $i++) {
             if ($i < $cantidadPuntos - 1) {
@@ -735,6 +759,13 @@ class InformePDF extends FPDF
             $this->SetFillColor(...($puntoFuera ? self::ROJO : self::AZUL));
             $this->SetDrawColor(255, 255, 255);
             $this->Rect($puntosX[$i] - 0.95, $errorY[$i] - 0.95, 1.9, 1.9, 'DF');
+            $this->SetFont('Arial', '', 5);
+            $this->SetTextColor(...self::MUTED);
+            $this->SetDrawColor(160, 175, 185);
+            $etiquetaY = $plotY + $plotH + 7 + ($i % 2) * 2.5;
+            $this->Line($puntosX[$i], $plotY + $plotH + 3.8, $puntosX[$i], $etiquetaY);
+            $this->SetXY(max($x + 1, min($x + $ancho - 19, $puntosX[$i] - 9)), $etiquetaY);
+            $this->Cell(18, 2.5, $this->texto(formatearBascula($cargas[$i], 9, true)), 0, 0, 'C');
         }
         $unidad = datoPost('unidad');
         $sufijoUnidad = $unidad !== '' ? ' (' . $unidad . ')' : '';
@@ -902,10 +933,11 @@ function dibujarPaginaPruebas(InformePDF $pdf, string $fase, string $tituloPagin
     $pdf->SetFont('Arial', 'B', 6.3);
     $pdf->filaFija(110, ['Punto', 'Carga', 'Indicación', 'Error', 'EMT', 'Resultado'], $anchos, 5, $centro, true);
     $pdf->SetFont('Arial', '', 6.3);
-    for ($i = 1; $i <= $cantidad; $i++) {
-        $pdf->filaFija(115 + ($i - 1) * 4.2, [(string) $i, magnitudPost($p . '_carga_' . $i), indicacionPost($p . '_indicacion_' . $i), magnitudPost($p . '_error_' . $i), magnitudPost($p . '_emt_' . $i), datoPost($p . '_resultado_' . $i)], $anchos, 4.2, $centro);
+    $inicio = datoPost($p . '_indicacion_0') !== '' ? 0 : 1;
+    for ($i = $inicio; $i <= $cantidad; $i++) {
+        $pdf->filaFija(115 + ($i - $inicio) * 4.2, [(string) $i, magnitudPost($p . '_carga_' . $i), indicacionPost($p . '_indicacion_' . $i), magnitudPost($p . '_error_' . $i), magnitudPost($p . '_emt_' . $i), datoPost($p . '_resultado_' . $i)], $anchos, 4.2, $centro);
     }
-    $fin = 115 + $cantidad * 4.2;
+    $fin = 115 + ($cantidad - $inicio + 1) * 4.2;
     $pdf->SetFont('Arial', 'B', 6.3);
     $pdf->filaFija($fin, ['Resultado general', datoPost($p . '_resultado', 'PENDIENTE')], [43, 145], 6);
     $inicioGrafica = $fin + 8;

@@ -323,3 +323,8 @@
 .grafica-exactitud-informe svg { display: block; width: 100%; height: auto; }
 .grafica-exactitud-informe svg text { fill: #344e63; font: 12px Arial, sans-serif; }
 .tabla-exactitud tr[hidden] { display: none; }
+
+/* Limita el ancho de lectura y captura únicamente en escritorio amplio. */
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+    .container.informe-contenedor { max-width: 1080px; }
+}
