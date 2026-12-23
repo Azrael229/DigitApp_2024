@@ -216,11 +216,11 @@ function osRenderDetail(order) {
     const edit = document.getElementById('os-edit');
     edit.href = 'form_orden_servicio.php?id=' + Number(order.id);
     edit.classList.toggle('d-none', order.sellada && !osIsAdmin);
-    // La vista previa y el envío documental requieren una orden sellada.
+    // Permite consultar el PDF de cualquier orden existente; el envío conserva el requisito de sello.
     for (const id of ['os-ver-pdf', 'os-enviar-documento']) {
         const button = document.getElementById(id);
         button.classList.remove('d-none');
-        button.disabled = !order.sellada;
+        button.disabled = id === 'os-enviar-documento' && !order.sellada;
         button.title = button.disabled ? 'Disponible cuando la orden esté aprobada y sellada.' : '';
         button.dataset.documentoId = order.id;
     }

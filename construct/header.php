@@ -77,7 +77,7 @@ if (!empty($authUser['debe_cambiar_password']) && $currentScript !== 'mi_cuenta.
     <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="<?= $prefijoRuta ?>js/sweetalert2-11.26.28.min.js"></script>
     <script src="<?= $prefijoRuta ?>js/digitapp-feedback.js?v=20261224-5"></script>
-    <script defer src="<?= $prefijoRuta ?>js/documentos-envio.js?v=20261225-1"></script>
+    <script defer src="<?= $prefijoRuta ?>js/documentos-envio.js?v=20261226-1"></script>
     <script defer src="<?= $prefijoRuta ?>js/app-state.js?v=20261224-2"></script>
 </head>
 <body class="app-sidebar-layout app-mobile-crm-layout" data-app-version="<?= htmlspecialchars(DIGITAPP_VERSION, ENT_QUOTES, 'UTF-8') ?>" data-user-id="<?= (int) $authUser['id'] ?>" data-section-title="<?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?>">

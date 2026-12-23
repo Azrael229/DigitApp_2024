@@ -100,6 +100,13 @@
         if (!type || !id) return;
         const sending = button.dataset.documentoAccion === 'enviar' || button.id.includes('enviar');
         if (sending) open(type, id);
-        else window.open(endpoint(type, id, 'pdf'), '_blank', 'noopener');
+        else {
+            // Abre y enfoca la pestaña del PDF cuando el navegador lo permite.
+            const tab = window.open('', '_blank');
+            if (!tab) { DigitAppFeedback.message('Permite las pestañas emergentes para ver el PDF.', 'warning'); return; }
+            tab.opener = null;
+            tab.location.href = endpoint(type, id, 'pdf');
+            tab.focus();
+        }
     });
 }());

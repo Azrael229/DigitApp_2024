@@ -36,7 +36,7 @@ try {
     } elseif ($type === 'orden') {
         require_once __DIR__ . '/../ordenes_servicio/common.php';
         $row = os_get($conexion, $id);
-        if (empty($row['sellada'])) throw new InvalidArgumentException('La orden debe estar sellada.');
+        if ($action !== 'pdf' && empty($row['sellada'])) throw new InvalidArgumentException('La orden debe estar sellada.');
         $email = (string) ($row['entrega_correo'] ?? '');
         $number = (string) $row['numero_servicio'];
     } else {

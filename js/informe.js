@@ -605,6 +605,9 @@ function cantidadExactitud(prefijo) {
 // Ajusta las filas visibles sin borrar las mediciones al reducir la cantidad.
 function actualizarPuntosExactitud(tarjeta) {
     const cantidad = cantidadExactitud(tarjeta.dataset.prueba);
+    const cero = document.getElementById(tarjeta.dataset.prueba + '_carga_0');
+    cero.value = '0';
+    cero.readOnly = true;
     const noAplica = tarjeta.querySelector('.prueba-no-aplica').checked;
     tarjeta.querySelectorAll('[data-punto-exacto]').forEach(fila => {
         const oculta = Number(fila.dataset.puntoExacto) > cantidad;

@@ -277,6 +277,10 @@ try {
                 if (!is_string($key) || !preg_match('/^(inspeccion_[1-6]_(estado|observacion|resultado)|(?:inicial|final)_(?:repetibilidad|excentricidad|exactitud)_[a-z0-9_]+|cierre_servicio)$/D', $key)
                     || !is_string($value) || strlen($value) > 20000) throw new InvalidArgumentException('Un campo del informe no es válido.');
             }
+            foreach (['inicial', 'final'] as $fase) {
+                $campoCero = "{$fase}_exactitud_carga_0";
+                if (array_key_exists($campoCero, $data)) $data[$campoCero] = '0';
+            }
             if (!$edicionAprobada && !empty($data['direccion_id']) && !informe_rows($db, 'SELECT id FROM empresa_direcciones WHERE id=? AND empresa_id=?', 'ii', [(int) $data['direccion_id'], (int) $source['empresa_id']])) {
                 throw new InvalidArgumentException('La dirección no pertenece a la empresa de la orden.');
             }

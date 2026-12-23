@@ -270,6 +270,7 @@ const registroInforme = (() => {
             const control = form.elements.namedItem(name);
             if (!control || typeof value !== 'string') return;
             if (control.type === 'checkbox') control.checked = value === '1';
+            else if (control.matches('[id$="_exactitud_carga_0"]')) control.value = '0';
             else control.value = control.matches('[data-medida-bascula]') ? DigitAppMeasure.format(value) : value;
         });
         document.querySelectorAll('[data-prueba$="_exactitud"]').forEach(actualizarPuntosExactitud);
