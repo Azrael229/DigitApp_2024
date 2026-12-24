@@ -229,16 +229,19 @@
 }
 
 .catalogo-directory-table .catalogo-col-date { width: 140px; }
-.catalogo-directory-table .catalogo-col-code { width: 190px; }
-.catalogo-directory-table .catalogo-col-category { width: 105px; }
-.catalogo-directory-table .catalogo-col-description { width: 420px; }
+.catalogo-directory-table .catalogo-col-code { width: 150px; }
+.catalogo-directory-table .catalogo-col-category { width: 135px; }
+.catalogo-directory-table .catalogo-col-brand { width: 150px; }
+.catalogo-directory-table .catalogo-col-model { width: 145px; }
+.catalogo-directory-table .catalogo-col-description { width: 360px; }
 .catalogo-directory-table .catalogo-col-unit { width: 105px; }
 .catalogo-directory-table .catalogo-col-currency { width: 100px; }
 .catalogo-directory-table .catalogo-col-origin { width: 115px; }
 .catalogo-directory-table .catalogo-col-provider { width: 230px; }
-.catalogo-directory-table .catalogo-col-money { width: 155px; }
+.catalogo-directory-table .catalogo-col-money { width: 135px; }
 .catalogo-directory-table .catalogo-col-status { width: 110px; }
 .catalogo-directory-table .table-action-column { width: 115px; }
+.catalogo-productos-table .catalogo-col-category { white-space: nowrap; }
 
 .empresa-directory-table :is(.empresa-col-ciudad, .empresa-col-municipio, .empresa-col-estado) {
     min-width: 165px;
@@ -288,6 +291,14 @@
 .table-text-wrap {
     white-space: normal;
     overflow-wrap: break-word;
+}
+
+.table-text-wrap-3-lines {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
 }
 
 .empresa-text-wrap {

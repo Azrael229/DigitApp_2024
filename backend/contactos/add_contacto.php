@@ -106,9 +106,10 @@ if ($recibioDepartamento && $_POST['id_departamento'] !== '') {
     }
 
     $consultaDepartamento = $conexion->prepare(
-        'SELECT id FROM catalogo_departamentos WHERE id = ? AND activo = 1 LIMIT 1'
+        'SELECT id FROM catalogo_departamentos WHERE id = ? AND (activo = 1 OR id =
+            (SELECT id_departamento FROM contactos WHERE id = ?)) LIMIT 1'
     );
-    $consultaDepartamento->bind_param('i', $idDepartamento);
+    $consultaDepartamento->bind_param('ii', $idDepartamento, $idContacto);
     $consultaDepartamento->execute();
     $departamentoValido = $consultaDepartamento->get_result()->fetch_assoc();
     $consultaDepartamento->close();

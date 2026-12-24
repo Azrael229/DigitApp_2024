@@ -39,11 +39,14 @@ $consultaDirecciones->execute();
 $direcciones = $consultaDirecciones->get_result()->fetch_all(MYSQLI_ASSOC);
 $consultaDirecciones->close();
 
+$equipoConsultaId = max(0, (int) $equipoId);
 $descripciones = $conexion->query(
-    'SELECT id, nombre, tipo_equipo FROM catalogo_descripciones_equipo WHERE activo = 1 ORDER BY nombre ASC'
+    "SELECT id, nombre, tipo_equipo FROM catalogo_descripciones_equipo WHERE activo = 1 OR id =
+        (SELECT descripcion_id FROM empresa_equipos WHERE id = {$equipoConsultaId} AND empresa_id = " . (int) $empresaId . ") ORDER BY nombre ASC"
 )->fetch_all(MYSQLI_ASSOC);
 $marcas = $conexion->query(
-    'SELECT id, nombre FROM catalogo_marcas_equipo WHERE activo = 1 ORDER BY nombre ASC'
+    "SELECT id, nombre FROM catalogo_marcas_equipo WHERE activo = 1 OR id =
+        (SELECT marca_id FROM empresa_equipos WHERE id = {$equipoConsultaId} AND empresa_id = " . (int) $empresaId . ") ORDER BY nombre ASC"
 )->fetch_all(MYSQLI_ASSOC);
 
 $equipo = null;

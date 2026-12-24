@@ -32,7 +32,7 @@ try {
 
     if ($action === 'list') {
         $result = ['data' => ov_rows($conexion, 'SELECT os.id, os.numero_servicio,
-            os.fecha_generacion, os.tipo, os.estatus, os.version,
+            os.fecha_generacion, os.fecha_programacion, o.descripcion_corta, os.tipo, os.estatus, os.version,
             COALESCE(ct.nombre, os.entrega_contacto) AS entrega_contacto,
             os.updated_at, (s.orden_servicio_id IS NOT NULL) AS sellada, s.datos AS sello_datos, ov.id AS orden_venta_id, ov.numero_venta,
             ov.empresa_id,
@@ -40,6 +40,7 @@ try {
             FROM ordenes_servicio os
             LEFT JOIN orden_servicio_sellos s ON s.orden_servicio_id = os.id
             JOIN ordenes_venta ov ON ov.id = os.orden_venta_id
+            LEFT JOIN oportunidades_comerciales o ON o.id = ov.oportunidad_id
             LEFT JOIN empresas e ON e.id_e = ov.empresa_id
             LEFT JOIN contactos ct ON ct.id = COALESCE(os.entrega_contacto_id, ov.contacto_id)
             ORDER BY os.created_at DESC, os.id DESC')];
@@ -211,6 +212,8 @@ try {
     } else {
         $id = ov_id($input['id'] ?? '', true);
         $generationDate = ov_date($input['fecha_generacion'] ?? '');
+        $scheduledDate = trim((string) ($input['fecha_programacion'] ?? ''));
+        $scheduledDate = $scheduledDate === '' ? null : ov_date($scheduledDate);
         $type = (string) ($input['tipo'] ?? '');
         $status = (string) ($input['estatus'] ?? 'pendiente');
         if (!isset(OS_TIPOS[$type])) {
@@ -274,26 +277,26 @@ try {
         $deliveryAddress = $isServicomDelivery ? OS_SERVICOM_DELIVERY_ADDRESS : os_address($delivery);
 
         if ($old) {
-            ov_query($conexion, 'UPDATE ordenes_servicio SET fecha_generacion = ?, tipo = ?,
+            ov_query($conexion, 'UPDATE ordenes_servicio SET fecha_generacion = ?, fecha_programacion = ?, tipo = ?,
                 estatus = ?, entrega_direccion_id = ?, entrega_contacto_id = ?,
                 entrega_contacto = ?, entrega_puesto = ?, entrega_departamento = ?,
                 entrega_telefono = ?, entrega_correo = ?,
                 entrega_direccion = ?, instrucciones = ?, trabajos_realizados = ?, notas = ?,
-                updated_at = CURRENT_TIMESTAMP, version = version + 1 WHERE id = ?', ('sss' . 'ii' . str_repeat('s', 9) . 'i'),
-                [$generationDate, $type, $status, $deliveryAddressId, $deliveryContactId,
+                updated_at = CURRENT_TIMESTAMP, version = version + 1 WHERE id = ?', ('ssss' . 'ii' . str_repeat('s', 9) . 'i'),
+                [$generationDate, $scheduledDate, $type, $status, $deliveryAddressId, $deliveryContactId,
                 $deliveryContact, $deliveryPosition, $deliveryDepartment, $deliveryPhone, $deliveryEmail,
                 $deliveryAddress, $instructions, $work, $notes, $id])->close();
         } else {
             $number = reservarFolioComercial($conexion, 'OS', $generationDate);
             ov_query($conexion, 'INSERT INTO ordenes_servicio
-                (numero_servicio, orden_venta_id, fecha_generacion, tipo, estatus,
+                (numero_servicio, orden_venta_id, fecha_generacion, fecha_programacion, tipo, estatus,
                  fiscal_razon_social, fiscal_rfc, fiscal_regimen, fiscal_direccion,
                  entrega_direccion_id, entrega_contacto_id,
                  entrega_contacto, entrega_puesto, entrega_departamento,
                  entrega_telefono, entrega_correo, entrega_direccion,
                  instrucciones, trabajos_realizados, notas)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ('si' . str_repeat('s', 7) . 'ii' . str_repeat('s', 9)),
-                [$number, $saleOrderId, $generationDate, $type, $status,
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ('si' . str_repeat('s', 8) . 'ii' . str_repeat('s', 9)),
+                [$number, $saleOrderId, $generationDate, $scheduledDate, $type, $status,
                 $source['fiscal']['razon_social'], $source['fiscal']['rfc'],
                 $source['fiscal']['regimen'], $source['fiscal']['direccion'],
                 $deliveryAddressId, $deliveryContactId,

@@ -122,6 +122,13 @@ async function catalogLoadForm() {
     catalogFillSelect(document.getElementById('catalog-category'), result.categories || [], 'Selecciona una categoría', item.categoria_id);
     catalogFillSelect(document.getElementById('catalog-unit'), result.units || [], 'Selecciona una unidad', item.unidad);
     catalogFillSelect(document.getElementById('catalog-provider'), result.providers || [], 'Sin proveedor relacionado', item.proveedor_id);
+    if (catalogType === 'producto') {
+        catalogFillSelect(document.getElementById('catalog-brand'), result.brands || [], 'Sin marca especificada', item.marca_id);
+        document.getElementById('catalog-model').value = item.modelo || '';
+        document.getElementById('catalog-delivery-type').value = item.tiempo_entrega_tipo || '';
+        document.getElementById('catalog-delivery-quantity').value = item.tiempo_entrega_cantidad || '';
+        catalogUpdateDeliveryFields();
+    }
     document.getElementById('catalog-code').value = item.codigo || 'Se asignará al guardar';
     document.getElementById('catalog-version').value = item.version || '';
     document.getElementById('catalog-description').value = item.descripcion || '';
@@ -154,26 +161,47 @@ async function catalogLoadForm() {
     document.getElementById('catalog-save').disabled = false;
 }
 
-// Crea una categoría desde el mismo formulario y la deja seleccionada.
-document.getElementById('catalog-add-category').addEventListener('click', async function () {
-    const input = document.getElementById('catalog-new-category');
-    if (!input.value.trim()) { input.focus(); return; }
-    this.disabled = true;
+// Habilita y valida la cantidad cuando el producto tiene plazo de entrega.
+function catalogUpdateDeliveryFields() {
+    const type = document.getElementById('catalog-delivery-type');
+    const quantity = document.getElementById('catalog-delivery-quantity');
+    if (!type || !quantity) { return; }
+    quantity.disabled = !type.value;
+    quantity.required = Boolean(type.value);
+    if (!type.value) { quantity.value = ''; }
+}
+
+// Crea un elemento del catálogo desde SweetAlert2 y lo deja seleccionado.
+async function catalogPromptAdd(button, title, action, selectId, responseKey, successMessage, extra = {}) {
+    button.disabled = true;
     try {
-        const result = await catalogRequest('category_add', {type: catalogType, name: input.value.trim()}, true);
-        const category = result.category;
-        const select = document.getElementById('catalog-category');
-        let option = Array.from(select.options).find(item => item.value === String(category.id));
-        if (!option) { option = new Option(category.nombre, category.id); select.add(option); }
-        select.value = String(category.id);
-        input.value = '';
-        catalogMessage('Categoría disponible y seleccionada.', true);
+        const name = await DigitAppFeedback.prompt(`Escribe el nombre de ${title.toLowerCase()}:`, {title: `Añadir ${title.toLowerCase()}`});
+        const normalizedName = String(name || '').trim().replace(/\s+/g, ' ');
+        if (!normalizedName) { return; }
+        const result = await catalogRequest(action, {...extra, name: normalizedName}, true);
+        const item = result[responseKey];
+        const select = document.getElementById(selectId);
+        let option = Array.from(select.options).find(candidate => candidate.value === String(item.id));
+        if (!option) { option = new Option(item.nombre, item.id); select.add(option); }
+        select.value = String(item.id);
+        catalogMessage(successMessage, true);
     } catch (error) {
         catalogMessage(error.message);
     } finally {
-        this.disabled = false;
+        button.disabled = false;
     }
+}
+
+document.getElementById('catalog-add-category').addEventListener('click', function () {
+    catalogPromptAdd(this, 'categoría', 'category_add', 'catalog-category', 'category', 'Categoría disponible y seleccionada.', {type: catalogType});
 });
+
+// La marca usa el catálogo compartido con los equipos de las empresas.
+document.getElementById('catalog-add-brand')?.addEventListener('click', function () {
+    catalogPromptAdd(this, 'marca', 'brand_add', 'catalog-brand', 'brand', 'Marca disponible y seleccionada.');
+});
+
+document.getElementById('catalog-delivery-type')?.addEventListener('change', catalogUpdateDeliveryFields);
 
 ['catalog-base-cost', 'catalog-exchange-rate', 'catalog-third-party-cost', 'catalog-discount', 'catalog-shipping-cost', 'catalog-utility']
     .forEach(id => document.getElementById(id)?.addEventListener('input', catalogUpdatePrices));
@@ -194,6 +222,10 @@ document.getElementById('catalog-form').addEventListener('submit', async functio
             type: catalogType, id: catalogId, version: document.getElementById('catalog-version').value,
             category_id: document.getElementById('catalog-category').value,
             provider_id: document.getElementById('catalog-provider').value,
+            brand_id: document.getElementById('catalog-brand')?.value || '',
+            model: document.getElementById('catalog-model')?.value || '',
+            delivery_type: document.getElementById('catalog-delivery-type')?.value || '',
+            delivery_quantity: document.getElementById('catalog-delivery-quantity')?.value || '',
             description: document.getElementById('catalog-description').value,
             unit: document.getElementById('catalog-unit').value,
             currency: document.getElementById('catalog-currency').value,

@@ -13,7 +13,33 @@ $sql = "SELECT c.id_coti, c.cot_numero, c.cot_fecha,
         LEFT JOIN contactos ct ON ct.id = c.contacto_id
         ORDER BY c.id_coti DESC";
 
-$result_cotizaciones = mysqli_query($conexion, $sql);
+$resultado = mysqli_query($conexion, $sql);
+$cotizaciones = $resultado ? $resultado->fetch_all(MYSQLI_ASSOC) : [];
+$resultado?->free();
+
+// Agrupa las descripciones guardadas de cada partida para permitir filtrar conceptos desde el directorio.
+$conceptosPorCotizacion = [];
+$partidasResultado = mysqli_query($conexion, 'SELECT p.cotizacion_id, p.codigo_catalogo, p.descripcion
+    FROM cotizacion_partidas p
+    INNER JOIN cotizaciones c ON c.id_coti = p.cotizacion_id
+    ORDER BY p.cotizacion_id, p.posicion');
+if ($partidasResultado) {
+    while ($partida = mysqli_fetch_assoc($partidasResultado)) {
+        $descripcion = trim(implode(' ', array_filter([
+            trim((string) ($partida['codigo_catalogo'] ?? '')),
+            trim((string) ($partida['descripcion'] ?? '')),
+        ], static fn(string $texto): bool => $texto !== '')));
+        if ($descripcion !== '') {
+            $conceptosPorCotizacion[(int) $partida['cotizacion_id']][] = $descripcion;
+        }
+    }
+    $partidasResultado->free();
+}
+foreach ($cotizaciones as &$cotizacion) {
+    $cotizacion['conceptos'] = implode(' · ', $conceptosPorCotizacion[(int) $cotizacion['id_coti']] ?? []);
+}
+unset($cotizacion);
+$result_cotizaciones = $cotizaciones;
 
 
 mysqli_close($conexion);

@@ -39,7 +39,7 @@ if ($returnUrl !== '' && !preg_match('/^informe\.php(?:\?.*)?$/', $returnUrl)) {
             <input type="hidden" name="referencia" id="referencia" value="">
 
             <div class="row">
-                <div class="col-12 col-md-10 col-lg-8 mx-auto">
+                <div class="col-12 app-form-width">
                     <div class="card mb-4 empresa-form-card">
                         <div class="card-body empresa-card-body">
                             <h5 class="card-title">Información de dirección</h5>

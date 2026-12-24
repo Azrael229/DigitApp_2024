@@ -327,7 +327,7 @@ async function cargarCatalogoComercial() {
            catalogoComercial.set(String(item.codigo).toUpperCase(), item);
            var option = document.createElement('option');
            option.value = item.codigo;
-           option.label = item.descripcion;
+           option.label = [item.descripcion, item.marca, item.modelo].filter(Boolean).join(' · ');
            datalist.appendChild(option);
      });
 }
@@ -341,7 +341,8 @@ function aplicarCatalogoPartida(fila) {
      fila.querySelector('.partida-catalogo-id').value = item ? item.id : '';
      fila.querySelector('.partida-catalogo-tipo').value = item ? item.tipo : '';
      if (!item) { return; }
-     fila.querySelector('.partida-descripcion').value = item.descripcion || '';
+     fila.querySelector('.partida-descripcion').value = [item.descripcion, item.marca, item.modelo]
+          .filter(Boolean).join(' · ');
      var unit = fila.querySelector('.partida-unidad');
      if (item.unidad && !Array.from(unit.options).some(function (option) { return option.value === item.unidad; })) {
           unit.add(new Option(item.unidad, item.unidad));

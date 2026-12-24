@@ -247,7 +247,15 @@ html[data-theme="dark"] .navbar.bg-dark {
         right: auto;
         bottom: 100%;
         left: 0;
-        margin-bottom: 0;
+        margin: 0 0 .35rem;
+        width: 100%;
+        transform: none !important;
+    }
+
+    .app-sidebar .app-sidebar-user > .dropdown-toggle {
+        width: 100%;
+        text-align: left;
+        white-space: normal;
     }
 
     body.app-sidebar-layout {

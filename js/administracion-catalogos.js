@@ -1,0 +1,111 @@
+'use strict';
+
+const catalogAdmin = document.getElementById('catalog-admin');
+const catalogSelect = document.getElementById('admin-catalog-select');
+const catalogBody = document.getElementById('admin-catalog-body');
+let catalogItems = [];
+let catalogLoadId = 0;
+const catalogGroups = {producto: 'Producto', servicio: 'Servicio', bascula: 'Báscula', pesa: 'Pesa'};
+
+// Consulta el catálogo y envía cambios con la sesión actual.
+async function catalogAdminRequest(values, write = false) {
+    const params = new URLSearchParams({...values, ...(write ? {csrf: catalogAdmin.dataset.csrf} : {})});
+    const response = await fetch('../backend/catalogo/administracion.php' + (write ? '' : '?' + params),
+        write ? {method: 'POST', body: params} : {});
+    const data = await response.json();
+    if (!response.ok || data.error) throw new Error(data.error || 'No fue posible completar la operación.');
+    return data;
+}
+
+// Carga las filas sin mostrar respuestas antiguas al cambiar rápidamente de catálogo.
+async function loadAdminCatalog() {
+    const requestId = ++catalogLoadId;
+    catalogItems = [];
+    catalogBody.replaceChildren();
+    document.getElementById('admin-catalog-empty').hidden = true;
+    try {
+        const data = await catalogAdminRequest({catalog: catalogSelect.value});
+        if (requestId !== catalogLoadId) return;
+        catalogItems = data.items;
+        catalogItems.forEach(renderAdminCatalogRow);
+        document.getElementById('admin-catalog-empty').hidden = catalogItems.length > 0;
+    } catch (error) {
+        if (requestId === catalogLoadId) DigitAppFeedback.message(error.message);
+    }
+}
+
+// Presenta las referencias y acciones disponibles para cada opción.
+function renderAdminCatalogRow(item) {
+    const row = catalogBody.insertRow();
+    [item.abreviatura ? item.nombre + ' (' + item.abreviatura + ')' : item.nombre, catalogGroups[item.grupo] || '—', item.asociados].forEach(value => {
+        row.insertCell().textContent = value;
+    });
+    const status = document.createElement('span');
+    status.className = 'badge ' + (Number(item.activo) ? 'bg-success' : 'bg-secondary');
+    status.textContent = Number(item.activo) ? 'Activo' : 'Inactivo';
+    row.insertCell().append(status);
+    const actions = row.insertCell();
+    const actionGroup = document.createElement('div');
+    actionGroup.className = 'catalog-admin-actions';
+    actions.append(actionGroup);
+    [['edit', 'Editar'], ['active', Number(item.activo) ? 'Desactivar' : 'Activar'],
+        ['merge', 'Fusionar'], ['delete', 'Eliminar']].forEach(([action, label]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-sm ' + (action === 'delete' ? 'btn-outline-danger' : 'btn-secondary');
+        button.textContent = label;
+        button.disabled = action === 'delete' && Number(item.asociados) > 0;
+        button.addEventListener('click', () => changeAdminCatalog(action, item));
+        actionGroup.append(button);
+    });
+}
+
+// Solicita los datos necesarios y confirma operaciones sobre referencias.
+async function changeAdminCatalog(action, item = {}) {
+    const catalog = catalogSelect.value;
+    const values = {catalog, action, id: item.id || ''};
+    try {
+        if (action === 'add' || action === 'edit') {
+            const name = await DigitAppFeedback.prompt('Escribe el nombre de la opción.', {
+                title: action === 'add' ? 'Añadir opción' : 'Editar opción', value: item.nombre, maxLength: 100
+            });
+            if (!name?.trim()) return;
+            values.name = name.trim();
+            if (action === 'add' && ['categorias', 'equipos', 'solicitudes'].includes(catalog)) {
+                const groups = catalog !== 'equipos' ? {producto: 'Producto', servicio: 'Servicio'} : {bascula: 'Báscula', pesa: 'Pesa'};
+                const choice = await DigitAppFeedback.select('Selecciona el grupo', groups);
+                if (choice === null) return;
+                values.group = choice;
+            }
+            if (catalog === 'solicitudes') {
+                const abbreviation = await DigitAppFeedback.prompt('Escribe la abreviatura para la descripción corta.', {
+                    title: 'Abreviatura', value: item.abreviatura, maxLength: 20
+                });
+                if (!abbreviation?.trim()) return;
+                values.abbreviation = abbreviation.trim().toUpperCase();
+            }
+        } else if (action === 'active') {
+            values.active = Number(item.activo) ? 0 : 1;
+        } else if (action === 'merge') {
+            const options = catalogItems.filter(other => String(other.id) !== String(item.id) &&
+                Number(other.activo) && other.grupo === item.grupo);
+            if (!options.length) { DigitAppFeedback.message('No hay otra opción activa del mismo grupo.'); return; }
+            const choices = Object.fromEntries(options.map(other => [other.id, other.nombre]));
+            const choice = await DigitAppFeedback.select('Fusionar con', choices, 'Selecciona la opción que conservará los registros asociados.');
+            if (choice === null) return;
+            values.target = choice;
+            if (!await DigitAppFeedback.confirm('Se reasignarán los registros asociados y se desactivará la opción original.')) return;
+        } else if (action === 'delete') {
+            if (!await DigitAppFeedback.confirm('Se eliminará esta opción sin registros asociados.')) return;
+        }
+        await catalogAdminRequest(values, true);
+        DigitAppFeedback.notify('Catálogo actualizado.', 'success');
+        await loadAdminCatalog();
+    } catch (error) {
+        DigitAppFeedback.message(error.message);
+    }
+}
+
+catalogSelect.addEventListener('change', loadAdminCatalog);
+document.getElementById('admin-catalog-add').addEventListener('click', () => changeAdminCatalog('add'));
+loadAdminCatalog();

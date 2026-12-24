@@ -72,7 +72,7 @@ require __DIR__ . '/../construct/header.php';
     <?php endif; ?>
     <div id="mensaje_form_contacto" class="alert d-none mt-4" role="status" aria-live="polite"></div>
 
-    <form id="form_contacto" action="<?= $prefijoRuta ?>backend/contactos/add_contacto.php" method="POST" novalidate>
+    <form id="form_contacto" class="app-form-width" action="<?= $prefijoRuta ?>backend/contactos/add_contacto.php" method="POST" novalidate>
         <input type="hidden" id="contacto_id" name="contacto_id" value="<?= $idContacto && $idContacto > 0 ? (int) $idContacto : '' ?>">
         <input type="hidden" id="contacto_version" name="version" value="">
         <input type="hidden" id="contacto_csrf" name="csrf" value="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
@@ -120,15 +120,10 @@ require __DIR__ . '/../construct/header.php';
                     </div>
                     <div class="row g-4">
                         <div class="col-12 col-md-6">
-                            <label for="id_departamento" class="form-label fw-semibold">Departamento</label>
+                            <div class="d-flex justify-content-between align-items-center gap-2"><label for="id_departamento" class="form-label fw-semibold mb-1">Departamento</label><button class="btn btn-secondary btn-sm" type="button" id="btn_agregar_departamento">Añadir</button></div>
                             <select class="form-select" id="id_departamento" name="id_departamento">
                                 <option value="">Sin departamento asignado</option>
                             </select>
-                            <div class="input-group mt-2">
-                                <input class="form-control" type="text" id="nuevo_departamento" maxlength="100" placeholder="Nuevo departamento">
-                                <button class="btn btn-secondary" type="button" id="btn_agregar_departamento">Agregar</button>
-                            </div>
-                            <div id="estado_departamento" class="empresa-notes-status mt-1" role="status" aria-live="polite"></div>
                         </div>
                         <div class="col-12 col-md-6">
                             <label for="puesto" class="form-label fw-semibold">Puesto</label>
@@ -188,6 +183,6 @@ require __DIR__ . '/../construct/header.php';
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261224-5"></script>
-<script src="<?= $prefijoRuta ?>js/form_contacto.js?v=20261224-5"></script>
+<script src="<?= $prefijoRuta ?>js/form_contacto.js?v=20261226-1"></script>
 
 <?php require __DIR__ . '/../construct/footer.html'; ?>

@@ -32,6 +32,7 @@ try {
     $conexion->set_charset('utf8mb4');
     $result = [];
     if ($action === 'companies') {
+        $result['solicitudes'] = op_rows($conexion, 'SELECT id, grupo, nombre, abreviatura FROM catalogo_solicitudes_comerciales WHERE activo=1 ORDER BY grupo, id');
         $result['companies'] = op_rows($conexion, 'SELECT id_e AS id, empresa FROM empresas ORDER BY empresa, id_e');
     } elseif ($action === 'options') {
         $company = op_id($input['empresa_id'] ?? null);
@@ -56,6 +57,7 @@ try {
             LEFT JOIN usuarios u ON u.id = o.created_by ORDER BY o.created_at DESC, o.id DESC');
     } elseif ($action === 'get') {
         $result['opportunity'] = op_get($conexion, op_id($input['id'] ?? null));
+        $result['solicitudes'] = op_rows($conexion, 'SELECT c.* FROM oportunidad_solicitudes s JOIN catalogo_solicitudes_comerciales c ON c.id=s.solicitud_id WHERE s.oportunidad_id=?', 'i', [$result['opportunity']['id']]);
     } elseif ($action === 'quotes') {
         $op = op_get($conexion, op_id($input['id'] ?? null));
         $result['linked'] = op_rows($conexion, 'SELECT c.*,
@@ -114,6 +116,16 @@ try {
                 throw new InvalidArgumentException('La fecha no es válida.');
             }
             $short = trim((string) ($input['descripcion_corta'] ?? ''));
+            $selection = json_decode((string) ($input['solicitudes'] ?? '[]'), true);
+            if (!is_array($selection) || count($selection) > 100) throw new InvalidArgumentException('Selección de solicitudes inválida.');
+            $selection = array_values(array_unique(array_map(static fn($value) => op_id($value), $selection)));
+            if ($selection) {
+                $placeholders = implode(',', array_fill(0, count($selection), '?'));
+                $existing = $id ? array_column(op_rows($conexion, 'SELECT solicitud_id FROM oportunidad_solicitudes WHERE oportunidad_id=?', 'i', [$id]), 'solicitud_id') : [];
+                $valid = op_rows($conexion, "SELECT id FROM catalogo_solicitudes_comerciales WHERE id IN ({$placeholders}) AND activo=1", str_repeat('i', count($selection)), $selection);
+                $allowed = array_unique(array_merge(array_column($valid, 'id'), $existing));
+                if (array_diff($selection, $allowed)) throw new InvalidArgumentException('Una solicitud ya no está disponible.');
+            }
             $long = trim((string) ($input['descripcion_larga'] ?? ''));
             if (mb_strlen($short, 'UTF-8') > 150 || strlen($long) > 60000) {
                 throw new InvalidArgumentException('La descripción excede la longitud permitida.');
@@ -139,6 +151,10 @@ try {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', 'ssiiissssii',
                     [$numeroOportunidad, $date, $company, $contact, $address, $short, $long, $amount, $status, $actor, $actor])->close();
                 $id = (int) $conexion->insert_id;
+            }
+            op_query($conexion, 'DELETE FROM oportunidad_solicitudes WHERE oportunidad_id=?', 'i', [$id])->close();
+            foreach ($selection as $requestId) {
+                op_query($conexion, 'INSERT INTO oportunidad_solicitudes (oportunidad_id, solicitud_id) VALUES (?,?)', 'ii', [$id, $requestId])->close();
             }
             sincronizarEstatusOportunidadCotizaciones($conexion, $id);
         } else {

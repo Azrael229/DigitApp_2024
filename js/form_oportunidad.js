@@ -14,6 +14,73 @@
     let busy = false;
     let dirty = false;
     let initialized = false;
+    const shortField = document.getElementById('op-corta');
+    let catalog = [];
+    let selected = new Set();
+    let generatedShort = '';
+    let manualShort = false;
+    // Muestra las opciones seleccionables de cada grupo sin perder su estado.
+    function renderRequests() {
+        ['producto', 'servicio'].forEach(group => {
+            const toggle = document.getElementById('op-' + group + 's');
+            const container = document.getElementById('op-' + group + '-opciones');
+            container.hidden = toggle.getAttribute('aria-checked') !== 'true';
+            container.replaceChildren();
+            if (container.hidden) return;
+            catalog.filter(item => item.grupo === group).forEach(item => {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'op-request-option op-request-category';
+                option.setAttribute('role', 'checkbox');
+                option.setAttribute('aria-checked', String(selected.has(String(item.id))));
+                const indicator = document.createElement('span');
+                indicator.className = 'op-request-indicator';
+                indicator.setAttribute('aria-hidden', 'true');
+                // Un único clic alterna el estado visual y la selección de la categoría.
+                option.addEventListener('click', () => {
+                    const checked = !selected.has(String(item.id));
+                    if (checked) selected.add(String(item.id)); else selected.delete(String(item.id));
+                    option.setAttribute('aria-checked', String(checked));
+                    updateShort();
+                    if (initialized) dirty = true;
+                });
+                option.append(indicator, document.createTextNode(item.nombre));
+                container.append(option);
+            });
+        });
+    }
+    // Actualiza los códigos y conserva la edición manual cuando el usuario modifica la descripción.
+    function updateShort() {
+        const previous = generatedShort;
+        generatedShort = ['producto', 'servicio'].map(group => {
+            const names = catalog.filter(item => item.grupo === group && selected.has(String(item.id)))
+                .map(item => item.abreviatura);
+            return names.length ? (group === 'producto' ? 'PROD ' : 'SER ') + names.join(', ') : '';
+        }).filter(Boolean).join(' / ');
+        if (manualShort) {
+            if (!previous) {
+                shortField.value = [generatedShort, shortField.value.trim()].filter(Boolean).join(' / ').slice(0, 150);
+            } else if (shortField.value.startsWith(previous)) {
+                const suffix = shortField.value.slice(previous.length);
+                shortField.value = [generatedShort, suffix.replace(/^\s*\/\s*/, '')].filter(Boolean).join(' / ').slice(0, 150);
+            }
+            return;
+        }
+        shortField.value = generatedShort.slice(0, 150);
+    }
+    ['producto', 'servicio'].forEach(group => {
+        const toggle = document.getElementById('op-' + group + 's');
+        // Alterna el grupo al primer clic y despliega sus categorías.
+        toggle.addEventListener('click', () => {
+            const checked = toggle.getAttribute('aria-checked') !== 'true';
+            toggle.setAttribute('aria-checked', String(checked));
+            if (!checked) catalog.filter(item => item.grupo === group).forEach(item => selected.delete(String(item.id)));
+            renderRequests(); updateShort();
+            if (initialized) dirty = true;
+        });
+    });
+    // Permite editar directamente la descripción sugerida.
+    shortField.addEventListener('input', () => { manualShort = true; });
     // Recarga contactos y direcciones de la empresa, descartando respuestas obsoletas.
     async function loadOptions(contactId = '', addressId = '') {
         const current = ++requestNumber;
@@ -40,10 +107,24 @@
             Op.request('companies'), page.dataset.id ? Op.request('get', {id: page.dataset.id}) : Promise.resolve(null)
         ]);
         const selectedCompany = result ? result.opportunity.empresa_id : page.dataset.empresaId;
+        catalog = companies.solicitudes || [];
+        selected = new Set((result?.solicitudes || []).map(item => String(item.id)));
+        ['producto', 'servicio'].forEach(group => {
+            document.getElementById('op-' + group + 's').setAttribute('aria-checked',
+                String((result?.solicitudes || []).some(item => item.grupo === group)));
+        });
+        (result?.solicitudes || []).forEach(item => {
+            if (!catalog.some(c => String(c.id) === String(item.id))) catalog.push(item);
+        });
+        renderRequests();
         Op.select(company, companies.companies.map(c => ({id: c.id, text: c.empresa})), 'Seleccionar empresa', selectedCompany || '');
         if (result) {
             const op = result.opportunity;
             ['fecha', 'estatus', 'descripcion_corta', 'descripcion_larga', 'importe', 'version'].forEach(name => { form.elements[name].value = op[name] == null ? '' : op[name]; });
+            updateShort();
+            const savedShort = op.descripcion_corta || '';
+            manualShort = savedShort !== generatedShort;
+            shortField.value = savedShort;
             document.getElementById('op-auditoria').textContent = Op.audit(op);
             await loadOptions(op.contacto_id, op.direccion_id);
         } else if (company.value) {
@@ -66,6 +147,7 @@
         if (busy || loading || !initialized || !form.reportValidity()) { return; }
         busy = true; save.disabled = true;
         const params = Object.fromEntries(new FormData(form));
+        params.solicitudes = JSON.stringify([...selected]);
         // Los selects deshabilitados por falta de empresa se representan como vacíos.
         params.contacto_id = contact.value; params.direccion_id = address.value;
         fields.disabled = true;

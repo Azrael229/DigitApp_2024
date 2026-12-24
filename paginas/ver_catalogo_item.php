@@ -46,6 +46,11 @@ require __DIR__ . '/../construct/header.php';
         <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Código</div><div class="empresa-data-value"><?= catalogo_escape($item['codigo']) ?></div></div>
         <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Categoría</div><div class="empresa-data-value"><?= catalogo_escape($item['categoria']) ?></div></div>
         <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Unidad</div><div class="empresa-data-value"><?= catalogo_escape($item['unidad']) ?></div></div>
+        <?php if ($catalogType === 'producto'): ?>
+        <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Marca</div><div class="empresa-data-value"><?= catalogo_escape($item['marca'] ?: 'Sin marca especificada') ?></div></div>
+        <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Modelo</div><div class="empresa-data-value"><?= catalogo_escape($item['modelo'] ?: 'Sin modelo especificado') ?></div></div>
+        <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Tiempo de entrega</div><div class="empresa-data-value"><?= $item['tiempo_entrega_tipo'] === 'dias' ? (int) $item['tiempo_entrega_cantidad'] . ' días' : ($item['tiempo_entrega_tipo'] === 'semanas' ? (int) $item['tiempo_entrega_cantidad'] . ' semanas' : 'Sin especificar') ?></div></div>
+        <?php endif; ?>
         <div class="col-12 empresa-data-field"><div class="empresa-data-label">Descripción</div><div class="empresa-data-value"><?= nl2br(catalogo_escape($item['descripcion'])) ?></div></div>
         <div class="col-md-8 empresa-data-field"><div class="empresa-data-label">Proveedor directo</div><div class="empresa-data-value"><?= catalogo_escape($item['proveedor'] ?: 'Sin proveedor relacionado') ?></div></div>
         <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Estatus</div><div class="empresa-data-value"><span class="badge <?= (int) $item['activo'] ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= (int) $item['activo'] ? 'Activo' : 'Inactivo' ?></span></div></div>

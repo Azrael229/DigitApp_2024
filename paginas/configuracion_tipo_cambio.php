@@ -25,6 +25,7 @@ require __DIR__ . '/../construct/header.php';
 
     <div id="exchange-rate-message" class="visually-hidden" role="status" aria-live="polite">Consultando la tasa vigente...</div>
 
+    <div class="app-form-width">
     <section class="card mb-4 empresa-form-card">
         <div class="card-body empresa-card-body p-4">
             <div class="mb-4">
@@ -54,6 +55,7 @@ require __DIR__ . '/../construct/header.php';
             </form>
         </div>
     </section>
+    </div>
 </main>
 <script src="../js/catalogo-tipo-cambio.js?v=20261224-5"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

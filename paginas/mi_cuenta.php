@@ -8,7 +8,7 @@ require __DIR__ . '/../construct/header.php';
         <h1 class="app-page-header-title"><?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?></h1>
     </header>
 
-<div class="container mt-5 mb-5 contain shadow-lg auth-section" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
+<div class="container mt-5 mb-5 contain shadow-lg auth-section app-form-width" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
 
     <div id="cuenta-mensaje" class="alert d-none mt-4" role="status"></div>
     <?php if (isset($_GET['cambio'])): ?>

@@ -33,6 +33,7 @@ $esAdministrador = ($authUser['rol'] ?? '') === 'administrador';
                             <th scope="col" class="cot-col-number">NÚMERO</th>
                             <th scope="col" class="cot-col-company table-razon-social-column">RAZÓN SOCIAL</th>
                             <th scope="col" class="cot-col-contact table-contacto-column">CONTACTO</th>
+                            <th scope="col" class="cot-col-concepts">CONCEPTOS</th>
                             <th scope="col" class="cot-col-email">CORREO ELECTRÓNICO</th>
                             <th scope="col" class="cot-col-amount">IMPORTE SIN IVA</th>
                             <th scope="col" class="cot-col-status">ESTATUS</th>
@@ -51,6 +52,7 @@ $esAdministrador = ($authUser['rol'] ?? '') === 'administrador';
                             </td>
                             <td class="cot-col-company table-razon-social-column"><div class="table-text-wrap"><?= htmlspecialchars((string) ($row_coti['cot_empresa'] ?? ''), ENT_QUOTES, 'UTF-8') ?></div></td>
                             <td class="cot-col-contact table-contacto-column"><div class="table-text-wrap"><?= htmlspecialchars((string) ($row_coti['cot_contacto'] ?? ''), ENT_QUOTES, 'UTF-8') ?></div></td>
+                            <td class="cot-col-concepts"><div class="table-text-wrap table-text-wrap-3-lines" title="<?= htmlspecialchars((string) ($row_coti['conceptos'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string) (($row_coti['conceptos'] ?? '') ?: 'Sin partidas registradas'), ENT_QUOTES, 'UTF-8') ?></div></td>
                             <td class="cot-col-email table-nowrap"><?= htmlspecialchars((string) (($row_coti['cot_correo'] ?? '') ?: 'Sin correo'), ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="cot-col-amount" data-order="<?= htmlspecialchars(number_format((float) $row_coti['cot_subtotal'], 2, '.', ''), ENT_QUOTES, 'UTF-8') ?>">$ <?= htmlspecialchars(number_format((float) $row_coti['cot_subtotal'], 2, '.', ' '), ENT_QUOTES, 'UTF-8') ?></td>
                             <?php $estatusClave = cotizacionEstatusClave($row_coti['cot_status'] ?? ''); ?>
@@ -87,5 +89,5 @@ $esAdministrador = ($authUser['rol'] ?? '') === 'administrador';
 <script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
 <script src="<?= $prefijoRuta ?>js/cotizaciones-status.js?v=20261003-1"></script>
 <?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261224-5"></script><?php endif; ?>
-<script src="<?= $prefijoRuta ?>js/tablaCotizacion.js?v=20261224-5"></script>
+<script src="<?= $prefijoRuta ?>js/tablaCotizacion.js?v=20261225-1"></script>
 <?php  require (__DIR__ . "/../construct/footer.html")   ?>

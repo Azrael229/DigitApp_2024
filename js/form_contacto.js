@@ -14,9 +14,7 @@ var botonCancelarContacto = document.getElementById('btn_cancelar_contacto');
 var retornoInformeContacto = contenedorFormularioContacto.dataset.returnUrl || '';
 var campoTelefonoContacto = document.getElementById('contacto_cel');
 var campoCorreoContacto = document.getElementById('contacto_email');
-var entradaDepartamento = document.getElementById('nuevo_departamento');
 var botonAgregarDepartamento = document.getElementById('btn_agregar_departamento');
-var estadoDepartamento = document.getElementById('estado_departamento');
 
 // Muestra mensajes del formulario sin insertar texto remoto como HTML.
 function mostrarMensajeContacto(texto, tipo) {
@@ -137,45 +135,35 @@ function cargarCatalogoDepartamentos(valorSeleccionado) {
         });
 }
 
-// Crea un departamento en el catálogo vigente y lo selecciona sin abandonar el formulario.
-function agregarDepartamentoManual() {
-    var nombre = entradaDepartamento.value.trim().replace(/\s+/g, ' ');
-    if (!nombre) {
-        estadoDepartamento.textContent = 'Escribe el nombre del departamento.';
-        estadoDepartamento.className = 'empresa-notes-status empresa-notes-status-error mt-1';
-        entradaDepartamento.focus();
-        return;
-    }
+// Crea un departamento desde el modal compartido y lo deja seleccionado.
+async function agregarDepartamentoManual() {
     botonAgregarDepartamento.disabled = true;
-    estadoDepartamento.textContent = 'Guardando...';
-    fetch('../backend/contactos/query_catalogo_departamentos.php', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
-        body: new URLSearchParams({nombre: nombre, csrf: document.getElementById('contacto_csrf').value})
-    })
-        .then(function (respuesta) { return respuesta.json().then(function (datos) { return {respuesta: respuesta, datos: datos}; }); })
-        .then(function (resultado) {
-            if (!resultado.respuesta.ok || resultado.datos.error) {
-                throw new Error(resultado.datos.error || 'No fue posible guardar el departamento.');
-            }
-            var departamento = resultado.datos.departamento;
-            var opcion = selectorDepartamento.querySelector('option[value="' + departamento.id + '"]');
-            if (!opcion) {
-                opcion = document.createElement('option');
-                opcion.value = departamento.id;
-                selectorDepartamento.appendChild(opcion);
-            }
-            opcion.textContent = departamento.nombre;
-            selectorDepartamento.value = String(departamento.id);
-            entradaDepartamento.value = '';
-            estadoDepartamento.textContent = '';
-            DigitAppFeedback.notify(departamento.nombre + ' quedó disponible y seleccionado.', 'success');
-        })
-        .catch(function (error) {
-            estadoDepartamento.textContent = '';
-            DigitAppFeedback.message(error.message);
-        })
-        .finally(function () { botonAgregarDepartamento.disabled = false; });
+    try {
+        var nombreIngresado = await DigitAppFeedback.prompt('Escribe el nombre del departamento:', {title: 'Añadir departamento'});
+        var nombre = String(nombreIngresado || '').trim().replace(/\s+/g, ' ');
+        if (!nombre) return;
+        var respuesta = await fetch('../backend/contactos/query_catalogo_departamentos.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+            body: new URLSearchParams({nombre: nombre, csrf: document.getElementById('contacto_csrf').value})
+        });
+        var datos = await respuesta.json();
+        if (!respuesta.ok || datos.error) throw new Error(datos.error || 'No fue posible guardar el departamento.');
+        var departamento = datos.departamento;
+        var opcion = selectorDepartamento.querySelector('option[value="' + departamento.id + '"]');
+        if (!opcion) {
+            opcion = document.createElement('option');
+            opcion.value = departamento.id;
+            selectorDepartamento.appendChild(opcion);
+        }
+        opcion.textContent = departamento.nombre;
+        selectorDepartamento.value = String(departamento.id);
+        DigitAppFeedback.notify(departamento.nombre + ' quedó disponible y seleccionado.', 'success');
+    } catch (error) {
+        DigitAppFeedback.message(error.message);
+    } finally {
+        botonAgregarDepartamento.disabled = false;
+    }
 }
 
 // Carga los datos de edicion desde el endpoint especifico del nuevo modelo.
@@ -218,6 +206,10 @@ function cargarContactoParaEdicion(idContacto) {
             }));
             if (empresaRetorno) {
                 aplicarRetornoEmpresa(empresaRetorno, contacto.empresas);
+            }
+            if (contacto.id_departamento && !Array.from(selectorDepartamento.options).some(
+                opcion => String(opcion.value) === String(contacto.id_departamento))) {
+                selectorDepartamento.add(new Option(contacto.departamento || 'Departamento inactivo', contacto.id_departamento));
             }
             selectorDepartamento.value = contacto.id_departamento || '';
             tituloFormularioContacto.textContent = 'Editar contacto';
@@ -273,12 +265,6 @@ formularioContacto.addEventListener('submit', function (evento) {
     campo.addEventListener('input', function () { campoTelefonoContacto.setCustomValidity(''); });
 });
 botonAgregarDepartamento.addEventListener('click', agregarDepartamentoManual);
-entradaDepartamento.addEventListener('keydown', function (evento) {
-    if (evento.key === 'Enter') {
-        evento.preventDefault();
-        agregarDepartamentoManual();
-    }
-});
 
 var idContacto = contenedorFormularioContacto.dataset.contactId;
 var empresaContextual = contenedorFormularioContacto.dataset.contextCompanyId;

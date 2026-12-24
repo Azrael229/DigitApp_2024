@@ -9,7 +9,6 @@ require __DIR__ . '/../construct/header.php';
     <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
     <div class="app-page-header-tools">
         <div class="app-page-header-actions">
-            <a href="form_oportunidad.php" class="btn btn-success"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva oportunidad</a>
             <a href="tablaCotizaciones.php" class="btn btn-secondary"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Cotizaciones</a>
         </div>
     </div>

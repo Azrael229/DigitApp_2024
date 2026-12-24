@@ -9,7 +9,12 @@
 }
 
 .cotizaciones-directory-table {
-    min-width: 1460px !important;
+    min-width: 1800px !important;
+}
+
+.cotizaciones-directory-table .cot-col-concepts {
+    width: 380px;
+    min-width: 320px;
 }
 
 .cotizaciones-directory-table .cot-col-number {

@@ -51,7 +51,7 @@ if ($contactoRetornoId === false || $contactoRetornoId === null || $contactoReto
     $contactoRetornoId = null;
 }
 $version = filter_var($_POST['version'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-$rol = valorPost('rol');
+$rol = $esEdicion ? valorPost('rol') : 'Prospecto';
 $estatus = valorPost('estatus');
 $telefonoEntrada = valorPost('telefono_principal');
 $telefono = $telefonoEntrada === null ? null : normalizarTelefonoMX($telefonoEntrada);

@@ -84,8 +84,11 @@ try {
     $conexion->set_charset('utf8mb4');
 
     if ($method === 'GET' && $action === 'quote_items') {
-        $result = ['items' => catalogo_rows($conexion, 'SELECT id, tipo, codigo, descripcion, unidad, precio_publico
-            FROM catalogo_items_comerciales WHERE activo = 1 ORDER BY codigo, id')];
+        $result = ['items' => catalogo_rows($conexion, 'SELECT i.id, i.tipo, i.codigo, i.descripcion, i.unidad, i.precio_publico,
+            m.nombre AS marca, i.modelo
+            FROM catalogo_items_comerciales i
+            LEFT JOIN catalogo_marcas_equipo m ON m.id = i.marca_id
+            WHERE i.activo = 1 ORDER BY i.codigo, i.id')];
     } elseif ($method === 'GET' && $action === 'form') {
         $type = (string) ($input['type'] ?? '');
         if (!in_array($type, CATALOGO_TIPOS, true)) {
@@ -97,8 +100,14 @@ try {
             throw new OutOfBoundsException('El registro solicitado no existe.');
         }
         $exchangeSetting = catalogo_rows($conexion, 'SELECT tipo_cambio_usd_mxn FROM catalogo_configuracion_costos WHERE id = 1');
-        $result = ['item' => $item, 'categories' => catalogo_categories($conexion, $type),
+        $categories = catalogo_categories($conexion, $type, false);
+        $categories = array_values(array_filter($categories, static fn(array $row): bool =>
+            (bool) $row['activo'] || ($item && (int) $row['id'] === (int) $item['categoria_id'])));
+        $result = ['item' => $item, 'categories' => $categories,
             'providers' => catalogo_providers($conexion), 'units' => CATALOGO_UNIDADES,
+            'brands' => $type === 'producto' ? catalogo_rows($conexion,
+                'SELECT id, nombre FROM catalogo_marcas_equipo WHERE activo = 1 OR id = ? ORDER BY nombre',
+                'i', [(int) ($item['marca_id'] ?? 0)]) : [],
             'exchange_rate' => $exchangeSetting[0]['tipo_cambio_usd_mxn'] ?? null];
     } elseif ($method === 'GET' && $action === 'exchange_rate') {
         $settings = catalogo_rows($conexion, 'SELECT tipo_cambio_usd_mxn, fuente, fecha_vigencia, updated_by, version
@@ -156,6 +165,17 @@ try {
         $conexion->commit();
         $transaction = false;
         $result = ['rate' => $rate, 'product_count' => count($items)];
+    } elseif ($method === 'POST' && $action === 'brand_add') {
+        $name = catalogo_text($input['name'] ?? '', 100, 'El nombre de la marca', true);
+        catalogo_query($conexion, 'INSERT INTO catalogo_marcas_equipo (nombre, activo) VALUES (?, 1)
+            ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), activo = 1', 's', [$name])->close();
+        $brandId = (int) $conexion->insert_id;
+        $brands = catalogo_rows($conexion, 'SELECT id, nombre FROM catalogo_marcas_equipo WHERE id = ? AND activo = 1',
+            'i', [$brandId]);
+        if (!$brands) {
+            throw new RuntimeException('No se pudo recuperar la marca agregada.');
+        }
+        $result = ['brand' => $brands[0]];
     } elseif ($method === 'POST' && $action === 'category_add') {
         $type = (string) ($input['type'] ?? '');
         if (!in_array($type, CATALOGO_TIPOS, true)) {
@@ -187,6 +207,22 @@ try {
         $version = catalogo_id($input['version'] ?? '', true);
         $categoryId = catalogo_id($input['category_id'] ?? null);
         $providerId = catalogo_id($input['provider_id'] ?? '', true);
+        $brandId = $type === 'producto' ? catalogo_id($input['brand_id'] ?? '', true) : null;
+        $model = $type === 'producto' ? catalogo_text($input['model'] ?? '', 100, 'El modelo') : null;
+        $deliveryType = $type === 'producto' ? trim((string) ($input['delivery_type'] ?? '')) : '';
+        $deliveryQuantity = null;
+        if ($type === 'producto' && $deliveryType !== '') {
+            if (!in_array($deliveryType, ['dias', 'semanas'], true)) {
+                throw new InvalidArgumentException('Selecciona días o semanas para el tiempo de entrega.');
+            }
+            $deliveryQuantity = filter_var($input['delivery_quantity'] ?? null, FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 1, 'max_range' => 65535]]);
+            if ($deliveryQuantity === false) {
+                throw new InvalidArgumentException('El plazo debe ser un número entre 1 y 65 535.');
+            }
+        } else {
+            $deliveryType = null;
+        }
         $description = catalogo_text($input['description'] ?? '', 10000, 'La descripción', true);
         $unit = catalogo_text($input['unit'] ?? '', 30, 'La unidad', true);
         if (!in_array($unit, CATALOGO_UNIDADES, true)) {
@@ -206,13 +242,19 @@ try {
         $utility = (float) catalogo_money($input['utility_value'] ?? '0', 'La utilidad', true);
         $active = (string) ($input['active'] ?? '1') === '0' ? 0 : 1;
         $categories = catalogo_rows($conexion, 'SELECT id, clave FROM catalogo_categorias_comerciales
-            WHERE id = ? AND tipo = ? AND activo = 1', 'is', [$categoryId, $type]);
+            WHERE id = ? AND tipo = ? AND (activo = 1 OR id = (SELECT categoria_id FROM catalogo_items_comerciales WHERE id = ?))',
+            'isi', [$categoryId, $type, $id ?? 0]);
         if (!$categories) {
             throw new InvalidArgumentException('Selecciona una categoría vigente.');
         }
         if ($providerId !== null && !catalogo_rows($conexion, 'SELECT id_e FROM empresas
             WHERE id_e = ? AND rol IN (\'Proveedor\', \'Cliente-Proveedor\')', 'i', [$providerId])) {
             throw new InvalidArgumentException('El proveedor seleccionado no está disponible.');
+        }
+        if ($brandId !== null && !catalogo_rows($conexion,
+            'SELECT id FROM catalogo_marcas_equipo WHERE id = ? AND (activo = 1 OR id =
+                (SELECT marca_id FROM catalogo_items_comerciales WHERE id = ?))', 'ii', [$brandId, $id ?? 0])) {
+            throw new InvalidArgumentException('La marca seleccionada no está disponible.');
         }
         if ($thirdParty && $providerId === null) {
             throw new InvalidArgumentException('Selecciona el proveedor del servicio de un tercero.');
@@ -291,6 +333,9 @@ try {
             catalogo_query($conexion, 'UPDATE catalogo_items_comerciales SET codigo = ? WHERE id = ?',
                 'si', [$code, $id])->close();
         }
+        catalogo_query($conexion, 'UPDATE catalogo_items_comerciales
+            SET marca_id = ?, modelo = ?, tiempo_entrega_tipo = ?, tiempo_entrega_cantidad = ? WHERE id = ?',
+            'issii', [$brandId, $model, $deliveryType, $deliveryQuantity, $id])->close();
         catalogo_query($conexion, 'DELETE FROM catalogo_item_costos_operacion WHERE catalogo_item_id = ?', 'i', [$id])->close();
         foreach ($operationCosts as $position => $row) {
             catalogo_query($conexion, 'INSERT INTO catalogo_item_costos_operacion

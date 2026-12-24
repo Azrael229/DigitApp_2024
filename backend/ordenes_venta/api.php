@@ -34,7 +34,7 @@ try {
     $result = [];
 
     if ($action === 'list') {
-        $result['data'] = ov_rows($conexion, 'SELECT ov.*, o.numero_oportunidad, c.cot_numero,
+        $result['data'] = ov_rows($conexion, 'SELECT ov.*, o.numero_oportunidad, o.descripcion_corta, c.cot_numero,
                 c.cot_subtotal AS importe_cotizacion,
                 COALESCE(ct.nombre, ov.contacto_nombre) AS contacto_maestro,
                 COALESCE(ct.correo, ov.contacto_correo) AS correo_maestro,
@@ -229,6 +229,10 @@ try {
                     'iss', [$id, $status, $statusNote])->close();
             }
         } else {
+            // Serializa la primera venta por empresa y conserva los roles asignados manualmente.
+            $companyId = (int) $source['empresa_id'];
+            $company = ov_rows($conexion, 'SELECT rol FROM empresas WHERE id_e = ? FOR UPDATE', 'i', [$companyId]);
+            $firstSale = !ov_rows($conexion, 'SELECT id FROM ordenes_venta WHERE empresa_id = ? LIMIT 1 FOR UPDATE', 'i', [$companyId]);
             $number = reservarFolioComercial($conexion, 'OV', $generationDate);
             $amount = number_format((float) $source['cot_subtotal'], 2, '.', '');
             ov_query($conexion, 'INSERT INTO ordenes_venta
@@ -242,6 +246,9 @@ try {
                 $addressId, $companyName, $contactName, $contactEmail, $contactPhone,
                 $address, $amount, $status, $instructions, $notes])->close();
             $id = (int) $conexion->insert_id;
+            if ($firstSale && ($company[0]['rol'] ?? '') === 'Prospecto') {
+                ov_query($conexion, "UPDATE empresas SET rol = 'Cliente', version = version + 1, updated_at = CURRENT_TIMESTAMP WHERE id_e = ? AND rol = 'Prospecto'", 'i', [$companyId])->close();
+            }
             ov_query($conexion, 'INSERT INTO orden_venta_seguimiento
                 (orden_venta_id, tipo, estatus, nota) VALUES (?, \'creacion\', ?, ?)',
                 'iss', [$id, $status, 'Orden de venta creada desde ' . $source['numero_oportunidad'] . ' y ' . $source['cot_numero'] . '.'])->close();

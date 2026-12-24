@@ -18,13 +18,19 @@ require __DIR__ . '/../construct/header.php';
 <div class="container mt-5 mb-5 contain shadow-lg empresa-form-page" data-catalog-type="<?= catalogo_escape($catalogType) ?>" data-catalog-id="<?= catalogo_escape($catalogId) ?>" data-catalog-csrf="<?= catalogo_escape($_SESSION['catalogo_comercial_csrf']) ?>" data-catalog-return="<?= catalogo_escape($catalogReturn) ?>">
 
     <div id="catalog-message" class="visually-hidden" role="status" aria-live="polite">Preparando el formulario...</div>
-    <form id="catalog-form" class="d-none" novalidate>
+    <form id="catalog-form" class="app-form-width d-none" novalidate>
+        <div>
         <input type="hidden" id="catalog-version"><input type="hidden" id="catalog-id" value="<?= catalogo_escape($catalogId) ?>">
         <section class="card mb-4 empresa-form-card"><div class="card-body empresa-card-body p-4"><div class="mb-4"><p class="empresa-section-kicker mb-1">Identificación</p><h2 class="h4 mb-1">Datos generales</h2></div><div class="row g-3">
             <div class="col-md-4"><label class="form-label" for="catalog-code">Código</label><input class="form-control" id="catalog-code" value="Se asignará al guardar" readonly></div>
-            <div class="col-md-4"><label class="form-label" for="catalog-category">Categoría <span class="required-mark">*</span></label><select class="form-select" id="catalog-category" required><option value="">Selecciona una categoría</option></select></div>
+            <div class="col-md-4"><div class="d-flex justify-content-between align-items-center gap-2"><label class="form-label mb-1" for="catalog-category">Categoría <span class="required-mark">*</span></label><button class="btn btn-secondary btn-sm" id="catalog-add-category" type="button">Añadir</button></div><select class="form-select" id="catalog-category" required><option value="">Selecciona una categoría</option></select></div>
             <div class="col-md-4"><label class="form-label" for="catalog-unit">Unidad <span class="required-mark">*</span></label><select class="form-select" id="catalog-unit" required><option value="">Selecciona una unidad</option></select></div>
-            <div class="col-12"><label class="form-label" for="catalog-new-category">Agregar otra categoría</label><div class="input-group empresa-catalogo-rapido"><input class="form-control" id="catalog-new-category" maxlength="100" placeholder="Nombre de la categoría"><button class="btn btn-secondary" id="catalog-add-category" type="button">Agregar categoría</button></div></div>
+            <?php if ($catalogType === 'producto'): ?>
+            <div class="col-md-6"><div class="d-flex justify-content-between align-items-center gap-2"><label class="form-label mb-1" for="catalog-brand">Marca</label><button class="btn btn-secondary btn-sm" id="catalog-add-brand" type="button">Añadir</button></div><select class="form-select" id="catalog-brand"><option value="">Sin marca especificada</option></select></div>
+            <div class="col-md-6"><label class="form-label" for="catalog-model">Modelo</label><input class="form-control" id="catalog-model" maxlength="100"></div>
+            <div class="col-md-6"><label class="form-label" for="catalog-delivery-type">Tiempo de entrega</label><select class="form-select" id="catalog-delivery-type"><option value="">Sin especificar</option><option value="dias">Días</option><option value="semanas">Semanas</option></select></div>
+            <div class="col-md-6"><label class="form-label" for="catalog-delivery-quantity">Cantidad</label><input class="form-control" type="number" id="catalog-delivery-quantity" min="1" max="65535" step="1" disabled></div>
+            <?php endif; ?>
             <div class="col-12"><label class="form-label" for="catalog-description">Descripción <span class="required-mark">*</span></label><textarea class="form-control" id="catalog-description" rows="4" maxlength="10000" required></textarea></div>
             <div class="col-md-8"><label class="form-label" for="catalog-provider">Proveedor directo</label><select class="form-select" id="catalog-provider"><option value="">Sin proveedor relacionado</option></select><div class="form-text">Se muestran empresas con rol Proveedor o Cliente-Proveedor.</div></div>
             <div class="col-md-4"><label class="form-label" for="catalog-active">Estatus</label><select class="form-select" id="catalog-active"><option value="1">Activo</option><option value="0">Inactivo</option></select></div>
@@ -51,7 +57,8 @@ require __DIR__ . '/../construct/header.php';
             <div class="text-muted small">Última actualización del precio: <strong id="catalog-price-updated">Pendiente de guardado</strong></div>
         </div></div></section>
         <div class="d-flex flex-column flex-sm-row justify-content-sm-end gap-2 pb-4"><a href="<?= catalogo_escape($catalogReturn) ?>" class="btn btn-danger">Cancelar</a><button id="catalog-save" type="submit" class="btn btn-success" disabled>Guardar <?= catalogo_escape($catalogTitle) ?></button></div>
+        </div>
     </form>
 </div>
-<script src="../js/catalogo-form.js?v=20261224-5"></script>
+<script src="../js/catalogo-form.js?v=20261225-2"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

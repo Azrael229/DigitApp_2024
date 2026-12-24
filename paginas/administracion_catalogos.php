@@ -1,0 +1,34 @@
+<?php
+require_once __DIR__ . '/../backend/auth/bootstrap.php';
+$user = auth_require_login();
+if (($user['rol'] ?? '') !== 'administrador') auth_deny(403, 'Se requiere el rol administrador.');
+$prefijoRuta = '../';
+require __DIR__ . '/../construct/header.php';
+?>
+<header class="app-page-header">
+    <?= app_page_navigation_toggle() ?>
+    <div class="app-page-header-copy"><h1 class="app-page-header-title">Administración de catálogos</h1></div>
+</header>
+<main class="container contain table-list-page catalog-admin-page" id="catalog-admin" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
+        <div class="row g-3 align-items-end catalog-admin-toolbar">
+            <div class="col-12 col-md-6"><label class="form-label" for="admin-catalog-select">Catálogo</label>
+                <select class="form-select" id="admin-catalog-select">
+                    <option value="marcas">Marcas</option><option value="categorias">Categorías comerciales</option>
+                    <option value="equipos">Descripciones de equipo</option><option value="departamentos">Departamentos</option>
+                    <option value="solicitudes">Solicitudes de oportunidad</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-auto"><button class="btn btn-success" id="admin-catalog-add" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Añadir opción</button></div>
+        </div>
+        <section class="data-table-shell catalog-admin-table">
+        <div class="catalog-admin-scroll" tabindex="0" role="region" aria-label="Opciones del catálogo">
+        <table class="table table-striped align-middle mb-0">
+            <thead><tr><th>Nombre</th><th>Grupo</th><th>Registros asociados</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="admin-catalog-body"></tbody>
+        </table>
+        <p id="admin-catalog-empty" class="text-muted mt-3" hidden>No hay opciones en este catálogo.</p>
+        </div>
+        </section>
+</main>
+<script src="../js/administracion-catalogos.js?v=20261226-3"></script>
+<?php require __DIR__ . '/../construct/footer.html'; ?>

@@ -121,9 +121,10 @@ if ($direccionId !== null) {
 $descripcionValida = true;
 if ($descripcionId !== null) {
     $consultaDescripcion = $conexion->prepare(
-        'SELECT id FROM catalogo_descripciones_equipo WHERE id = ? AND activo = 1 AND tipo_equipo = ? LIMIT 1'
+        'SELECT id FROM catalogo_descripciones_equipo WHERE id = ? AND tipo_equipo = ? AND
+            (activo = 1 OR id = (SELECT descripcion_id FROM empresa_equipos WHERE id = ? AND empresa_id = ?)) LIMIT 1'
     );
-    $consultaDescripcion->bind_param('is', $descripcionId, $tipoEquipo);
+    $consultaDescripcion->bind_param('isii', $descripcionId, $tipoEquipo, $equipoId, $empresaId);
     $consultaDescripcion->execute();
     $descripcionValida = $consultaDescripcion->get_result()->fetch_assoc() !== null;
     $consultaDescripcion->close();
@@ -131,8 +132,9 @@ if ($descripcionId !== null) {
 
 $marcaValida = true;
 if ($marcaId !== null) {
-    $consultaMarca = $conexion->prepare('SELECT id FROM catalogo_marcas_equipo WHERE id = ? AND activo = 1 LIMIT 1');
-    $consultaMarca->bind_param('i', $marcaId);
+    $consultaMarca = $conexion->prepare('SELECT id FROM catalogo_marcas_equipo WHERE id = ? AND
+        (activo = 1 OR id = (SELECT marca_id FROM empresa_equipos WHERE id = ? AND empresa_id = ?)) LIMIT 1');
+    $consultaMarca->bind_param('iii', $marcaId, $equipoId, $empresaId);
     $consultaMarca->execute();
     $marcaValida = $consultaMarca->get_result()->fetch_assoc() !== null;
     $consultaMarca->close();

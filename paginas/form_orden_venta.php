@@ -23,7 +23,7 @@ $quoteId = filter_input(INPUT_GET, 'cotizacion_id', FILTER_VALIDATE_INT);
      data-quote-id="<?= ov_escape($quoteId ?: '') ?>">
 
     <div id="mensaje_form_orden" class="visually-hidden" role="status" aria-live="polite">Preparando el formulario...</div>
-    <form id="form_orden_venta" class="d-none" novalidate>
+    <form id="form_orden_venta" class="app-form-width d-none" novalidate>
         <input type="hidden" id="ov-id" value="<?= ov_escape($orderId ?: '') ?>">
         <input type="hidden" id="ov-version" value="">
 

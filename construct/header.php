@@ -34,6 +34,7 @@ $navigationPages = [
     'form_servicio.php' => ['title' => 'Servicios', 'group' => 'productos'],
     'ver_servicio.php' => ['title' => 'Servicios', 'group' => 'productos'],
     'configuracion_tipo_cambio.php' => ['title' => 'Tipo de cambio', 'group' => 'productos'],
+    'administracion_catalogos.php' => ['title' => 'Administración de catálogos', 'group' => 'productos'],
     'Render_zonas_servicio.php' => ['title' => 'Zonas de servicio', 'group' => 'productos'],
     'facturacion.php' => ['title' => 'Facturación', 'group' => 'facturacion'],
     'dashboard.php' => ['title' => 'Dashboard', 'group' => 'dashboard'],
@@ -72,13 +73,13 @@ if (!empty($authUser['debe_cambiar_password']) && $currentScript !== 'mi_cuenta.
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="<?= $prefijoRuta ?>estilos/style.css?v=20261225-1">
+    <link rel="stylesheet" href="<?= $prefijoRuta ?>estilos/style.css?v=20261226-6">
     <script src="<?= $prefijoRuta ?>js/date-format.js?v=20261217-3"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="<?= $prefijoRuta ?>js/sweetalert2-11.26.28.min.js"></script>
-    <script src="<?= $prefijoRuta ?>js/digitapp-feedback.js?v=20261224-5"></script>
+    <script src="<?= $prefijoRuta ?>js/digitapp-feedback.js?v=20261226-2"></script>
     <script defer src="<?= $prefijoRuta ?>js/documentos-envio.js?v=20261226-1"></script>
-    <script defer src="<?= $prefijoRuta ?>js/app-state.js?v=20261224-2"></script>
+    <script defer src="<?= $prefijoRuta ?>js/app-state.js?v=20261226-1"></script>
 </head>
 <body class="app-sidebar-layout app-mobile-crm-layout" data-app-version="<?= htmlspecialchars(DIGITAPP_VERSION, ENT_QUOTES, 'UTF-8') ?>" data-user-id="<?= (int) $authUser['id'] ?>" data-section-title="<?= htmlspecialchars($currentSectionTitle, ENT_QUOTES, 'UTF-8') ?>">
 <nav class="navbar fixed-top navbar-expand-xl navbar-dark bg-dark app-sidebar">
@@ -99,15 +100,15 @@ if (!empty($authUser['debe_cambiar_password']) && $currentScript !== 'mi_cuenta.
                 <li class="nav-item<?= $activeNavigationGroup === 'ordenes_servicio' ? ' active' : '' ?>"><a class="nav-link<?= $activeNavigationGroup === 'ordenes_servicio' ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/ordenes_servicio.php"<?= $activeNavigationGroup === 'ordenes_servicio' ? ' aria-current="true"' : '' ?>>Órdenes de servicio</a></li>
                 <?php endif; ?>
                 <?php if (auth_has_permission('productos', $authUser)): ?>
-                <li class="nav-item dropdown<?= $activeNavigationGroup === 'productos' ? ' active' : '' ?>"><a class="nav-link dropdown-toggle<?= $activeNavigationGroup === 'productos' ? ' active' : '' ?>" href="#" role="button" data-bs-toggle="dropdown"<?= $activeNavigationGroup === 'productos' ? ' aria-current="true"' : '' ?>>Catálogo comercial</a><ul class="dropdown-menu"><li><a class="dropdown-item<?= $isCurrentSection('Productos') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/productos.php"<?= $isCurrentSection('Productos') ? ' aria-current="page"' : '' ?>>Productos</a></li><li><a class="dropdown-item<?= $isCurrentSection('Servicios') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/servicios.php"<?= $isCurrentSection('Servicios') ? ' aria-current="page"' : '' ?>>Servicios</a></li><?php if (($authUser['rol'] ?? '') === 'administrador'): ?><li><hr class="dropdown-divider"></li><li><a class="dropdown-item<?= $isCurrentSection('Tipo de cambio') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/configuracion_tipo_cambio.php"<?= $isCurrentSection('Tipo de cambio') ? ' aria-current="page"' : '' ?>>Tipo de cambio</a></li><?php endif; ?><li><hr class="dropdown-divider"></li><li><a class="dropdown-item<?= $isCurrentSection('Zonas de servicio') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/Render_zonas_servicio.php"<?= $isCurrentSection('Zonas de servicio') ? ' aria-current="page"' : '' ?>>Zonas de servicio</a></li></ul></li>
+                <li class="nav-item dropdown<?= $activeNavigationGroup === 'productos' ? ' active' : '' ?>"><a class="nav-link dropdown-toggle<?= $activeNavigationGroup === 'productos' ? ' active' : '' ?>" href="#" role="button" data-bs-toggle="dropdown"<?= $activeNavigationGroup === 'productos' ? ' aria-current="true"' : '' ?>>Catálogo comercial</a><ul class="dropdown-menu"><li><a class="dropdown-item<?= $isCurrentSection('Productos') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/productos.php"<?= $isCurrentSection('Productos') ? ' aria-current="page"' : '' ?>>Productos</a></li><li><a class="dropdown-item<?= $isCurrentSection('Servicios') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/servicios.php"<?= $isCurrentSection('Servicios') ? ' aria-current="page"' : '' ?>>Servicios</a></li><?php if (($authUser['rol'] ?? '') === 'administrador'): ?><li><hr class="dropdown-divider"></li><li><a class="dropdown-item<?= $isCurrentSection('Administración de catálogos') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/administracion_catalogos.php">Administración de catálogos</a></li><li><a class="dropdown-item<?= $isCurrentSection('Tipo de cambio') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/configuracion_tipo_cambio.php"<?= $isCurrentSection('Tipo de cambio') ? ' aria-current="page"' : '' ?>>Tipo de cambio</a></li><?php endif; ?><li><hr class="dropdown-divider"></li><li><a class="dropdown-item<?= $isCurrentSection('Zonas de servicio') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/Render_zonas_servicio.php"<?= $isCurrentSection('Zonas de servicio') ? ' aria-current="page"' : '' ?>>Zonas de servicio</a></li></ul></li>
                 <?php endif; ?>
                 <?php if (auth_has_permission('facturacion', $authUser)): ?><li class="nav-item<?= $activeNavigationGroup === 'facturacion' ? ' active' : '' ?>"><a class="nav-link<?= $isCurrentSection('Facturación') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/facturacion.php"<?= $isCurrentSection('Facturación') ? ' aria-current="page"' : '' ?>>Facturación</a></li><?php endif; ?>
                 <?php if (auth_has_permission('dashboard', $authUser)): ?><li class="nav-item<?= $activeNavigationGroup === 'dashboard' ? ' active' : '' ?>"><a class="nav-link<?= $isCurrentSection('Dashboard') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/dashboard.php"<?= $isCurrentSection('Dashboard') ? ' aria-current="page"' : '' ?>><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Dashboard</a></li><?php endif; ?>
                 <?php if (auth_has_permission('usuarios', $authUser)): ?><li class="nav-item<?= $activeNavigationGroup === 'usuarios' ? ' active' : '' ?>"><a class="nav-link<?= $isCurrentSection('Administración') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/usuarios.php"<?= $isCurrentSection('Administración') ? ' aria-current="page"' : '' ?>>Administración</a></li><?php endif; ?>
             </ul>
             <div class="dropdown app-sidebar-user">
-                <button class="btn btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true"><i class="bi bi-person-circle" aria-hidden="true"></i> <?= htmlspecialchars($authUser['nombre_completo'], ENT_QUOTES, 'UTF-8') ?></button>
-                <ul class="dropdown-menu dropdown-menu-end user-menu">
+                <button class="btn btn-outline-light dropdown-toggle" type="button" id="app-user-menu-toggle" aria-controls="app-user-menu" aria-expanded="false" aria-haspopup="true"><i class="bi bi-person-circle" aria-hidden="true"></i> <?= htmlspecialchars($authUser['nombre_completo'], ENT_QUOTES, 'UTF-8') ?></button>
+                <ul class="dropdown-menu dropdown-menu-end user-menu" id="app-user-menu" aria-labelledby="app-user-menu-toggle">
                     <li><span class="dropdown-item-text small text-muted"><?= htmlspecialchars(AUTH_ROLE_LABELS[$authUser['rol']] ?? $authUser['rol'], ENT_QUOTES, 'UTF-8') ?></span></li>
                     <li><a class="dropdown-item<?= $isCurrentSection('Mi cuenta') ? ' active' : '' ?>" href="<?= $prefijoRuta ?>paginas/mi_cuenta.php"<?= $isCurrentSection('Mi cuenta') ? ' aria-current="page"' : '' ?>>Mi cuenta y dispositivos</a></li>
                     <li><hr class="dropdown-divider"></li>

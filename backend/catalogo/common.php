@@ -123,9 +123,11 @@ function catalogo_providers(mysqli $db): array
 function catalogo_item(mysqli $db, int $id): ?array
 {
     $rows = catalogo_rows($db, 'SELECT i.*, c.nombre AS categoria, c.clave AS categoria_clave,
+            m.nombre AS marca,
             CONCAT_WS(\' \', COALESCE(NULLIF(TRIM(e.razon_social), \'\'), e.empresa), NULLIF(TRIM(e.regimen_capital), \'\')) AS proveedor
         FROM catalogo_items_comerciales i
         JOIN catalogo_categorias_comerciales c ON c.id = i.categoria_id
+        LEFT JOIN catalogo_marcas_equipo m ON m.id = i.marca_id
         LEFT JOIN empresas e ON e.id_e = i.proveedor_id
         WHERE i.id = ?', 'i', [$id]);
     if (!$rows) {
@@ -139,10 +141,12 @@ function catalogo_item(mysqli $db, int $id): ?array
 function catalogo_items(mysqli $db, string $type, bool $activeOnly = false): array
 {
     $sql = 'SELECT i.*, c.nombre AS categoria,
+            m.nombre AS marca,
             CONCAT_WS(\' \', COALESCE(NULLIF(TRIM(e.razon_social), \'\'), e.empresa), NULLIF(TRIM(e.regimen_capital), \'\')) AS proveedor,
             i.costo_real AS precio_distribuidor
         FROM catalogo_items_comerciales i
         JOIN catalogo_categorias_comerciales c ON c.id = i.categoria_id
+        LEFT JOIN catalogo_marcas_equipo m ON m.id = i.marca_id
         LEFT JOIN empresas e ON e.id_e = i.proveedor_id
         WHERE i.tipo = ?';
     if ($activeOnly) {

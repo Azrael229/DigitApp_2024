@@ -102,3 +102,123 @@ body form label [aria-hidden="true"].required-mark {
     color: var(--app-section-title) !important;
     outline: 1px solid var(--app-border-vivid);
 }
+/* Ancho de captura de dirección de empresa en escritorio. */
+@media (min-width: 992px) and (hover: hover) and (pointer: fine) {
+    .app-form-width {
+        width: 66.666667%;
+        margin-inline: auto;
+    }
+}
+
+.catalog-admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+    padding-block: .25rem;
+}
+
+/* Selección de solicitudes comerciales */
+.op-request-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.op-request-group {
+    padding: .85rem;
+    border: 1px solid var(--app-border-vivid);
+    border-radius: 12px;
+}
+
+.op-request-options:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    margin: .65rem 0 0 1.5rem;
+}
+
+.op-request-option {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .4rem .5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.op-request-options .op-request-option {
+    width: fit-content;
+    min-width: min(100%, 9rem);
+}
+
+.op-request-heading { font-weight: 700; }
+
+.op-request-option input[type="checkbox"] {
+    appearance: none;
+    flex: 0 0 1.15rem;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+    padding: 0;
+    border: 2px solid #83a6b9 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    cursor: pointer;
+}
+
+.op-request-option input[type="checkbox"]:checked {
+    border-color: #35ef9b !important;
+    background: #20d98b !important;
+    box-shadow: 0 0 10px rgba(32, 217, 139, .7) !important;
+}
+
+.op-request-option input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--accent-mint);
+    outline-offset: 3px;
+}
+
+.op-request-option:has(input:checked) {
+    color: var(--text-main);
+    background: rgba(32, 217, 139, .13);
+}
+
+.op-request-category {
+    border: 0;
+    background: transparent;
+    color: #72c9f4;
+    font: inherit;
+    font-weight: 650;
+    letter-spacing: .018em;
+    text-align: left;
+}
+
+.op-request-indicator {
+    flex: 0 0 1.15rem;
+    width: 1.15rem;
+    height: 1.15rem;
+    border: 2px solid #83a6b9;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.op-request-category[aria-checked="true"] {
+    color: var(--text-main);
+    background: rgba(32, 217, 139, .13);
+}
+
+.op-request-category[aria-checked="true"] .op-request-indicator {
+    border-color: #35ef9b;
+    background: #20d98b;
+    box-shadow: 0 0 10px rgba(32, 217, 139, .7);
+}
+
+.op-request-category:focus-visible {
+    outline: 2px solid var(--accent-mint);
+    outline-offset: 3px;
+}
+
+@media (max-width: 575px) {
+    .op-request-columns { grid-template-columns: 1fr; }
+}

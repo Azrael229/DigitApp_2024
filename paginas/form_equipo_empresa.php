@@ -43,7 +43,7 @@ $versionFormEquipoJs = (string) filemtime(__DIR__ . '/../js/form_equipo_empresa.
     <?php else: ?>
         <div id="mensaje_form_equipo" class="visually-hidden" role="status" aria-live="polite">Preparando el formulario...</div>
 
-        <form id="form_equipo_empresa" class="d-none" action="<?= $prefijoRuta ?>backend/empresas/guardar_equipo_empresa.php" method="POST" novalidate>
+        <form id="form_equipo_empresa" class="app-form-width d-none" action="<?= $prefijoRuta ?>backend/empresas/guardar_equipo_empresa.php" method="POST" novalidate>
             <input type="hidden" name="empresa_id" id="empresa_id" value="<?= htmlspecialchars((string) $empresaId) ?>">
             <input type="hidden" name="equipo_id" id="equipo_id" value="<?= htmlspecialchars((string) ($equipoId ?: '')) ?>">
             <input type="hidden" name="version" id="equipo_version" value="">
@@ -81,26 +81,16 @@ $versionFormEquipoJs = (string) filemtime(__DIR__ . '/../js/form_equipo_empresa.
                     </div>
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="descripcion_id">Descripción de equipo</label>
+                            <div class="d-flex justify-content-between align-items-center gap-2"><label class="form-label mb-1" for="descripcion_id">Descripción de equipo</label><button class="btn btn-secondary btn-sm" type="button" id="btn_agregar_descripcion">Añadir</button></div>
                             <select class="form-select" name="descripcion_id" id="descripcion_id">
                                 <option value="">Selecciona una descripción</option>
                             </select>
-                            <div class="input-group mt-2 empresa-catalogo-rapido">
-                                <input class="form-control" type="text" id="nueva_descripcion_equipo" maxlength="100" placeholder="Nueva descripción">
-                                <button class="btn btn-secondary" type="button" id="btn_agregar_descripcion">Agregar</button>
-                            </div>
-                            <div id="estado_descripcion_equipo" class="empresa-notes-status mt-1" role="status" aria-live="polite"></div>
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="marca_id">Marca</label>
+                            <div class="d-flex justify-content-between align-items-center gap-2"><label class="form-label mb-1" for="marca_id">Marca</label><button class="btn btn-secondary btn-sm" type="button" id="btn_agregar_marca">Añadir</button></div>
                             <select class="form-select" name="marca_id" id="marca_id">
                                 <option value="">Selecciona una marca</option>
                             </select>
-                            <div class="input-group mt-2 empresa-catalogo-rapido">
-                                <input class="form-control" type="text" id="nueva_marca_equipo" maxlength="100" placeholder="Nueva marca">
-                                <button class="btn btn-secondary" type="button" id="btn_agregar_marca">Agregar</button>
-                            </div>
-                            <div id="estado_marca_equipo" class="empresa-notes-status mt-1" role="status" aria-live="polite"></div>
                         </div>
                         <div class="col-12 col-md-3">
                             <label class="form-label" for="modelo">Modelo</label>

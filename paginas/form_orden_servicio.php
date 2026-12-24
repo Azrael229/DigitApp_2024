@@ -21,7 +21,7 @@ require __DIR__ . '/../construct/header.php';
      data-service-order-id="<?= ov_escape($serviceOrderId ?: '') ?>">
 
     <div id="mensaje_form_servicio" class="visually-hidden" role="status" aria-live="polite">Preparando el formulario...</div>
-    <form id="form_orden_servicio" class="d-none" novalidate>
+    <form id="form_orden_servicio" class="app-form-width d-none" novalidate>
         <input type="hidden" id="os-version">
         <section class="card mb-4 empresa-form-card"><div class="card-body empresa-card-body p-4">
             <div class="mb-4"><p class="empresa-section-kicker mb-1">Orden de venta de origen</p><h2 id="os-sale-number" class="h4 mb-1">—</h2><p id="os-company" class="op-company-title mb-0">—</p></div>
@@ -29,7 +29,7 @@ require __DIR__ . '/../construct/header.php';
         </div></section>
         <section class="card mb-4 empresa-form-card"><div class="card-body empresa-card-body p-4">
             <div class="mb-4"><p class="empresa-section-kicker mb-1">Configuración</p><h2 class="h4 mb-1">Datos de la orden de servicio</h2></div>
-            <div class="row g-3"><div class="col-md-4"><label class="form-label" for="os-date">Fecha de generación <span class="required-mark">*</span></label><input class="form-control" type="date" id="os-date" required></div><div class="col-md-4"><label class="form-label" for="os-type">Tipo de servicio <span class="required-mark">*</span></label><select class="form-select" id="os-type" required><option value="">Selecciona un tipo</option><?php foreach (OS_TIPOS as $key => $label): ?><option value="<?= ov_escape($key) ?>"><?= ov_escape($label) ?></option><?php endforeach; ?></select></div><div class="col-md-4"><label class="form-label" for="os-status">Estatus</label><select class="form-select" id="os-status"><?php foreach (OS_ESTATUS as $key => $label): ?><option value="<?= ov_escape($key) ?>"><?= ov_escape($label) ?></option><?php endforeach; ?></select></div></div>
+            <div class="row g-3"><div class="col-md-4"><label class="form-label" for="os-date">Fecha de emisi&oacute;n <span class="required-mark">*</span></label><input class="form-control" type="date" id="os-date" required></div><div class="col-md-4"><label class="form-label" for="os-scheduled-date">Fecha de programaci&oacute;n</label><input class="form-control" type="date" id="os-scheduled-date"></div><div class="col-md-4"><label class="form-label" for="os-type">Tipo de servicio <span class="required-mark">*</span></label><select class="form-select" id="os-type" required><option value="">Selecciona un tipo</option><?php foreach (OS_TIPOS as $key => $label): ?><option value="<?= ov_escape($key) ?>"><?= ov_escape($label) ?></option><?php endforeach; ?></select></div><div class="col-md-4"><label class="form-label" for="os-status">Estatus</label><select class="form-select" id="os-status"><?php foreach (OS_ESTATUS as $key => $label): ?><option value="<?= ov_escape($key) ?>"><?= ov_escape($label) ?></option><?php endforeach; ?></select></div></div>
         </div></section>
         <section class="card mb-4 empresa-form-card"><div class="card-body empresa-card-body p-4">
             <div class="mb-4"><p class="empresa-section-kicker mb-1">Cliente</p><h2 class="h4 mb-1">Datos fiscales y datos de entrega</h2></div>

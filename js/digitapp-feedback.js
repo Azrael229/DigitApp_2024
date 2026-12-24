@@ -96,7 +96,8 @@
 
             titleText: options.title || 'Confirmación', text: String(message),
 
-            input: options.password ? 'password' : 'text', inputAttributes: {autocomplete: 'off'},
+            input: options.password ? 'password' : 'text', inputValue: options.value || '',
+            inputAttributes: {autocomplete: 'off', ...(options.maxLength ? {maxlength: String(options.maxLength)} : {})},
 
             showCancelButton: true, confirmButtonText: 'Aceptar', cancelButtonText: 'Cancelar',
 
@@ -110,6 +111,18 @@
 
         return result.isConfirmed ? result.value : null;
 
+    }
+
+    // Solicita una opción de una lista usando el tema compartido.
+    async function selectAction(title, options, message = '') {
+        const result = await Swal.fire({
+            titleText: title, text: message, input: 'select', inputOptions: options,
+            showCancelButton: true, confirmButtonText: 'Aceptar', cancelButtonText: 'Cancelar',
+            background: getComputedStyle(document.documentElement).getPropertyValue('--bg-deep').trim(),
+            color: '#ffffff', customClass: {popup: 'digitapp-dialog', confirmButton: 'digitapp-confirm'},
+            allowOutsideClick: false
+        });
+        return result.isConfirmed ? result.value : null;
     }
 
     // Bloquea la interacción durante una operación y libera solo su propio bloqueo.
@@ -202,7 +215,7 @@
 
     }
 
-    window.DigitAppFeedback = {notify, confirm: confirmAction, prompt: promptAction, saved: savedAction, confirmContent, start, flash, message};
+    window.DigitAppFeedback = {notify, confirm: confirmAction, prompt: promptAction, select: selectAction, saved: savedAction, confirmContent, start, flash, message};
 
     const originalFetch = window.fetch.bind(window);
 

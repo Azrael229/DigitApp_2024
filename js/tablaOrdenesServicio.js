@@ -3,10 +3,12 @@
 // Inicializa el listado general de órdenes de servicio y sus filtros.
 (async function () {
     const table = new DataTable('#tabla-ordenes-servicio', getDataTableOptions({
-        data: [], order: [[6, 'desc']], orderCellsTop: true,
+        data: [], order: [[8, 'desc']], orderCellsTop: true,
         columns: [
             {data: 'fecha_generacion', render: (value, type) => type === 'display' ? OS.date(value) : value},
             {data: 'numero_servicio', render: (value, type, row) => type === 'display' ? `<a class="entity-link fw-semibold" href="ver_orden_servicio.php?id=${Number(row.id)}">${OS.escape(value)}</a>` : value},
+            {data: 'fecha_programacion', defaultContent: '', render: (value, type) => type === 'display' ? (value ? OS.date(value) : '—') : (value || '')},
+            {data: 'descripcion_corta', defaultContent: '', render: DataTable.render.text()},
             {data: 'empresa_nombre', className: 'table-razon-social-column', render: (value, type, row) => type === 'display' ? `<a class="entity-link" href="ver_empresa.php?id=${Number(row.empresa_id)}">${OS.escape(value)}</a>` : value},
             {data: 'entrega_contacto', className: 'table-contacto-column', defaultContent: '', render: DataTable.render.text()},
             {data: 'tipo', render: (value, type) => type === 'display' ? OS.escape(OS.types[value] || value) : (OS.types[value] || value)},

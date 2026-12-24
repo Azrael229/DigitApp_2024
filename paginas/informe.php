@@ -66,7 +66,7 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
         <div class="col-md-6"><label for="informe-orden" class="form-label">Orden de servicio</label><select id="informe-orden" class="form-select"><option value="">Seleccionar orden</option></select></div>
         <div class="col-md-6"><label for="informe-equipo-orden" class="form-label">Equipo de la orden</label><select id="informe-equipo-orden" class="form-select" disabled><option value="">Seleccionar equipo</option></select></div>
     </div>
-    <form id="form_informe" data-rol="<?= htmlspecialchars($usuarioInforme['rol'], ENT_QUOTES, 'UTF-8') ?>" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
+    <form id="form_informe" class="app-form-width" data-rol="<?= htmlspecialchars($usuarioInforme['rol'], ENT_QUOTES, 'UTF-8') ?>" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
 
 
         <section class="informe-seccion">

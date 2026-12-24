@@ -53,20 +53,13 @@ function seleccionarNuevoElementoCatalogo(selector, elemento) {
     marcarFormularioEquipoModificado();
 }
 
-// Guarda una descripción o marca desde el formulario sin interrumpir la captura del equipo.
-async function guardarElementoCatalogo(tipo, entrada, boton, selector, estado) {
-    var nombre = entrada.value.trim().replace(/\s+/g, ' ');
-    if (!nombre) {
-        estado.textContent = 'Escribe el nombre que deseas agregar.';
-        estado.className = 'empresa-notes-status empresa-notes-status-error mt-1';
-        entrada.focus();
-        return;
-    }
-
+// Solicita y guarda una descripción o marca desde el selector correspondiente.
+async function guardarElementoCatalogo(tipo, titulo, boton, selector) {
     boton.disabled = true;
-    estado.textContent = 'Guardando...';
-    estado.className = 'empresa-notes-status mt-1';
     try {
+        var nombreIngresado = await DigitAppFeedback.prompt('Escribe el nombre que deseas agregar:', {title: 'Añadir ' + titulo});
+        var nombre = String(nombreIngresado || '').trim().replace(/\s+/g, ' ');
+        if (!nombre) return;
         var respuesta = await fetch('../backend/empresas/guardar_catalogo_equipo.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
@@ -77,11 +70,8 @@ async function guardarElementoCatalogo(tipo, entrada, boton, selector, estado) {
             throw new Error(datos.error || 'No fue posible guardar el nuevo elemento.');
         }
         seleccionarNuevoElementoCatalogo(selector, datos.elemento);
-        entrada.value = '';
-        estado.textContent = '';
         DigitAppFeedback.notify(datos.elemento.nombre + ' quedó disponible y seleccionado.', 'success');
     } catch (error) {
-        estado.textContent = '';
         DigitAppFeedback.message(error.message);
     } finally {
         boton.disabled = false;
@@ -271,32 +261,18 @@ DigitAppDuplicateWarning.protegerFormulario({
 document.getElementById('btn_agregar_descripcion').addEventListener('click', function () {
     guardarElementoCatalogo(
         'descripcion',
-        document.getElementById('nueva_descripcion_equipo'),
+        'descripción de equipo',
         this,
-        campoDescripcionEquipo,
-        document.getElementById('estado_descripcion_equipo')
+        campoDescripcionEquipo
     );
 });
 // Vincula el alta rápida de una marca con su selector.
 document.getElementById('btn_agregar_marca').addEventListener('click', function () {
     guardarElementoCatalogo(
         'marca',
-        document.getElementById('nueva_marca_equipo'),
+        'marca de equipo',
         this,
-        campoMarcaEquipo,
-        document.getElementById('estado_marca_equipo')
+        campoMarcaEquipo
     );
-});
-// Permite confirmar las altas rápidas con Enter sin enviar el formulario completo.
-[
-    ['nueva_descripcion_equipo', 'btn_agregar_descripcion'],
-    ['nueva_marca_equipo', 'btn_agregar_marca']
-].forEach(function (controles) {
-    document.getElementById(controles[0]).addEventListener('keydown', function (evento) {
-        if (evento.key === 'Enter') {
-            evento.preventDefault();
-            document.getElementById(controles[1]).click();
-        }
-    });
 });
 prepararFormularioEquipo();

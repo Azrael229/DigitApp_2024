@@ -128,14 +128,12 @@ document.addEventListener('DOMContentLoaded', () => {
         syncNavigationMode();
     }
 
-    // Gestiona el menú del usuario con el toque en móvil, sin depender del cierre global de Bootstrap.
-    function initializeMobileUserMenu() {
+    // Gestiona el menú del usuario en cualquier tamaño de pantalla.
+    function initializeUserMenu() {
         const dropdown = document.querySelector('.app-sidebar-user');
-        const toggle = dropdown?.querySelector('[data-bs-toggle="dropdown"]');
+        const toggle = dropdown?.querySelector('#app-user-menu-toggle');
         const menu = dropdown?.querySelector('.dropdown-menu');
-        if (!mobileNavigationEnabled || !dropdown || !toggle || !menu) return;
-
-        const mobileViewport = window.matchMedia('(max-width: 767.98px)');
+        if (!dropdown || !toggle || !menu) return;
         const closeMenu = () => {
             dropdown.classList.remove('show');
             menu.classList.remove('show');
@@ -143,7 +141,6 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         toggle.addEventListener('click', (event) => {
-            if (!mobileViewport.matches) return;
             event.preventDefault();
             event.stopPropagation();
             const open = !menu.classList.contains('show');
@@ -153,11 +150,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         document.addEventListener('click', (event) => {
-            if (!mobileViewport.matches || !menu.classList.contains('show')) return;
+            if (!menu.classList.contains('show')) return;
             if (!dropdown.contains(event.target)
-                || (menu.contains(event.target) && event.target.closest('a, button, input, select'))) closeMenu();
+                || (menu.contains(event.target) && event.target.closest('a, button'))) closeMenu();
         }, true);
-        mobileViewport.addEventListener('change', closeMenu);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && menu.classList.contains('show')) {
+                closeMenu();
+                toggle.focus();
+            }
+        });
+        window.addEventListener('resize', closeMenu);
     }
 
     // Abre el panel móvil sin trasladar controles ni alterar sus formularios.
@@ -241,7 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
     intermediate.addEventListener('change', syncExpandedNavigation);
     initializeSidebarDropdownPersistence();
     initializePageHeaderActions();
-    initializeMobileUserMenu();
+    initializeUserMenu();
     initializeResponsiveNavbarDismiss();
 
     if (!version || !userId || !applyVersion(version)) return;

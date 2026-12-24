@@ -49,7 +49,7 @@ require(__DIR__ . "/../construct/header.php");
     <?php endif; ?>
     <!-- row de titulo -->
 
-    <form id="formEmpresa" action="<?= $prefijoRuta ?>backend/empresas/guardar_empresa_completa.php" method="POST">
+    <form id="formEmpresa" class="app-form-width" action="<?= $prefijoRuta ?>backend/empresas/guardar_empresa_completa.php" method="POST">
     <input type="hidden" name="empresa_id" id="empresa_id" value="<?= htmlspecialchars((string) ($empresaId ?: '')) ?>">
     <input type="hidden" name="version" id="empresa_version" value="">
     <input type="hidden" name="contacto_retorno_id" id="contacto_retorno_id" value="<?= $contactoRetornoId ? (int) $contactoRetornoId : '' ?>">
@@ -89,11 +89,11 @@ require(__DIR__ . "/../construct/header.php");
                                     </div>
                                     <div class="col-12 col-md-6">
                                         <label for="rol" class="form-label fw-semibold">Rol <span class="required-mark" aria-hidden="true">*</span></label>
-                                        <select class="form-select" id="rol" name="rol" required>
+                                        <select class="form-select" id="rol" name="rol" required <?= !$empresaId ? 'disabled' : '' ?>>
                                             <option value="">Selecciona una opcion</option>
                                             <option value="Cliente">Cliente</option>
                                             <option value="Proveedor">Proveedor</option>
-                                            <option value="Prospecto">Prospecto</option>
+                                            <option value="Prospecto" <?= !$empresaId ? 'selected' : '' ?>>Prospecto</option>
                                             <option value="Cliente-Proveedor">Cliente-Proveedor</option>
                                             <option value="Otro">Otro</option>
                                         </select>

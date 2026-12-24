@@ -178,6 +178,7 @@ async function osLoadForm() {
         osFillSource(order, {razon_social: order.fiscal_razon_social, rfc: order.fiscal_rfc, regimen: order.fiscal_regimen, direccion: order.fiscal_direccion});
         document.getElementById('os-version').value = order.version;
         document.getElementById('os-date').value = order.fecha_generacion;
+        document.getElementById('os-scheduled-date').value = order.fecha_programacion || '';
         document.getElementById('os-type').value = order.tipo;
         document.getElementById('os-status').value = order.estatus;
         osLoadDelivery(result.addresses || [], result.contacts || [], result.company_contacts || [],
@@ -226,7 +227,7 @@ document.getElementById('form_orden_servicio').addEventListener('submit', async 
     try {
         const result = await osRequest('save', {
             id: osServiceOrderId, version: document.getElementById('os-version').value,
-            orden_venta_id: osSaleOrderId, fecha_generacion: document.getElementById('os-date').value,
+            orden_venta_id: osSaleOrderId, fecha_generacion: document.getElementById('os-date').value, fecha_programacion: document.getElementById('os-scheduled-date').value,
             tipo: document.getElementById('os-type').value, estatus: document.getElementById('os-status').value,
             entrega_direccion_id: document.getElementById('os-delivery-address-select').value,
             entrega_contacto_id: document.getElementById('os-delivery-contact-select').value,
