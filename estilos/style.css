@@ -9,7 +9,7 @@
 
 @import url("./main/buttons.css?v=20261007-2");
 
-@import url("./tables/base.css?v=20261225-2");
+@import url("./tables/base.css?v=20261227-1");
 @import url("./tables/datatables.css?v=20261007-2");
 @import url("./tables/facturacion.css?v=20261007-1");
 @import url("./tables/cotizacion.css?v=20261225-1");
@@ -32,4 +32,4 @@
 
 @import url("./main/navbar.css?v=20261226-1");
 @import url("./components/page-header.css?v=20261224-1");
-@import url("./components/minimal-content.css?v=20261226-1");
+@import url("./components/minimal-content.css?v=20261227-1");

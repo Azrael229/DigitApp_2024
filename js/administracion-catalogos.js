@@ -5,6 +5,12 @@ const catalogSelect = document.getElementById('admin-catalog-select');
 const catalogBody = document.getElementById('admin-catalog-body');
 let catalogItems = [];
 let catalogLoadId = 0;
+// Usa los controles y filtros compartidos; las acciones no se buscan ni ordenan.
+const catalogTable = $('#admin-catalog-table').DataTable(getDataTableOptions({
+    orderCellsTop: true,
+    columnDefs: [{targets: -1, searchable: false, orderable: false}]
+}));
+applyColumnFilters(catalogTable);
 const catalogGroups = {producto: 'Producto', servicio: 'Servicio', bascula: 'Báscula', pesa: 'Pesa'};
 
 // Consulta el catálogo y envía cambios con la sesión actual.
@@ -21,14 +27,12 @@ async function catalogAdminRequest(values, write = false) {
 async function loadAdminCatalog() {
     const requestId = ++catalogLoadId;
     catalogItems = [];
-    catalogBody.replaceChildren();
-    document.getElementById('admin-catalog-empty').hidden = true;
+    catalogTable.clear().draw();
     try {
         const data = await catalogAdminRequest({catalog: catalogSelect.value});
         if (requestId !== catalogLoadId) return;
         catalogItems = data.items;
-        catalogItems.forEach(renderAdminCatalogRow);
-        document.getElementById('admin-catalog-empty').hidden = catalogItems.length > 0;
+        catalogTable.rows.add(catalogItems.map(renderAdminCatalogRow)).draw();
     } catch (error) {
         if (requestId === catalogLoadId) DigitAppFeedback.message(error.message);
     }
@@ -36,15 +40,17 @@ async function loadAdminCatalog() {
 
 // Presenta las referencias y acciones disponibles para cada opción.
 function renderAdminCatalogRow(item) {
-    const row = catalogBody.insertRow();
+    const row = document.createElement('tr');
     [item.abreviatura ? item.nombre + ' (' + item.abreviatura + ')' : item.nombre, catalogGroups[item.grupo] || '—', item.asociados].forEach(value => {
-        row.insertCell().textContent = value;
+        const cell = row.insertCell(); cell.textContent = value;
+        if (value === item.asociados) cell.className = 'catalog-admin-count';
     });
     const status = document.createElement('span');
     status.className = 'badge ' + (Number(item.activo) ? 'bg-success' : 'bg-secondary');
     status.textContent = Number(item.activo) ? 'Activo' : 'Inactivo';
     row.insertCell().append(status);
     const actions = row.insertCell();
+    actions.className = 'catalog-admin-action-column';
     const actionGroup = document.createElement('div');
     actionGroup.className = 'catalog-admin-actions';
     actions.append(actionGroup);
@@ -58,6 +64,7 @@ function renderAdminCatalogRow(item) {
         button.addEventListener('click', () => changeAdminCatalog(action, item));
         actionGroup.append(button);
     });
+    return row;
 }
 
 // Solicita los datos necesarios y confirma operaciones sobre referencias.

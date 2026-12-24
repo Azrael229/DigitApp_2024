@@ -20,15 +20,17 @@ require __DIR__ . '/../construct/header.php';
             </div>
             <div class="col-12 col-md-auto"><button class="btn btn-success" id="admin-catalog-add" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Añadir opción</button></div>
         </div>
-        <section class="data-table-shell catalog-admin-table">
-        <div class="catalog-admin-scroll" tabindex="0" role="region" aria-label="Opciones del catálogo">
-        <table class="table table-striped align-middle mb-0">
-            <thead><tr><th>Nombre</th><th>Grupo</th><th>Registros asociados</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <section class="data-table-shell data-table-managed catalog-admin-table">
+        <table id="admin-catalog-table" class="table table-striped align-middle mb-0">
+            <thead><tr><th>Nombre</th><th>Grupo</th><th class="catalog-admin-count">Registros asociados</th><th>Estado</th><th class="catalog-admin-action-column">Acciones</th></tr></thead>
             <tbody id="admin-catalog-body"></tbody>
         </table>
-        <p id="admin-catalog-empty" class="text-muted mt-3" hidden>No hay opciones en este catálogo.</p>
-        </div>
         </section>
 </main>
-<script src="../js/administracion-catalogos.js?v=20261226-3"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+<script src="../js/datatable-filters.js?v=20261219-3"></script>
+<script src="../js/datatable-config.js?v=20261208-2"></script>
+<script src="../js/administracion-catalogos.js?v=20261227-2"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

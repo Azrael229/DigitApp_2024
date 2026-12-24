@@ -427,3 +427,19 @@
     min-width: 0;
     padding-inline: .35rem;
 }
+
+/* Descripción corta en órdenes de venta y servicio, con el ancho de Razón social. */
+.table .order-short-description-column {
+    width: 200px;
+    min-width: 200px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.table-text-wrap-2-lines {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}

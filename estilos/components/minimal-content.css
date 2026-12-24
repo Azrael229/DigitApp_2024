@@ -167,3 +167,19 @@ body.app-sidebar-layout .contain.catalog-admin-page .catalog-admin-table {
     top: 0;
     z-index: 2;
 }
+
+/* Mantiene las acciones en una fila y compacta el conteo del catálogo. */
+.catalog-admin-table .catalog-admin-action-column {
+    min-width: 330px;
+    white-space: nowrap;
+}
+
+.catalog-admin-table .catalog-admin-count {
+    width: 105px;
+    min-width: 105px;
+}
+
+.catalog-admin-table .catalog-admin-actions {
+    flex-wrap: nowrap;
+    gap: .4rem;
+}

@@ -178,12 +178,15 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
 
         <div class="card mb-4 empresa-form-card empresa-detail-section">
             <div class="card-body empresa-card-body">
-                <div class="empresa-section-heading mb-3">
+                <div class="empresa-section-heading mb-3 d-flex justify-content-between align-items-center flex-wrap gap-3">
                     <div>
                         <p class="empresa-section-kicker mb-1">Historial comercial</p>
                         <h2 class="h5 card-title mb-1">Actividad relacionada</h2>
                         <p class="empresa-notes-help mb-0">Consulta las oportunidades y órdenes vinculadas con esta empresa.</p>
                     </div>
+                    <?php if (auth_has_permission('comercial', $authUser)): ?>
+                        <a id="btn_nueva_oportunidad_empresa" class="btn btn-secondary ms-auto" href="form_oportunidad.php"><i class="bi bi-plus-lg" aria-hidden="true"></i> Añadir nueva oportunidad comercial</a>
+                    <?php endif; ?>
                 </div>
                 <ul class="nav nav-tabs empresa-history-tabs" id="empresa-historial-tabs" role="tablist">
                     <li class="nav-item" role="presentation">
@@ -198,11 +201,6 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
                 </ul>
                 <div class="tab-content" id="empresa-historial-contenido">
                     <div class="tab-pane fade show active empresa-history-pane" id="empresa-oportunidades-pane" role="tabpanel" aria-labelledby="empresa-oportunidades-tab" tabindex="0">
-                        <?php if (auth_has_permission('comercial', $authUser)): ?>
-                            <div class="d-flex justify-content-end mb-3">
-                                <a id="btn_nueva_oportunidad_empresa" class="btn btn-secondary" href="form_oportunidad.php"><i class="bi bi-plus-lg" aria-hidden="true"></i> Añadir nueva oportunidad comercial</a>
-                            </div>
-                        <?php endif; ?>
                         <div class="table-responsive data-table-shell data-table-managed empresa-table-wrap table-wide">
                             <table id="tabla_oportunidades_empresa" class="table table-secondary table-striped align-middle mb-0 w-100">
                                 <caption class="visually-hidden">Oportunidades comerciales relacionadas con la empresa</caption>

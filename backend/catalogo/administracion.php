@@ -120,9 +120,15 @@ try {
     echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $error) {
     if (isset($db) && $db instanceof mysqli) $db->rollback();
-    http_response_code($error instanceof InvalidArgumentException || $error instanceof mysqli_sql_exception ? 409 : 500);
+    $duplicate = $error instanceof mysqli_sql_exception && $error->getCode() === 1062;
+    $schemaError = $error instanceof mysqli_sql_exception && in_array($error->getCode(), [1054, 1146], true);
+    http_response_code($error instanceof InvalidArgumentException || $duplicate ? 409 : 500);
+    if (!($error instanceof InvalidArgumentException) && !$duplicate) {
+        error_log('Administración de catálogos: ' . $error->getMessage());
+    }
     $message = $error instanceof InvalidArgumentException ? $error->getMessage()
-        : ($error instanceof mysqli_sql_exception && $error->getCode() === 1062
-            ? 'Ya existe una opción con ese nombre.' : 'No fue posible completar la operación.');
+        : ($duplicate ? 'Ya existe una opción con ese nombre.'
+            : ($schemaError ? 'La estructura de la base de datos no coincide con el catálogo. Contacta al administrador.'
+                : 'No fue posible completar la operación.'));
     echo json_encode(['error' => $message], JSON_UNESCAPED_UNICODE);
 }
