@@ -110,10 +110,18 @@ try {
     }
     $label = ['informe' => 'Informe metrológico', 'orden' => 'Orden de servicio', 'cotizacion' => 'Cotización'][$type];
     $body = "Estimado cliente,\n\nAdjuntamos su " . strtolower($label) . " correspondiente. Quedamos atentos a cualquier consulta.";
-    digitapp_document_mail($to, $cc, $label . ' ' . $number, $body, $pdf['bytes'], $name);
+    // Conserva la descarga aunque el servicio SMTP no esté disponible.
+    $mailSent = false;
+    try {
+        digitapp_document_mail($to, $cc, $label . ' ' . $number, $body, $pdf['bytes'], $name);
+        $mailSent = true;
+    } catch (Throwable $mailError) {
+        error_log('DigitApp: no se pudo enviar el documento por SMTP.');
+    }
     ob_end_clean();
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['ok' => true, 'nombre' => $name, 'pdf' => $download ? base64_encode($pdf['bytes']) : null]);
+    echo json_encode(['ok' => $mailSent, 'nombre' => $name, 'pdf' => $download ? base64_encode($pdf['bytes']) : null,
+        'error' => $mailSent ? null : 'No se pudo enviar el correo. El PDF se descargó en este dispositivo.']);
 } catch (Throwable $error) {
     $generating = false;
     while (ob_get_level() > $bufferLevel) ob_end_clean();

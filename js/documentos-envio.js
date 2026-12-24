@@ -56,7 +56,7 @@
             dialog.showModal();
         } catch (error) { DigitAppFeedback.message(error.message); }
     }
-    // Envía el adjunto y descarga una copia solo después de confirmar el envío.
+    // Descarga el PDF generado incluso si el servicio de correo falla.
     async function send(event) {
         event.preventDefault();
         const button = dialog.querySelector('[type=submit]');
@@ -74,12 +74,9 @@
         try {
             const response = await fetch(endpoint(current.type, current.id, 'enviar'), {method: 'POST', body});
             const data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'No se pudo enviar el correo.');
-            if (signatures) window.DigitAppOrderSignatures?.consume();
-            const download = true;
-            dialog.close();
-            DigitAppFeedback.notify('Correo enviado al servicio de correo.', 'success');
-            if (download && data.pdf) {
+            if (!response.ok) throw new Error(data.error || 'No se pudo generar el documento.');
+            if (signatures && data.ok) window.DigitAppOrderSignatures?.consume();
+            if (data.pdf) {
                 const bytes = Uint8Array.from(atob(data.pdf), character => character.charCodeAt(0));
                 const url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
                 const link = document.createElement('a');
@@ -88,6 +85,9 @@
                 document.body.append(link); link.click(); link.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 300000);
             }
+            dialog.close();
+            if (data.ok) DigitAppFeedback.notify('Correo enviado al servicio de correo.', 'success');
+            else DigitAppFeedback.message(data.error || 'No se pudo enviar el correo.', 'warning');
         } catch (error) { DigitAppFeedback.message(error.message); }
         finally { button.disabled = false; }
     }
