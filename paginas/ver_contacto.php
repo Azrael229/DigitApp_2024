@@ -21,6 +21,10 @@ require __DIR__ . '/../construct/header.php';
         </div>
     </div>
 </header>
+<?php if (isset($_GET['carpeta_pendiente'])): ?>
+    <script>DigitAppFeedback.notify('La empresa se guardó, pero no se pudo crear su carpeta. Revisa el almacenamiento privado.', 'warning');</script>
+<?php endif; ?>
+
 
 <div class="container mt-5 mb-5 contain shadow-lg contacto-detalle detail-page">
 

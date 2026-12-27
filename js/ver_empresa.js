@@ -708,3 +708,135 @@ cargarDetalleEmpresa();
 window.DigitAppMasterSync?.subscribe(() => {
     if (!notasConCambios) { cargarDetalleEmpresa(); }
 });
+
+
+// Consulta y carga los documentos administrativos de la empresa actual.
+(function iniciarDocumentosAdministrativos() {
+    var form = document.getElementById('form_documentos_empresa');
+    if (!form) return;
+    var id = obtenerEmpresaId();
+    var body = document.getElementById('tabla_documentos_empresa');
+    var status = document.getElementById('estado_documentos_empresa');
+    var endpoint = '../backend/documentos/administrativos_empresa.php';
+    var csrf = '';
+    var input = document.getElementById('archivo_documento_empresa');
+    var zone = document.getElementById('zona_documento_empresa');
+    var choose = document.getElementById('elegir_documento_empresa');
+    var selection = document.getElementById('seleccion_documento_empresa');
+    var pending = [];
+    var uploading = false;
+    // Muestra cada archivo pendiente con su extensión y su control para retirarlo.
+    function mostrarArchivos() {
+        selection.replaceChildren();
+        selection.hidden = !pending.length;
+        pending.forEach(function (item) {
+            var row = document.createElement('div');
+            row.className = 'empresa-file-selection';
+            var name = document.createElement('span');
+            name.className = 'empresa-file-name';
+            name.textContent = item.file.name + (item.message ? ' · ' + item.message : '');
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn btn-sm empresa-file-remove';
+            remove.textContent = 'Quitar';
+            remove.disabled = uploading;
+            remove.setAttribute('aria-label', 'Quitar ' + item.file.name);
+            // Quita solo este archivo pendiente.
+            remove.addEventListener('click', function () {
+                pending = pending.filter(function (entry) { return entry !== item; });
+                mostrarArchivos();
+            });
+            row.append(name, remove);
+            selection.appendChild(row);
+        });
+    }
+    // Acumula selecciones sin repetir el mismo nombre, tamaño y fecha.
+    function agregarArchivos(files) {
+        if (uploading) return;
+        Array.from(files).forEach(function (file) {
+            if (!pending.some(function (entry) {
+                return entry.file.name === file.name && entry.file.size === file.size && entry.file.lastModified === file.lastModified;
+            })) pending.push({file: file, message: ''});
+        });
+        input.value = '';
+        status.textContent = '';
+        mostrarArchivos();
+    }
+    // Abre el explorador desde un botón con estilos del proyecto.
+    choose.addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function () { agregarArchivos(input.files); });
+    // Evita que el navegador navegue al archivo soltado y conserva la selección.
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function (type) {
+        zone.addEventListener(type, function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (type === 'dragenter' || type === 'dragover') zone.classList.add('is-dragging');
+            else if (type === 'drop' || !zone.contains(event.relatedTarget)) zone.classList.remove('is-dragging');
+            if (type === 'drop') {
+                agregarArchivos(event.dataTransfer.files);
+            }
+        });
+    });
+    // Actualiza la tabla desde el almacenamiento privado autorizado.
+    async function cargarLista() {
+        try {
+            var response = await fetch(endpoint + '?empresa_id=' + encodeURIComponent(id));
+            var data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'No se pudo consultar.');
+            csrf = data.csrf;
+            body.replaceChildren();
+            if (!data.documentos.length) {
+                var empty = body.insertRow(); var cell = empty.insertCell();
+                cell.colSpan = 4; cell.textContent = 'No hay documentos administrativos.';
+            }
+            data.documentos.forEach(function (doc) {
+                var row = body.insertRow();
+                row.insertCell().textContent = doc.nombre;
+                row.insertCell().textContent = doc.fecha || '—';
+                row.insertCell().textContent = (doc.bytes / 1024).toFixed(1) + ' KB';
+                var link = document.createElement('a');
+                link.className = 'btn btn-secondary btn-sm';
+                link.textContent = 'Ver / descargar';
+                link.href = endpoint + '?accion=ver&empresa_id=' + encodeURIComponent(id) + '&nombre=' + encodeURIComponent(doc.nombre);
+                link.target = '_blank'; link.rel = 'noopener';
+                row.insertCell().appendChild(link);
+            });
+        } catch (error) { status.textContent = error.message; }
+    }
+    // Envía cada archivo por separado y conserva los que fallen para reintentar.
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var button = form.querySelector('button[type=submit]');
+        if (!pending.length) { status.textContent = 'Selecciona archivos antes de cargar.'; return; }
+        if (!csrf || uploading) return;
+        uploading = true;
+        button.disabled = true;
+        choose.disabled = true;
+        mostrarArchivos();
+        var saved = 0;
+        try {
+            for (var item of pending.slice()) {
+                item.message = 'Cargando';
+                mostrarArchivos();
+                try {
+                    var data = new FormData();
+                    data.append('archivo', item.file);
+                    data.append('csrf', csrf);
+                    var response = await fetch(endpoint + '?accion=cargar&empresa_id=' + encodeURIComponent(id), {method: 'POST', body: data});
+                    var result = await response.json();
+                    if (!response.ok || !result.ok) throw new Error(result.error || 'No se pudo cargar.');
+                    pending = pending.filter(function (entry) { return entry !== item; });
+                    saved++;
+                } catch (error) { item.message = error.message || 'Error de carga'; }
+            }
+            if (saved) await cargarLista();
+            status.textContent = saved + ' archivo(s) cargado(s).' + (pending.length ? ' Revisa los archivos pendientes.' : '');
+        } finally {
+            uploading = false;
+            button.disabled = false;
+            choose.disabled = false;
+            mostrarArchivos();
+        }
+    });
+    if (id) cargarLista();
+})();

@@ -12,7 +12,7 @@ function cargarEmpresaParaEditar() {
         'empresa', 'razon_social', 'rfc', 'rol', 'actividad_economica',
         'regimen_capital',
         'tipo_persona', 'giro_mercantil', 'mercado', 'telefono_principal',
-        'email_principal', 'pagina_web', 'estatus',
+        'email_principal', 'pagina_web', 'estatus', 'origen_registro', 'estado_comercial',
         'id_e', 'created_at', 'updated_at', 'version'
     ];
 
@@ -77,3 +77,11 @@ DigitAppDuplicateWarning.protegerFormulario({
         DigitAppFeedback.message(mensaje);
     }
 });
+
+// Al crear una empresa histórica propone Por reactivar; en edición conserva el estado elegido.
+if (!campoEmpresaId.value) {
+    document.getElementById('origen_registro')?.addEventListener('change', function () {
+        const estado = document.getElementById('estado_comercial');
+        if (estado) { estado.value = this.value === 'historica' ? 'por_reactivar' : 'vigente'; }
+    });
+}

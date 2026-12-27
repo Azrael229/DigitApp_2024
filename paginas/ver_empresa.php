@@ -251,6 +251,37 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
                 </div>
             </div>
         </div>
+        <section class="card mb-4 empresa-form-card empresa-detail-section">
+            <div class="card-body empresa-card-body">
+                <div class="empresa-section-heading mb-3">
+                    <p class="empresa-section-kicker mb-1">Gestión documental</p>
+                    <h2 class="h5 card-title mb-1">Documentos administrativos</h2>
+                    <p class="empresa-notes-help mb-0">Carga y consulta los documentos administrativos de la empresa.</p>
+                </div>
+                <form id="form_documentos_empresa" class="row g-3 align-items-end mb-3" enctype="multipart/form-data">
+                    <div class="col-12 col-lg-8">
+                        <div id="zona_documento_empresa" class="empresa-file-drop">
+                            <i class="bi bi-cloud-arrow-up empresa-file-drop-icon" aria-hidden="true"></i>
+                            <span>Arrastra aquí los archivos</span>
+                            <button id="elegir_documento_empresa" type="button" class="btn empresa-file-choose"><i class="bi bi-folder2-open" aria-hidden="true"></i> Seleccionar archivos</button>
+                            <input id="archivo_documento_empresa" class="visually-hidden" type="file" multiple accept=".pdf,.xml,.jpg,.jpeg,.png,.docx,.xlsx">
+                            <div id="seleccion_documento_empresa" class="empresa-file-selection" aria-live="polite" hidden></div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-secondary"><i class="bi bi-upload" aria-hidden="true"></i> Cargar documentos</button>
+                    </div>
+                </form>
+                <div id="estado_documentos_empresa" class="empresa-notes-help mb-2" role="status" aria-live="polite"></div>
+                <div class="table-responsive empresa-table-wrap">
+                    <table class="table table-secondary align-middle empresa-detail-table mb-0">
+                        <caption class="visually-hidden">Documentos administrativos de la empresa</caption>
+                        <thead><tr><th scope="col">Documento</th><th scope="col">Fecha de carga</th><th scope="col">Tamaño</th><th scope="col">Consultar</th></tr></thead>
+                        <tbody id="tabla_documentos_empresa"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
     </div>
 </div>
 
@@ -260,6 +291,6 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
 <script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261219-3"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
 <?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261224-5"></script><?php endif; ?>
-<script src="<?= $prefijoRuta ?>js/ver_empresa.js?v=20261223-1"></script>
+<script src="<?= $prefijoRuta ?>js/ver_empresa.js?v=20261227-5"></script>
 
 <?php require (__DIR__ . "/../construct/footer.html"); ?>

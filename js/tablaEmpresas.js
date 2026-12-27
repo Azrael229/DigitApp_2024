@@ -1,6 +1,8 @@
 const empresaDeleteColumn = document.querySelector('#example thead .admin-delete-column');
 let table = new DataTable('#example', getDataTableOptions({
     order: [[0, 'desc']],
+    // Mantiene las empresas históricas al final aun al ordenar otras columnas.
+    orderFixed: {pre: [[9, 'asc']]},
     responsive: false,
     scrollX: true,
     columnDefs: empresaDeleteColumn ? [{targets: -1, orderable: false, searchable: false}] : []
@@ -29,6 +31,7 @@ document.querySelector('#example tbody').addEventListener('change', async functi
         if (!response.ok || data.error) { throw new Error(data.error || 'No fue posible actualizar el rol.'); }
         select.dataset.version = data.version;
         select.dataset.previous = data.rol;
+        document.querySelectorAll('.empresa-commercial-select[data-id="' + select.dataset.id + '"]').forEach(commercial => { commercial.dataset.version = data.version; });
     } catch (error) {
         select.value = previous;
         DigitAppFeedback.message(error.message);
@@ -47,3 +50,33 @@ async function actualizarTablaEmpresasMaestras() {
     table.clear().rows.add(Array.from(documentUpdated.querySelectorAll('#example tbody tr'))).draw();
 }
 window.DigitAppMasterSync?.subscribe(() => actualizarTablaEmpresasMaestras().catch(error => console.error(error)));
+
+
+// Guarda el estado comercial elegido desde la tabla sin modificar el rol.
+document.querySelector('#example tbody').addEventListener('change', async function (event) {
+    const select = event.target.closest('.empresa-commercial-select');
+    if (!select) { return; }
+    const previous = select.dataset.previous || select.value;
+    select.disabled = true;
+    try {
+        const response = await fetch('../backend/empresas/actualizar_estado_comercial.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+            body: new URLSearchParams({
+                id: select.dataset.id, version: select.dataset.version, estado: select.value,
+                csrf: document.querySelector('[data-empresas-csrf]').dataset.empresasCsrf
+            })
+        });
+        const data = await response.json();
+        if (!response.ok || data.error) { throw new Error(data.error || 'No fue posible actualizar el estado.'); }
+        select.dataset.version = data.version;
+        select.dataset.previous = data.estado;
+        document.querySelectorAll('.empresa-role-select[data-id="' + select.dataset.id + '"]').forEach(role => { role.dataset.version = data.version; });
+    } catch (error) {
+        select.value = previous;
+        DigitAppFeedback.message(error.message);
+    } finally {
+        select.disabled = false;
+    }
+});
+document.querySelectorAll('.empresa-commercial-select').forEach(select => { select.dataset.previous = select.value; });

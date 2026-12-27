@@ -50,6 +50,8 @@ if (empty($_SESSION['empresas_tabla_csrf'])) {
                                         <th class="empresa-col-estado">Estado</th>
                                         <th class="empresa-col-rfc">RFC</th>
                                         <th>Rol</th>
+                                        <th>Origen</th>
+                                        <th>Estado comercial</th>
                                         <?php if ($esAdministrador): ?><th class="admin-delete-column">Eliminar</th><?php endif; ?>
 
                                    </tr>
@@ -66,6 +68,14 @@ if (empty($_SESSION['empresas_tabla_csrf'])) {
                                              <td class="empresa-col-estado"><?php echo htmlspecialchars($row['estado_principal'] ?? '') ?></td>
                                              <td class="empresa-col-rfc"><?php echo htmlspecialchars($row['rfc'] ?? '') ?></td>
                                              <td><select class="form-select form-select-sm empresa-role-select" data-id="<?= (int) $row['id_e'] ?>" data-version="<?= (int) ($row['version'] ?? 1) ?>" aria-label="Rol de <?= htmlspecialchars((string) ($row['empresa'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?php foreach (['Cliente','Proveedor','Prospecto','Cliente-Proveedor','Otro'] as $rol): ?><option value="<?= $rol ?>"<?= ($row['rol'] ?? '') === $rol ? ' selected' : '' ?>><?= $rol ?></option><?php endforeach; ?></select></td>
+                                             <td data-order="<?= ($row['origen_registro'] ?? 'manual') === 'historica' ? 1 : 0 ?>"><span class="badge text-bg-secondary"><?= ($row['origen_registro'] ?? 'manual') === 'historica' ? 'Histórica' : 'Registro directo' ?></span></td>
+                                             <td>
+                                                 <select class="form-select form-select-sm empresa-commercial-select" data-id="<?= (int) $row['id_e'] ?>" data-version="<?= (int) ($row['version'] ?? 1) ?>" aria-label="Estado comercial">
+                                                     <?php foreach (['vigente' => 'Vigente', 'por_reactivar' => 'Por reactivar', 'en_seguimiento' => 'En seguimiento', 'inactiva' => 'Inactiva'] as $valor => $etiqueta): ?>
+                                                         <option value="<?= $valor ?>"<?= ($row['estado_comercial'] ?? 'vigente') === $valor ? ' selected' : '' ?>><?= $etiqueta ?></option>
+                                                     <?php endforeach; ?>
+                                                 </select>
+                                             </td>
                                              <?php if ($esAdministrador): ?><td class="admin-delete-column"><button type="button" class="btn btn-outline-danger btn-sm" data-admin-delete data-delete-entity="empresa" data-delete-id="<?= (int) $row['id_e'] ?>" data-delete-label="la empresa <?= htmlspecialchars((string) ($row['empresa'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><i class="bi bi-trash" aria-hidden="true"></i> Eliminar</button></td><?php endif; ?>
 
                                         </tr>
@@ -93,6 +103,6 @@ if (empty($_SESSION['empresas_tabla_csrf'])) {
 <script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261219-3"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
 <?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261224-5"></script><?php endif; ?>
-<script src="<?= $prefijoRuta ?>js/tablaEmpresas.js?v=20261224-5"></script>
+<script src="<?= $prefijoRuta ?>js/tablaEmpresas.js?v=20261227-1"></script>
 
 <?php  require (__DIR__ . "/../construct/footer.html")   ?>

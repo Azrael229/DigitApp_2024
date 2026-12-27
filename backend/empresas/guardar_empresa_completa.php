@@ -5,6 +5,7 @@ auth_require_permission('clientes');
 
 require(__DIR__ . "/../../config/conexion.php");
 require_once(__DIR__ . "/../helpers/normalizador_datos.php");
+require_once __DIR__ . '/../documentos/carpetas_empresa.php';
 
 function valorPost(string $campo): ?string
 {
@@ -53,6 +54,12 @@ if ($contactoRetornoId === false || $contactoRetornoId === null || $contactoReto
 $version = filter_var($_POST['version'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $rol = $esEdicion ? valorPost('rol') : 'Prospecto';
 $estatus = valorPost('estatus');
+$origen = valorPost('origen_registro') ?? 'manual';
+$estadoComercial = valorPost('estado_comercial') ?? 'vigente';
+if (!in_array($origen, ['manual', 'historica'], true) ||
+    !in_array($estadoComercial, ['por_reactivar', 'en_seguimiento', 'vigente', 'inactiva'], true)) {
+    redirigirFormulario('error=Clasificacion%20comercial%20no%20valida');
+}
 $telefonoEntrada = valorPost('telefono_principal');
 $telefono = $telefonoEntrada === null ? null : normalizarTelefonoMX($telefonoEntrada);
 $paginaWebEntrada = valorPost('pagina_web');
@@ -95,8 +102,17 @@ $camposEmpresa = [
     normalizarCorreo(valorPost('email_principal')),
     $paginaWeb,
     $estatus,
+    $origen,
+    $estadoComercial,
 ];
 
+// Serializar altas para evitar duplicados simultáneos desde este formulario.
+$bloqueoAlta = false;
+if (!$esEdicion) {
+    $resultadoBloqueo = $conexion->query("SELECT GET_LOCK('digitapp_alta_empresa', 10) AS adquirido")->fetch_assoc();
+    $bloqueoAlta = (int) ($resultadoBloqueo['adquirido'] ?? 0) === 1;
+    if (!$bloqueoAlta) redirigirFormulario('error=' . rawurlencode('No fue posible validar el alta. Intenta nuevamente.'), $contactoRetornoId);
+}
 mysqli_begin_transaction($conexion);
 
 try {
@@ -105,11 +121,11 @@ try {
             'UPDATE empresas SET
                 empresa = ?, razon_social = ?, rfc = ?, rol = ?, actividad_economica = ?,
                 regimen_capital = ?, tipo_persona = ?, giro_mercantil = ?, mercado = ?,
-                telefono_principal = ?, email_principal = ?, pagina_web = ?, estatus = ?,
+                telefono_principal = ?, email_principal = ?, pagina_web = ?, estatus = ?, origen_registro = ?, estado_comercial = ?,
                 version = version + 1
             WHERE id_e = ? AND version = ?'
         );
-        $tiposActualizacion = str_repeat('s', 13) . 'ii';
+        $tiposActualizacion = str_repeat('s', 15) . 'ii';
         $camposActualizacion = $camposEmpresa;
         $camposActualizacion[] = $empresaId;
         $camposActualizacion[] = $version;
@@ -120,14 +136,29 @@ try {
         }
         $consultaEmpresa->close();
     } else {
+        $nombreAlta = $camposEmpresa[0];
+        $rfcAlta = $camposEmpresa[2];
+        $duplicado = $conexion->prepare(
+            'SELECT id_e FROM empresas WHERE LOWER(TRIM(empresa)) = LOWER(TRIM(?))
+             OR (? IS NOT NULL AND UPPER(TRIM(rfc)) = UPPER(TRIM(?))) LIMIT 1'
+        );
+        $duplicado->bind_param('sss', $nombreAlta, $rfcAlta, $rfcAlta);
+        $duplicado->execute();
+        $existente = $duplicado->get_result()->fetch_assoc();
+        $duplicado->close();
+        if ($existente) {
+            mysqli_rollback($conexion);
+            $conexion->query("SELECT RELEASE_LOCK('digitapp_alta_empresa')");
+            redirigirFormulario('error=' . rawurlencode('Ya existe una empresa con ese nombre o RFC. Revisa el registro ID ' . $existente['id_e'] . '.'), $contactoRetornoId);
+        }
         $consultaEmpresa = $conexion->prepare(
             'INSERT INTO empresas (
                 empresa, razon_social, rfc, rol, actividad_economica,
                 regimen_capital, tipo_persona, giro_mercantil, mercado,
-                telefono_principal, email_principal, pagina_web, estatus
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                telefono_principal, email_principal, pagina_web, estatus, origen_registro, estado_comercial
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
-        $consultaEmpresa->bind_param('sssssssssssss', ...$camposEmpresa);
+        $consultaEmpresa->bind_param(str_repeat('s', 15), ...$camposEmpresa);
         $consultaEmpresa->execute();
         $empresaId = $conexion->insert_id;
         $consultaEmpresa->close();
@@ -153,15 +184,27 @@ try {
     }
 
     mysqli_commit($conexion);
+    if ($bloqueoAlta) {
+        $conexion->query("SELECT RELEASE_LOCK('digitapp_alta_empresa')");
+    }
     mysqli_close($conexion);
+    $carpetaPendiente = false;
+    if (!$esEdicion) {
+        try {
+            documentosCrearCarpetaEmpresa($empresaId, (string) $camposEmpresa[0]);
+        } catch (Throwable $errorCarpeta) {
+            $carpetaPendiente = true;
+            error_log('Carpeta empresa ID ' . $empresaId . ': ' . $errorCarpeta->getMessage());
+        }
+    }
     if ($esEdicion) {
         redirigirVistaEmpresa($empresaId, 'empresa_actualizada=1');
     }
     if ($contactoRetornoId !== null) {
-        header('Location: ../../paginas/ver_contacto.php?id=' . $contactoRetornoId . '&empresa_relacionada=1&master_sync=empresa&master_id=' . $empresaId);
+        header('Location: ../../paginas/ver_contacto.php?id=' . $contactoRetornoId . '&empresa_relacionada=1&master_sync=empresa&master_id=' . $empresaId . ($carpetaPendiente ? '&carpeta_pendiente=1' : ''));
         exit;
     }
-    redirigirFormulario('guardado=1&master_sync=empresa&master_id=' . $empresaId);
+    redirigirFormulario('guardado=1&master_sync=empresa&master_id=' . $empresaId . ($carpetaPendiente ? '&carpeta_pendiente=1' : ''));
 } catch (Throwable $error) {
     mysqli_rollback($conexion);
     mysqli_close($conexion);

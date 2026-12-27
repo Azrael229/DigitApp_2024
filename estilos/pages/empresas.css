@@ -382,3 +382,73 @@
         font-size: 1rem;
     }
 }
+
+/* Zona de carga de documentos administrativos */
+.empresa-file-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .55rem;
+    padding: 1.3rem;
+    border: 1px dashed var(--app-border-vivid);
+    border-radius: .8rem;
+    background: var(--surface);
+    color: var(--text-main);
+    text-align: center;
+}
+.empresa-file-drop-icon { color: var(--accent-mint); font-size: 1.7rem; }
+.empresa-file-drop.is-dragging {
+    background: var(--bg-soft);
+    border-style: solid;
+    box-shadow: 0 0 0 2px var(--app-border-vivid);
+}
+.empresa-file-drop .empresa-file-choose {
+    color: var(--text-main) !important;
+    background: var(--bg-mid) !important;
+    border: 1px solid var(--app-border-vivid) !important;
+    border-radius: .55rem;
+}
+.empresa-file-drop .empresa-file-choose:hover,
+.empresa-file-drop .empresa-file-choose:focus-visible {
+    background: var(--bg-soft) !important;
+    color: var(--text-main) !important;
+    border-color: var(--accent-mint) !important;
+    box-shadow: 0 0 0 2px var(--app-border-vivid);
+}
+.empresa-file-name { color: var(--text-soft); overflow-wrap: anywhere; font-size: .9rem; }
+
+.empresa-file-selection:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: .6rem;
+    max-width: 100%;
+}
+.empresa-file-selection .empresa-file-selection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .6rem;
+    padding: .55rem .8rem;
+    background: var(--bg-mid);
+    border: 1px solid var(--app-border-vivid);
+    border-radius: .55rem;
+    max-width: 100%;
+}
+.empresa-file-selection .empresa-file-name {
+    color: var(--text-main);
+    font-size: 1rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.empresa-file-remove {
+    color: var(--accent-mint) !important;
+    background: var(--surface-strong) !important;
+    border: 1px solid var(--border-soft) !important;
+}
+.empresa-file-remove:hover, .empresa-file-remove:focus-visible {
+    color: var(--text-main) !important;
+    background: var(--bg-soft) !important;
+    border-color: var(--app-border-vivid) !important;
+}

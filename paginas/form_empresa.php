@@ -44,6 +44,9 @@ require(__DIR__ . "/../construct/header.php");
     <?php if (isset($_GET['actualizado'])): ?>
         <script>DigitAppFeedback.notify(<?= json_encode('Datos generales actualizados correctamente.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "success");</script>
     <?php endif; ?>
+    <?php if (isset($_GET['carpeta_pendiente'])): ?>
+        <script>DigitAppFeedback.notify('La empresa se guardó, pero no se pudo crear su carpeta. Revisa el almacenamiento privado antes de reintentar.', 'warning');</script>
+    <?php endif; ?>
     <?php if (!empty($_GET['error'])): ?>
         <script>DigitAppFeedback.notify(<?= json_encode((string) $_GET['error'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "error");</script>
     <?php endif; ?>
@@ -165,6 +168,22 @@ require(__DIR__ . "/../construct/header.php");
                                 </div>
                                 <div class="row g-4">
                                     <div class="col-12 col-md-6">
+                                        <label for="origen_registro" class="form-label fw-semibold">Origen</label>
+                                        <select class="form-select" id="origen_registro" name="origen_registro">
+                                            <option value="manual">Registro directo</option>
+                                            <option value="historica">Histórica</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label for="estado_comercial" class="form-label fw-semibold">Estado comercial</label>
+                                        <select class="form-select" id="estado_comercial" name="estado_comercial">
+                                            <option value="vigente">Vigente</option>
+                                            <option value="por_reactivar">Por reactivar</option>
+                                            <option value="en_seguimiento">En seguimiento</option>
+                                            <option value="inactiva">Inactiva</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12 col-md-6">
                                         <label for="estatus" class="form-label fw-semibold">Estatus <span class="required-mark" aria-hidden="true">*</span></label>
                                         <select class="form-select" id="estatus" name="estatus" required>
                                             <option value="activo" selected>activo</option>
@@ -212,7 +231,7 @@ require(__DIR__ . "/../construct/header.php");
 <script src="../js/datatable-filters.js?v=20261219-3"></script>
 <script src="../js/main.js"></script>
 <script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261224-5"></script>
-<script src="<?= $prefijoRuta ?>js/form_empresa.js?v=20261224-5"></script>
+<script src="<?= $prefijoRuta ?>js/form_empresa.js?v=20261227-1"></script>
 
 
 <?php require(__DIR__ . "/../construct/footer.html") ?>

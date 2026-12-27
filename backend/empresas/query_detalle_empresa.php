@@ -18,7 +18,7 @@ $consultaEmpresa = $conexion->prepare(
     'SELECT id_e, empresa, razon_social, rfc, rol, actividad_economica,
             regimen_fiscal_codigo, regimen_fiscal_descripcion, regimen_capital,
             tipo_persona, giro_mercantil, mercado, telefono_principal,
-            email_principal, pagina_web, estatus, origen_registro, observaciones,
+            email_principal, pagina_web, estatus, origen_registro, estado_comercial, observaciones,
             created_at, updated_at, version
      FROM empresas
      WHERE id_e = ?
