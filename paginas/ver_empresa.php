@@ -258,7 +258,7 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
                     <h2 class="h5 card-title mb-1">Documentos administrativos</h2>
                     <p class="empresa-notes-help mb-0">Carga y consulta los documentos administrativos de la empresa.</p>
                 </div>
-                <form id="form_documentos_empresa" class="row g-3 align-items-end mb-3" enctype="multipart/form-data">
+                <form id="form_documentos_empresa" class="row g-3 align-items-end mb-3" enctype="multipart/form-data" data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
                     <div class="col-12 col-lg-8">
                         <div id="zona_documento_empresa" class="empresa-file-drop">
                             <i class="bi bi-cloud-arrow-up empresa-file-drop-icon" aria-hidden="true"></i>
@@ -291,6 +291,6 @@ if (empty($_SESSION['empresa_notas_csrf'])) {
 <script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261219-3"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
 <?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261224-5"></script><?php endif; ?>
-<script src="<?= $prefijoRuta ?>js/ver_empresa.js?v=20261227-6"></script>
+<script src="<?= $prefijoRuta ?>js/ver_empresa.js?v=20261227-7"></script>
 
 <?php require (__DIR__ . "/../construct/footer.html"); ?>

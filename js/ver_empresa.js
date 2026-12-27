@@ -718,7 +718,7 @@ window.DigitAppMasterSync?.subscribe(() => {
     var body = document.getElementById('tabla_documentos_empresa');
     var status = document.getElementById('estado_documentos_empresa');
     var endpoint = '../backend/documentos/administrativos_empresa.php';
-    var csrf = '';
+    var csrf = form.dataset.csrf || '';
     var input = document.getElementById('archivo_documento_empresa');
     var zone = document.getElementById('zona_documento_empresa');
     var choose = document.getElementById('elegir_documento_empresa');
@@ -795,7 +795,7 @@ window.DigitAppMasterSync?.subscribe(() => {
         try {
             var response = await fetch(endpoint + '?empresa_id=' + encodeURIComponent(id));
             var data = await leerRespuestaDocumental(response);
-            csrf = data.csrf;
+            if (data.csrf) csrf = data.csrf;
             body.replaceChildren();
             if (!data.documentos.length) {
                 var empty = body.insertRow(); var cell = empty.insertCell();
@@ -814,7 +814,6 @@ window.DigitAppMasterSync?.subscribe(() => {
                 row.insertCell().appendChild(link);
             });
         } catch (error) {
-            csrf = '';
             status.textContent = 'No se pudo preparar la carga. ' + error.message + ' Recarga la página para reintentar.';
         }
     }
