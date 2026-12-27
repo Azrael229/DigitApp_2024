@@ -725,6 +725,19 @@ window.DigitAppMasterSync?.subscribe(() => {
     var selection = document.getElementById('seleccion_documento_empresa');
     var pending = [];
     var uploading = false;
+    // Interpreta respuestas del servidor sin mostrar HTML ni detalles internos.
+    async function leerRespuestaDocumental(response) {
+        var data;
+        try { data = await response.json(); }
+        catch (error) {
+            if (response.status === 401 || response.status === 403 || response.redirected) {
+                throw new Error('Tu sesión terminó o no tienes permiso. Inicia sesión nuevamente.');
+            }
+            throw new Error('El servidor no respondió correctamente (HTTP ' + response.status + '). Intenta de nuevo.');
+        }
+        if (!response.ok) throw new Error(data.error || 'Error del servidor (HTTP ' + response.status + ').');
+        return data;
+    }
     // Muestra cada archivo pendiente con su extensión y su control para retirarlo.
     function mostrarArchivos() {
         selection.replaceChildren();
@@ -781,8 +794,7 @@ window.DigitAppMasterSync?.subscribe(() => {
     async function cargarLista() {
         try {
             var response = await fetch(endpoint + '?empresa_id=' + encodeURIComponent(id));
-            var data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'No se pudo consultar.');
+            var data = await leerRespuestaDocumental(response);
             csrf = data.csrf;
             body.replaceChildren();
             if (!data.documentos.length) {
@@ -801,14 +813,21 @@ window.DigitAppMasterSync?.subscribe(() => {
                 link.target = '_blank'; link.rel = 'noopener';
                 row.insertCell().appendChild(link);
             });
-        } catch (error) { status.textContent = error.message; }
+        } catch (error) {
+            csrf = '';
+            status.textContent = 'No se pudo preparar la carga. ' + error.message + ' Recarga la página para reintentar.';
+        }
     }
     // Envía cada archivo por separado y conserva los que fallen para reintentar.
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
         var button = form.querySelector('button[type=submit]');
         if (!pending.length) { status.textContent = 'Selecciona archivos antes de cargar.'; return; }
-        if (!csrf || uploading) return;
+        if (!csrf) {
+            status.textContent = 'No se puede cargar porque no se pudo validar la sesión. Recarga la página o inicia sesión nuevamente.';
+            return;
+        }
+        if (uploading) return;
         uploading = true;
         button.disabled = true;
         choose.disabled = true;
@@ -823,14 +842,14 @@ window.DigitAppMasterSync?.subscribe(() => {
                     data.append('archivo', item.file);
                     data.append('csrf', csrf);
                     var response = await fetch(endpoint + '?accion=cargar&empresa_id=' + encodeURIComponent(id), {method: 'POST', body: data});
-                    var result = await response.json();
-                    if (!response.ok || !result.ok) throw new Error(result.error || 'No se pudo cargar.');
+                    var result = await leerRespuestaDocumental(response);
+                    if (!result.ok) throw new Error('No se pudo confirmar la carga.');
                     pending = pending.filter(function (entry) { return entry !== item; });
                     saved++;
                 } catch (error) { item.message = error.message || 'Error de carga'; }
             }
             if (saved) await cargarLista();
-            status.textContent = saved + ' archivo(s) cargado(s).' + (pending.length ? ' Revisa los archivos pendientes.' : '');
+            status.textContent = saved + ' archivo(s) cargado(s).' + (pending.length ? ' No se pudieron cargar: ' + pending.map(function (item) { return item.file.name + ': ' + item.message; }).join(' · ') : '');
         } finally {
             uploading = false;
             button.disabled = false;

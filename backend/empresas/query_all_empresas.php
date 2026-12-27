@@ -28,7 +28,7 @@ $sql = "SELECT empresas.*,
             LIMIT 1
         ) AS estado_principal
         FROM empresas
-        ORDER BY (origen_registro = 'historica') ASC, created_at DESC, id_e DESC";
+        ORDER BY created_at ASC, id_e ASC";
 
 $result_empresas = mysqli_query($conexion, $sql);
 
