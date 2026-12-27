@@ -103,6 +103,6 @@ if (empty($_SESSION['empresas_tabla_csrf'])) {
 <script src="<?= $prefijoRuta ?>js/datatable-filters.js?v=20261219-3"></script>
 <script src="<?= $prefijoRuta ?>js/datatable-config.js?v=20261208-2"></script>
 <?php if ($esAdministrador): ?><script src="<?= $prefijoRuta ?>js/admin-delete.js?v=20261224-5"></script><?php endif; ?>
-<script src="<?= $prefijoRuta ?>js/tablaEmpresas.js?v=20261227-3"></script>
+<script src="<?= $prefijoRuta ?>js/tablaEmpresas.js?v=20261227-4"></script>
 
 <?php  require (__DIR__ . "/../construct/footer.html")   ?>

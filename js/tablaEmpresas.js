@@ -2,7 +2,7 @@ const empresaDeleteColumn = document.querySelector('#example thead .admin-delete
 let table = new DataTable('#example', getDataTableOptions({
     order: [[0, 'desc']],
     // Las altas manuales recientes aparecen primero; las históricas quedan al final.
-    orderFixed: {pre: [[9, 'asc']]},
+    orderFixed: {pre: [[8, 'asc']]},
     responsive: false,
     scrollX: true,
     columnDefs: empresaDeleteColumn ? [{targets: -1, orderable: false, searchable: false}] : []

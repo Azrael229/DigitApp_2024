@@ -24,15 +24,22 @@ try {
     if ($action === 'listar') {
         $rows = [];
         if ($dir !== '' && is_dir($dir) && !is_link($dir)) {
-            $stmt = $db->prepare('SELECT ruta_relativa, fecha_carga FROM documentos WHERE empresa_id=? AND activo=1');
+            $stmt = $db->prepare('SELECT id, ruta_relativa, fecha_carga FROM documentos WHERE empresa_id=? AND activo=1');
             $stmt->bind_param('i', $id); $stmt->execute();
             $result = $stmt->get_result(); $dates = [];
-            while ($row = $result->fetch_assoc()) $dates[basename($row['ruta_relativa'])] = substr($row['fecha_carga'], 0, 10);
+            while ($row = $result->fetch_assoc()) $dates[basename($row['ruta_relativa'])] = $row;
             $stmt->close();
             foreach (new DirectoryIterator($dir) as $file) {
                 if ($file->isDot() || $file->isLink() || !$file->isFile() || str_starts_with($file->getFilename(), '.')) continue;
-                $rows[] = ['nombre' => $file->getFilename(), 'fecha' => $dates[$file->getFilename()] ?? null, 'bytes' => $file->getSize()];
+                $metadata = $dates[$file->getFilename()] ?? null;
+                $rows[] = ['nombre' => $file->getFilename(), 'fecha' => $metadata ? substr($metadata['fecha_carga'], 0, 10) : null,
+                    'bytes' => $file->getSize(), 'orden_fecha' => $metadata['fecha_carga'] ?? '', 'orden_id' => (int) ($metadata['id'] ?? 0)];
             }
+            // Las cargas recientes van primero; los archivos sin registro quedan al final.
+            usort($rows, static fn(array $a, array $b): int =>
+                strcmp($b['orden_fecha'], $a['orden_fecha']) ?: ($b['orden_id'] <=> $a['orden_id']) ?: strnatcasecmp($a['nombre'], $b['nombre']));
+            foreach ($rows as &$row) unset($row['orden_fecha'], $row['orden_id']);
+            unset($row);
         }
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['documentos' => $rows, 'csrf' => auth_csrf()], JSON_INVALID_UTF8_SUBSTITUTE);
