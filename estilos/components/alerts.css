@@ -66,6 +66,31 @@
 }
 .document-send-dialog::backdrop { background: rgb(0 0 0 / 55%); }
 
+.proposal-send-dialog {
+    width: min(92vw, 620px);
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--app-shell-bg);
+    box-shadow: var(--shadow-lg);
+}
+.proposal-send-dialog h2 {
+    color: var(--app-section-title);
+    border-bottom: 1px solid var(--border-soft);
+    padding-bottom: .75rem;
+    margin-bottom: 1rem;
+}
+.proposal-send-dialog [data-contacts],
+.proposal-send-dialog [data-quotes] {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: .5rem;
+    padding: .5rem .75rem;
+}
+.proposal-send-dialog [data-contacts] label,
+.proposal-send-dialog [data-quotes] label { color: var(--text-main); }
+.proposal-send-dialog input[type="checkbox"] { accent-color: var(--accent); }
+.proposal-send-dialog .small { color: var(--text-soft); }
+
 .document-send-dialog .document-internal-copy {
     display: flex;
     align-items: center;

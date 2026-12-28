@@ -9,6 +9,9 @@
 !/database/migrations/20261215_informes_metrologicos.sql
 !/database/migrations/20261215_informe_unico_equipo.sql
 !/database/migrations/20261216_sellos_orden_servicio.sql
+!/database/migrations/20261228_cotizaciones_envios.sql
+!/database/migrations/20261229_firmas_correo.sql
+!/database/migrations/20261230_firma_notificaciones.sql
 /filesPDF/
 /files PDF/
 /global_xml/

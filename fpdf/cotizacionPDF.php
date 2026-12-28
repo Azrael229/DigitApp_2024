@@ -5,10 +5,10 @@ require_once __DIR__ . '/../backend/auth/bootstrap.php';
 auth_require_permission('comercial');
 
 require __DIR__ . '/../config/conexion.php';
-require __DIR__ . '/../paginas/funciones.php';
+require_once __DIR__ . '/../paginas/funciones.php';
 require_once __DIR__ . '/../backend/helpers/cotizacion_terminos.php';
 require_once __DIR__ . '/../backend/cotizaciones/common.php';
-require __DIR__ . '/fpdf.php';
+require_once __DIR__ . '/fpdf.php';
 
 $cotizacionId = filter_var($_POST['cotizacion_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($cotizacionId === false || $cotizacionId === null) {
@@ -17,6 +17,24 @@ if ($cotizacionId === false || $cotizacionId === null) {
 }
 
 $conexion->set_charset('utf8mb4');
+// Una cotización enviada se consulta desde su PDF oficial.
+$stmt = $conexion->prepare('SELECT d.ruta_relativa,d.nombre_original FROM cotizaciones_envios e JOIN documentos d ON d.id=e.documento_id WHERE e.cotizacion_id=?');
+$stmt->bind_param('i', $cotizacionId); $stmt->execute(); $official = $stmt->get_result()->fetch_assoc(); $stmt->close();
+if ($official) {
+    require_once __DIR__ . '/../backend/documentos/carpetas_empresa.php';
+    $root = documentosRaizPrivada();
+    $path = realpath($root . '/' . $official['ruta_relativa']);
+    $normalize = static fn(string $p): string => PHP_OS_FAMILY === 'Windows' ? strtolower(str_replace(chr(92), '/', $p)) : str_replace(chr(92), '/', $p);
+    if (!$path || !str_starts_with($normalize($path), rtrim($normalize($root), '/') . '/') || !is_file($path)) {
+        throw new RuntimeException('El PDF oficial no está disponible.');
+    }
+    $bytes = file_get_contents($path);
+    if ($bytes === false) throw new RuntimeException('No se pudo leer el PDF oficial.');
+    if (defined('DIGITAPP_PDF_MEMORIA')) return ['bytes'=>$bytes, 'nombre'=>$official['nombre_original']];
+    header('Content-Type: application/pdf');
+    header('Content-Disposition: inline; filename*=UTF-8\'\'' . rawurlencode($official['nombre_original']));
+    echo $bytes; exit;
+}
 $cotizacion = cotizacionDetalle($conexion, (int) $cotizacionId);
 if ($cotizacion === null) {
     $conexion->close();
@@ -69,6 +87,7 @@ $cotizacion['cot_descuento'] = array_sum(array_map(
 
 $terminos = cotizacionTerminosDesdeSnapshot($cotizacion['cot_terminos_snapshot'] ?? null);
 
+if (!class_exists('CotizacionPDF', false)) {
 final class CotizacionPDF extends FPDF
 {
     private array $cotizacion;
@@ -732,6 +751,7 @@ final class CotizacionPDF extends FPDF
         return rtrim(rtrim(number_format($valor, 2, '.', ''), '0'), '.');
     }
 }
+}
 
 $pdf = new CotizacionPDF($cotizacion, $terminos);
 $pdf->AddPage();
@@ -747,8 +767,5 @@ if ($archivo === '' || !preg_match('/\.pdf$/i', $archivo)) {
 }
 require_once __DIR__ . '/../backend/documentos/cotizacion_storage.php';
 $bytes = $pdf->Output('S');
-$usuario = auth_current_user();
-if (!$usuario) throw new RuntimeException('Sesión no disponible para archivar la cotización.');
-documentosArchivarCotizacion(auth_db(), $cotizacion, $bytes, (int)$usuario['id']);
 if (defined('DIGITAPP_PDF_MEMORIA')) return ['bytes' => $bytes, 'nombre' => $archivo];
 $pdf->Output('I', $archivo);

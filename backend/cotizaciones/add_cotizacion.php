@@ -386,7 +386,7 @@ try {
     $actual = null;
     if ($cotizacionEditarId !== null) {
         $consultarActual = $conexion->prepare(
-            'SELECT c.cot_numero, c.version,
+            'SELECT c.cot_numero, c.version, c.cot_status,
                     (SELECT oc.oportunidad_id FROM oportunidad_cotizaciones oc
                      WHERE oc.cotizacion_id = c.id_coti LIMIT 1) AS oportunidad_id,
                     EXISTS(SELECT 1 FROM ordenes_venta ov WHERE ov.cotizacion_id = c.id_coti) AS tiene_orden
@@ -398,6 +398,9 @@ try {
         $consultarActual->close();
         if ($actual === null) {
             throw new InvalidArgumentException('La cotización que deseas editar ya no existe.');
+        }
+        if (cotizacionEstatusClave($actual['cot_status']) !== 'preparacion') {
+            throw new InvalidArgumentException('La cotización enviada o resuelta está bloqueada. Duplica la cotización para modificarla.');
         }
         if ($version === null || (int) $actual['version'] !== $version) {
             throw new RuntimeException('Otra edición modificó esta cotización. Recarga la página antes de guardar.');

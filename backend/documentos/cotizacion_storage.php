@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/orden_storage.php';
 
 /** Archiva una copia sin sustituir archivos existentes. */
-function documentosArchivarCotizacion(mysqli $db, array $quote, string $bytes, int $user): void
+function documentosArchivarCotizacion(mysqli $db, array $quote, string $bytes, int $user, bool $transaction = true): int
 {
     $company = (int) $quote['empresa_id'];
     $id = (int) $quote['id_coti'];
@@ -27,7 +27,12 @@ function documentosArchivarCotizacion(mysqli $db, array $quote, string $bytes, i
     $stmt->close();
     foreach ($existing as $row) {
         $candidate = realpath($root . '/' . $row['ruta_relativa']);
-        if ($candidate && is_file($candidate) && hash_file('sha256', $candidate) === $hash) return;
+        if ($candidate && is_file($candidate) && hash_file('sha256', $candidate) === $hash) {
+            $stmt = $db->prepare('SELECT id FROM documentos WHERE ruta_relativa=?');
+            $stmt->bind_param('s', $row['ruta_relativa']); $stmt->execute();
+            $id = (int)$stmt->get_result()->fetch_assoc()['id']; $stmt->close();
+            return $id;
+        }
     }
     $stem = 'COT_' . preg_replace('/[^A-Za-z0-9_-]/', '_', (string)$quote['cot_numero']);
     $path = null;
@@ -45,7 +50,7 @@ function documentosArchivarCotizacion(mysqli $db, array $quote, string $bytes, i
         } finally { fclose($handle); }
         $relative = str_replace(chr(92), '/', substr($path, strlen($root) + 1));
         $type = 'Cotizaciones';
-        $db->begin_transaction();
+        if ($transaction) $db->begin_transaction();
         try {
             $stmt = $db->prepare('INSERT INTO documentos_tipos (nombre,carpeta) VALUES (?,?) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)');
             $stmt->bind_param('ss', $type, $type); $stmt->execute(); $stmt->close();
@@ -56,8 +61,9 @@ function documentosArchivarCotizacion(mysqli $db, array $quote, string $bytes, i
             $stmt->execute(); $docId = (int)$db->insert_id; $stmt->close();
             $stmt = $db->prepare("INSERT INTO documentos_relaciones (documento_id,tipo_registro,registro_id) VALUES (?,'cotizacion',?)");
             $stmt->bind_param('ii', $docId, $id); $stmt->execute(); $stmt->close();
-            $db->commit();
-        } catch (Throwable $e) { $db->rollback(); throw $e; }
+            if ($transaction) $db->commit();
+            return $docId;
+        } catch (Throwable $e) { if ($transaction) $db->rollback(); throw $e; }
     } catch (Throwable $e) {
         // Solo se elimina el archivo nuevo incompleto, nunca uno preexistente.
         unlink($path);

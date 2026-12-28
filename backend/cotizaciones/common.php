@@ -249,5 +249,16 @@ function cotizacionDetalle(mysqli $conexion, int $id): ?array
     $cotizacion['notas'] = $consulta->get_result()->fetch_all(MYSQLI_ASSOC);
     $consulta->close();
 
+    $stmt = $conexion->prepare('SELECT datos FROM cotizaciones_envios WHERE cotizacion_id=?');
+    $stmt->bind_param('i', $id); $stmt->execute();
+    $envio = $stmt->get_result()->fetch_assoc(); $stmt->close();
+    if ($envio) {
+        $snapshot = json_decode($envio['datos'], true);
+        if (is_array($snapshot)) {
+            $status = $cotizacion['cot_status']; $version = $cotizacion['version'];
+            $cotizacion = array_replace($cotizacion, $snapshot);
+            $cotizacion['cot_status'] = $status; $cotizacion['version'] = $version;
+        }
+    }
     return $cotizacion;
 }

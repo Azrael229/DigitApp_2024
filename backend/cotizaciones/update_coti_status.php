@@ -29,7 +29,7 @@ try {
     $conexion->begin_transaction();
 
     $consulta = $conexion->prepare(
-        'SELECT c.id_coti, oc.oportunidad_id, ov.id AS orden_venta_id
+        'SELECT c.id_coti, c.cot_status, oc.oportunidad_id, ov.id AS orden_venta_id
          FROM cotizaciones c
          LEFT JOIN oportunidad_cotizaciones oc ON oc.cotizacion_id = c.id_coti
          LEFT JOIN ordenes_venta ov ON ov.cotizacion_id = c.id_coti
@@ -41,6 +41,9 @@ try {
     $consulta->close();
     if ($cotizacion === null) {
         throw new OutOfBoundsException('La cotización no existe.');
+    }
+    if (cotizacionEstatusClave($cotizacion['cot_status']) !== 'preparacion' && $estatus === 'preparacion') {
+        throw new InvalidArgumentException('Una cotización enviada o resuelta no puede volver a borrador.');
     }
     if ($cotizacion['orden_venta_id'] !== null && $estatus !== 'aceptada') {
         throw new InvalidArgumentException('Una cotización con orden de venta debe permanecer Aceptada.');

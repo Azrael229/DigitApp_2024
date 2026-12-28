@@ -19,6 +19,7 @@ require __DIR__ . '/../construct/header.php';
                 </select>
             </div>
             <div class="col-12 col-md-auto"><button class="btn btn-success" id="admin-catalog-add" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Añadir opción</button></div>
+            <div class="col-12 col-md-auto ms-md-auto"><a class="btn btn-secondary" href="firmas_correo.php"><i class="bi bi-envelope" aria-hidden="true"></i> Firmas de correo</a></div>
         </div>
         <section class="data-table-shell data-table-managed catalog-admin-table">
         <table id="admin-catalog-table" class="table table-striped align-middle mb-0">

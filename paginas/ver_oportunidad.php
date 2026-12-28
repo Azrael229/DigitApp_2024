@@ -16,6 +16,7 @@ require __DIR__ . '/../construct/header.php';
     <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
     <div class="app-page-header-tools">
         <div class="app-page-header-actions">
+            <button id="op-enviar-propuesta" type="button" class="btn btn-primary d-none text-nowrap"><i class="bi bi-envelope" aria-hidden="true"></i> Enviar propuesta</button>
             <a id="op-crear-orden" class="btn btn-success d-none text-nowrap"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Crear orden de venta</a>
             <a id="op-editar" class="btn btn-secondary d-none text-nowrap"><i class="bi bi-pencil" aria-hidden="true"></i> Editar oportunidad</a>
             <a href="oportunidades.php" class="btn btn-secondary text-nowrap"><i class="bi bi-arrow-left" aria-hidden="true"></i> Oportunidades</a>
@@ -90,5 +91,6 @@ require __DIR__ . '/../construct/header.php';
 <script src="../js/datatable-config.js?v=20261208-2"></script>
 <script src="../js/oportunidades-common.js?v=20261224-5"></script>
 <script src="../js/cotizaciones-status.js?v=20261003-1"></script>
-<script src="../js/ver_oportunidad.js?v=20261228-1"></script>
+<script src="../js/ver_oportunidad.js?v=<?= filemtime(__DIR__ . '/../js/ver_oportunidad.js') ?>"></script>
+<script src="../js/enviar-propuesta.js?v=<?= filemtime(__DIR__ . '/../js/enviar-propuesta.js') ?>"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

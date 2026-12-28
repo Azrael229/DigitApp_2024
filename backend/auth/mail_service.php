@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/service.php';
+require_once __DIR__ . '/firma_correo.php';
 
 function auth_mail_settings(): ?array
 {
@@ -44,7 +45,7 @@ function auth_send_mail(string $to, string $subject, string $body): bool
 
 
 // Envía documentos mediante SMTP autenticado sin exponer credenciales al navegador.
-function digitapp_document_mail(array $to, array $cc, string $subject, string $body, string $pdf, string $filename): void
+function digitapp_document_mail(array $to, array $cc, string $subject, string $body, string $pdf, string $filename, array $extras = [], ?string $sender = null): void
 {
     $path = __DIR__ . '/../../config/correo.php';
     if (!is_file($path)) throw new RuntimeException('Configura el correo SMTP del servidor.');
@@ -67,13 +68,46 @@ function digitapp_document_mail(array $to, array $cc, string $subject, string $b
     $mail->SMTPSecure = $digitappSmtpSeguridad;
     $mail->Timeout = 20;
     $mail->CharSet = 'UTF-8';
-    $mail->setFrom($digitappCorreoRemitente, $digitappCorreoNombre ?? 'Notificaciones SERVICOM');
+    $from = $digitappCorreoRemitente;
+    if ($sender !== null && $sender !== $from) {
+        // El servidor SMTP debe autorizar explícitamente el remitente alternativo.
+        $allowed = $digitappRemitentesAutorizados ?? [];
+        if (!in_array($sender, $allowed, true)) throw new RuntimeException('El remitente no está autorizado en SMTP.');
+        $from = $sender;
+    }
+    $user = auth_current_user();
+    $personal = $sender !== null && $user && strcasecmp($sender, (string)$user['correo']) === 0;
+    $mail->setFrom($from, $personal ? $user['nombre_completo'] : ($digitappCorreoNombre ?? 'Notificaciones SERVICOM'));
     $contact = $digitappCorreoContacto ?? 'contacto@servicombasculas.com.mx';
     if (filter_var($contact, FILTER_VALIDATE_EMAIL)) $mail->addReplyTo($contact);
     foreach ($to as $address) $mail->addAddress($address);
     foreach ($cc as $address) $mail->addCC($address);
     $mail->Subject = $subject;
-    $mail->Body = $body . "\n\nEste mensaje fue generado automáticamente. Por favor, no respondas a este correo. Para aclaraciones escribe a " . $contact . ".\n\nNotificaciones SERVICOM";
+    $notice = "Este mensaje fue generado automáticamente. Para aclaraciones escribe a " . $contact . ".";
+    $signature = $personal ? digitapp_firma_correo(auth_db(), (int)$user['id']) : digitapp_firma_notificaciones(auth_db());
+    if ($signature) {
+        $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $heading = trim($signature['puesto'] ?? '') !== '' ? $signature['puesto'] . ' | ' . $signature['empresa'] : $signature['empresa'];
+        $lines = array_filter([$signature['nombre'], $heading,
+            $signature['especialidad'], $signature['ubicacion'], $signature['telefono'], $signature['correo'],
+            $signature['sitio'], $signature['servicios']], static fn($v) => trim((string)$v, ' |') !== '');
+        $logo = __DIR__ . '/../../imgs/Logo_SERVICOM_texto_negro_sin_fondo.png';
+        $image = '';
+        if (is_file($logo)) {
+            $mail->addEmbeddedImage($logo, 'servicom-logo', 'servicom.png');
+            $image = '<td style="vertical-align:top;padding-right:14px"><img src="cid:servicom-logo" width="160" alt="SERVICOM"></td>';
+        }
+        $mail->isHTML(true);
+        $mail->Body = '<div style="font-family:Arial,sans-serif;font-size:14px">' . nl2br($escape($body))
+            . '<p style="font-size:12px;color:#666">' . $escape($notice) . '</p><table cellpadding="0" cellspacing="0"><tr>' . $image
+            . '<td style="border-left:2px solid #59b6ff;padding-left:14px;color:#334155;font-size:13px">'
+            . '<strong style="color:#237ab5;font-size:16px">' . $escape($signature['nombre']) . '</strong><br>'
+            . implode('<br>', array_map($escape, array_slice(array_values($lines), 1))) . '</td></tr></table></div>';
+        $mail->AltBody = $body . "\n\n" . $notice . "\n\n" . implode("\n", $lines);
+    } else {
+        $mail->Body = $body . "\n\n" . $notice . "\n\nNotificaciones SERVICOM";
+    }
     $mail->addStringAttachment($pdf, $filename, 'base64', 'application/pdf');
+    foreach ($extras as $attachment) $mail->addStringAttachment($attachment['bytes'], $attachment['nombre'], 'base64', 'application/pdf');
     $mail->send();
 }
