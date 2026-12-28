@@ -75,6 +75,17 @@
     font-size: 1.65rem;
 }
 
+.document-preview-thumbnail {
+    width: 72px;
+    height: 54px;
+    object-fit: contain;
+    border: 1px solid var(--border-soft);
+    border-radius: .35rem;
+    vertical-align: middle;
+}
+.document-image-dialog { width: min(92vw, 1000px); text-align: center; }
+.document-image-dialog img { display: block; max-width: 100%; max-height: 72vh; object-fit: contain; margin: 0 auto 1rem; }
+
 .proposal-send-dialog {
     width: min(92vw, 620px);
     max-height: 90vh;

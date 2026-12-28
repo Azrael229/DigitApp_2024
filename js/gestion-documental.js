@@ -77,7 +77,32 @@ document.querySelectorAll('[data-document-manager]').forEach(function (manager) 
             }
             data.documentos.forEach(function (doc) {
                 const row = body.insertRow();
-                row.insertCell().textContent = doc.nombre;
+                const nameCell = row.insertCell();
+                if (doc.mime && ['image/jpeg', 'image/png'].includes(doc.mime) && doc.id) {
+                    const preview = document.createElement('button');
+                    preview.type = 'button'; preview.className = 'btn p-0';
+                    preview.setAttribute('aria-label', 'Ampliar ' + doc.nombre);
+                    const image = document.createElement('img');
+                    image.src = url('ver', {id: doc.id}); image.alt = 'Vista previa de ' + doc.nombre;
+                    image.className = 'document-preview-thumbnail';
+                    image.loading = 'lazy';
+                    preview.append(image);
+                    // Amplía la fotografía dentro de la misma página.
+                    preview.addEventListener('click', () => {
+                        const dialog = document.createElement('dialog');
+                        dialog.className = 'document-send-dialog document-image-dialog';
+                        const full = document.createElement('img');
+                        full.src = image.src; full.alt = doc.nombre;
+                        const close = document.createElement('button');
+                        close.type = 'button'; close.className = 'btn btn-secondary';
+                        close.textContent = 'Cerrar';
+                        close.addEventListener('click', () => dialog.close());
+                        dialog.append(full, close);
+                        dialog.addEventListener('close', () => dialog.remove(), {once:true});
+                        document.body.append(dialog); dialog.showModal();
+                    });
+                    nameCell.append(preview, document.createTextNode(' ' + doc.nombre));
+                } else nameCell.textContent = doc.nombre;
                 row.insertCell().textContent = doc.fecha || '—';
                 row.insertCell().textContent = (doc.bytes / 1024).toFixed(1) + ' KB';
                 const link = document.createElement('a');

@@ -1,5 +1,9 @@
 # Historial de versiones de DigitApp 2024
 
+## 1.0.7 — 2026-12-28
+
+- Añade gestión documental y vista previa de fotografías a oportunidades comerciales.
+
 ## 1.0.6 — 2026-12-28
 
 - Archiva y consulta órdenes e informes, con envío de paquetes y mensajes editables.

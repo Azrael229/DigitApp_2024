@@ -81,6 +81,7 @@ require __DIR__ . '/../construct/header.php';
                 <div id="op-auditoria" class="empresa-data-value"></div>
             </div>
         </section>
+        <?php $documentTitle = 'Documentos y fotografías de la oportunidad'; $documentEndpoint = '../backend/documentos/oportunidades.php'; $documentParams = ['oportunidad_id' => (int)($_GET['id'] ?? 0)]; require __DIR__ . '/../construct/gestion_documental.php'; ?>
     </div>
 </div>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
@@ -93,4 +94,5 @@ require __DIR__ . '/../construct/header.php';
 <script src="../js/cotizaciones-status.js?v=20261003-1"></script>
 <script src="../js/ver_oportunidad.js?v=<?= filemtime(__DIR__ . '/../js/ver_oportunidad.js') ?>"></script>
 <script src="../js/enviar-propuesta.js?v=<?= filemtime(__DIR__ . '/../js/enviar-propuesta.js') ?>"></script>
+<script src="../js/gestion-documental.js?v=<?= filemtime(__DIR__ . '/../js/gestion-documental.js') ?>"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

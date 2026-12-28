@@ -50,7 +50,7 @@ function documentosCrearCarpetaEmpresa(int $id, string $nombre): void
     $ahora = new DateTimeImmutable('now', new DateTimeZone('America/Mexico_City'));
     $periodo = $ahora->format('Y') . DIRECTORY_SEPARATOR . $ahora->format('m') . '_' . $meses[(int) $ahora->format('n')];
     $subcarpetas = ['ADMINISTRATIVOS', 'FOTOS', 'OTROS_DOCUMENTOS'];
-    foreach (['COTIZACIONES', 'ORDENES_SERVICIO', 'ORDENES_COMPRA', 'INFORMES', 'FACTURAS'] as $tipo) {
+    foreach (['COTIZACIONES', 'ORDENES_SERVICIO', 'ORDENES_COMPRA', 'INFORMES', 'FACTURAS', 'OPORTUNIDADES_COMERCIALES'] as $tipo) {
         $subcarpetas[] = $periodo . DIRECTORY_SEPARATOR . $tipo;
     }
     foreach ($subcarpetas as $subcarpeta) {
