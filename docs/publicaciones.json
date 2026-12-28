@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.0.6",
+    "fecha": "2026-12-28",
+    "mensaje": "Gestión documental y envío de órdenes e informes"
+  },
+  {
+    "version": "1.0.5",
+    "fecha": "2026-12-28",
+    "mensaje": "Muestra resultado del envío de propuestas durante cinco segundos"
+  },
+  {
+    "version": "1.0.4",
+    "fecha": "2026-12-28",
+    "mensaje": "Unifica relaciones de contactos con empresas"
+  },
+  {
     "version": "1.0.3",
     "fecha": "2026-12-28",
     "mensaje": "Integrar envío de propuestas y firmas de correo"

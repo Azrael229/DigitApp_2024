@@ -9,6 +9,13 @@ try {
     if (!$id) throw new InvalidArgumentException('Orden no válida.');
     $order = os_get($db, $id);
     $action = (string)($_GET['accion'] ?? 'listar');
+    if ($action === 'pdf_sellado') {
+        require_once __DIR__ . '/versiones.php';
+        $version=documentosVersionArchivo($db,'orden_servicio',$id);
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename*=UTF-8\'\''.rawurlencode($version['nombre_original']));
+        readfile($version['path']); exit;
+    }
     if ($action === 'cargar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         require_once __DIR__ . '/carga_comun.php';
         [$file, $name, $mime] = documentosValidarCarga();
@@ -29,13 +36,17 @@ try {
         echo json_encode(['ok'=>true]); exit;
     }
     if (in_array($action, ['listar','ver','pdf_sellado','firma'], true)) {
-        $stmt = $db->prepare("SELECT d.id,d.nombre_original,d.ruta_relativa,d.fecha_carga,d.tamano_bytes,d.mime_type,t.carpeta
+        // Incluye los documentos ligados a la orden y a sus informes, sin mover archivos.
+        $stmt = $db->prepare("SELECT DISTINCT d.id,d.nombre_original,d.ruta_relativa,d.fecha_carga,d.tamano_bytes,d.mime_type,t.carpeta
             FROM documentos d JOIN documentos_relaciones r ON r.documento_id=d.id
             JOIN documentos_tipos t ON t.id=d.tipo_id
-            WHERE r.tipo_registro='orden_servicio' AND r.registro_id=? AND d.empresa_id=? AND d.activo=1
+            WHERE ((r.tipo_registro='orden_servicio' AND r.registro_id=?)
+                OR (r.tipo_registro='informe' AND r.registro_id IN
+                    (SELECT id FROM informes_metrologicos WHERE orden_servicio_id=?)))
+                AND d.empresa_id=? AND d.activo=1
             ORDER BY d.fecha_carga DESC,d.id DESC");
         $company = (int)$order['empresa_id'];
-        $stmt->bind_param('ii',$id,$company); $stmt->execute(); $res=$stmt->get_result(); $rows=[];
+        $stmt->bind_param('iii',$id,$id,$company); $stmt->execute(); $res=$stmt->get_result(); $rows=[];
         while ($row=$res->fetch_assoc()) $rows[]=$row;
         $stmt->close();
         if ($action === 'listar') {

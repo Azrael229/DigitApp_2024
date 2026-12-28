@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../auth/bootstrap.php';
 require_once __DIR__ . '/../auth/mail_service.php';
+require_once __DIR__ . '/versiones.php';
 
 header('Cache-Control: no-store');
 $bufferLevel = ob_get_level();
@@ -49,7 +50,8 @@ try {
     if ($action === 'datos') {
         ob_end_clean();
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['correo' => $email, 'numero' => $number, 'csrf' => auth_csrf()]);
+    $contactName = $type === 'informe' ? ($data['maestros']['contacto']['nombre'] ?? '') : ($row['entrega_contacto'] ?? '');
+    echo json_encode(['correo' => $email, 'contacto' => $contactName, 'numero' => $number, 'csrf' => auth_csrf()]);
         exit;
     }
     $to = []; $cc = [];
@@ -101,6 +103,13 @@ try {
     $generating = false;
     if (!is_array($pdf) || !str_starts_with($pdf['bytes'] ?? '', '%PDF-')) throw new RuntimeException('No se pudo generar el PDF.');
     $name = preg_replace('/[^A-Za-z0-9._ -]/', '_', basename($pdf['nombre']));
+    // Los envíos oficiales reutilizan los bytes archivados.
+    if ($action === 'enviar' && in_array($type, ['orden','informe'], true)) {
+        $official = documentosVersionArchivo($conexion, $type === 'orden' ? 'orden_servicio' : 'informe', $id);
+        $pdf['bytes'] = file_get_contents($official['path']);
+        $name = $official['nombre_original'];
+        if ($pdf['bytes'] === false) throw new RuntimeException('PDF oficial no disponible.');
+    }
     if ($action === 'pdf') {
         ob_end_clean();
         header('Content-Type: application/pdf');
@@ -110,11 +119,24 @@ try {
     }
     $label = ['informe' => 'Informe metrológico', 'orden' => 'Orden de servicio', 'cotizacion' => 'Cotización'][$type];
     $body = "Estimado cliente,\n\nAdjuntamos su " . strtolower($label) . " correspondiente. Quedamos atentos a cualquier consulta.";
+    $subject = $label . ' ' . $number;
+    if (in_array($type, ['orden','informe'], true) && isset($_POST['asunto'], $_POST['mensaje'])) {
+        $subject = trim((string)$_POST['asunto']);
+        $body = trim((string)$_POST['mensaje']);
+        if ($subject === '' || strlen($subject) > 250 || preg_match('/[\r\n]/', $subject) || $body === '' || strlen($body) > 30000)
+            throw new InvalidArgumentException('Revisa el asunto y el mensaje.');
+    }
     // Conserva la descarga aunque el servicio SMTP no esté disponible.
     $mailSent = false;
     try {
-        digitapp_document_mail($to, $cc, $label . ' ' . $number, $body, $pdf['bytes'], $name);
+        digitapp_document_mail($to, $cc, $subject, $body, $pdf['bytes'], $name);
         $mailSent = true;
+        if ($type === 'orden' || $type === 'informe') {
+            try {
+                $stmt = $conexion->prepare('UPDATE documentos_versiones SET notificado_at=NOW() WHERE id=?');
+                $versionId=(int)$official['id']; $stmt->bind_param('i',$versionId); $stmt->execute(); $stmt->close();
+            } catch (Throwable $e) { error_log('Correo enviado; notificación documental sin registrar.'); }
+        }
     } catch (Throwable $mailError) {
         error_log('DigitApp: no se pudo enviar el documento por SMTP.');
     }

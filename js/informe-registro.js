@@ -74,7 +74,7 @@ const registroInforme = (() => {
             selectDireccion.disabled = true;
         }
         guardar.hidden = bloqueado;
-        enviar.hidden = bloqueado || modoEdicionAprobada;
+        enviar.hidden = !actual || !soloConsulta || aprobado || modoEdicionAprobada;
         enviar.disabled = pendiente;
         // La aprobación sigue reservada a administradores e informes pendientes.
         if (aprobar) {
@@ -83,23 +83,17 @@ const registroInforme = (() => {
             aprobar.title = pendiente ? '' : 'Envía primero el informe para aprobación.';
         }
         const editarConsulta = document.getElementById('informe-editar-consulta');
-        const imprimirRegistro = document.getElementById('informe-imprimir-registro');
         editarConsulta.hidden = !actual || aprobado || !soloConsulta;
         if (editarAprobado) editarAprobado.hidden = !actual || !aprobado || !esAdministrador || modoEdicionAprobada;
-        imprimirRegistro.hidden = !actual || !aprobado || modoEdicionAprobada;
-        imprimirRegistro.disabled = imprimirRegistro.hidden;
-        // Las acciones de documento se muestran en consulta y requieren un informe aprobado.
-        for (const id of ['informe-ver-pdf', 'informe-enviar-documento']) {
+        // La consulta permite ver el PDF sin habilitar el envío por correo.
+        for (const id of ['informe-ver-pdf']) {
             const boton = document.getElementById(id);
             boton.hidden = !actual || !bloqueado || modoEdicionAprobada;
-            const requiereAprobacion = id === 'informe-enviar-documento';
-            boton.disabled = requiereAprobacion && !aprobado;
-            boton.title = boton.disabled ? 'Disponible cuando el informe esté aprobado.' : '';
+            boton.disabled = false;
             boton.dataset.documentoId = actual?.id || '';
         }
         if (actual) {
             editarConsulta.href = `informe.php?id=${encodeURIComponent(actual.id)}`;
-            document.getElementById('informe-id-imprimir').value = actual.id;
         }
     }
 
@@ -279,6 +273,15 @@ const registroInforme = (() => {
         evaluarInspeccion(false);
         evaluarTodasLasPruebas(false);
         mostrarEstado();
+        // Recupera automáticamente el archivo si una aprobación anterior no pudo archivarlo.
+        if (report.estado === 'aprobado' && !report.pdf_archivado && esAdministrador) {
+            try {
+                await solicitar('archivar_pdf', {id: report.id});
+                report.pdf_archivado = true;
+            } catch (error) {
+                DigitAppFeedback.message('El informe está aprobado, pero no se pudo archivar el PDF. ' + error.message, 'warning');
+            }
+        }
     }
 
     // Actualiza solo los datos maestros visibles sin borrar mediciones sin guardar.
@@ -339,6 +342,17 @@ const registroInforme = (() => {
     // Guarda un borrador, lo envía o aplica una decisión administrativa.
     async function ejecutar(action) {
         if (ocupado) return;
+        if (action === 'send') {
+            if (!actual || !soloConsulta || actual.estado !== 'borrador') return;
+            ocupado = true;
+            try {
+                const respuesta = await solicitar('enviar_guardado', {id: actual.id, version: actual.version});
+                await abrir(respuesta.id);
+                await mostrarConfirmacionGuardado(actual.orden_servicio_id, 'El informe se envió para aprobación.');
+            } catch (error) { DigitAppFeedback.message(error.message); }
+            finally { ocupado = false; }
+            return;
+        }
         if (action === 'approve' && cambiosPendientes) {
             estado.textContent = 'Envía los cambios para aprobación antes de aprobar.';
             return;
@@ -364,8 +378,16 @@ const registroInforme = (() => {
         try {
             const campos = { id: actual?.id || '', version: actual?.version || '', orden_id: orden.value,
                 equipo_id: equipo.value, fecha: inputFecha.value, datos: JSON.stringify(datos) };
-            if (modoEdicionAprobada) campos.admin_edit_token = tokenEdicionAprobada;
+            if (modoEdicionAprobada) {
+                const motivo = await DigitAppFeedback.prompt('Indica el motivo de la nueva versión.');
+                if (!motivo || !motivo.trim()) return;
+                campos.admin_edit_token = tokenEdicionAprobada;
+                campos.motivo_revision = motivo.trim();
+            }
             const respuesta = await solicitar(action, campos);
+            if (action === 'approve') {
+                DigitAppFeedback.flash(respuesta.advertencia || 'Informe aprobado correctamente.', respuesta.advertencia ? 'warning' : 'success');
+            }
             if (action === 'send' || action === 'save') soloConsulta = true;
             if (modoEdicionAprobada) {
                 modoEdicionAprobada = false;
@@ -376,6 +398,10 @@ const registroInforme = (() => {
             url.searchParams.set('id', respuesta.id);
             if (action === 'send' || action === 'save') url.searchParams.set('modo', 'consulta');
             window.history.replaceState(null, '', url);
+            if (action === 'approve') {
+                location.reload();
+                return;
+            }
             if (action === 'save' || action === 'send') {
                 const mensaje = action === 'send'
                     ? 'El informe se envió para aprobación y permanece pendiente de aprobación.'

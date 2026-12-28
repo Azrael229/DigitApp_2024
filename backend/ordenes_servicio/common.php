@@ -105,7 +105,7 @@ function os_equipment_matches_delivery(array $equipment, array $order): bool
 function os_fingerprint(array $order): string
 {
     // Los indicadores documentales de la vista no forman parte de los datos de la orden.
-    unset($order['documentos_sellados']);
+    unset($order['documentos_sellados'], $order['documentos_versiones']);
     return hash('sha256', json_encode($order, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 }
 
@@ -127,7 +127,8 @@ function os_get(mysqli $db, int $id, bool $lock = false, bool $ignoreSeal = fals
         $order['version'] = $version[0]['version'];
         $order['sellado_por'] = $sealed[0]['aprobado_por'];
         $order['sellado_at'] = $sealed[0]['aprobado_at'];
-        $reports = ov_rows($db, 'SELECT oe.id, i.id AS informe_id, i.folio AS informe_folio,
+        $reports = ov_rows($db, 'SELECT oe.id, (SELECT MAX(v.version_documental) FROM documentos_versiones v
+            WHERE v.tipo_registro=\'informe\' AND v.registro_id=i.id) AS informe_pdf_version, i.id AS informe_id, i.folio AS informe_folio,
             i.estado AS informe_estado, i.version AS informe_version
             FROM orden_servicio_equipos oe LEFT JOIN informes_metrologicos i ON i.orden_servicio_equipo_id = oe.id
             WHERE oe.orden_servicio_id = ?', 'i', [$id]);

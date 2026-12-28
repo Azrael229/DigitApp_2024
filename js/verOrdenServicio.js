@@ -126,6 +126,18 @@ function osRenderDetailEquipment(items) {
         osDetailCell(row, item.clase_exactitud, 'table-nowrap');
         osReportAction(row, item, 'Nuevo informe');
         osReportStatus(row, item);
+        const pdfCell = document.createElement('td');
+        if (item.informe_pdf_version) {
+            const link = document.createElement('a');
+            link.className = 'entity-link'; link.target = '_blank'; link.rel = 'noopener';
+            link.classList.add('os-report-pdf-link');
+            link.href = '../backend/documentos/version_pdf.php?tipo=informe&id=' + Number(item.informe_id);
+            link.setAttribute('aria-label', 'Ver PDF del informe metrológico');
+            link.title = 'Ver PDF del informe metrológico';
+            link.innerHTML = '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>';
+            pdfCell.append(link);
+        } else pdfCell.textContent = '—';
+        row.append(pdfCell);
         osReportApproval(row, item);
         body.appendChild(row);
     });
@@ -148,7 +160,8 @@ async function osApproveReport(button) {
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || 'No fue posible aprobar el informe.');
-        OS.message('mensaje_servicio', 'Informe aprobado correctamente.', true);
+        if (result.advertencia) DigitAppFeedback.message(result.advertencia, 'warning');
+        else OS.message('mensaje_servicio', 'Informe aprobado correctamente.', true);
         await osLoadDetail();
     } catch (error) {
         OS.message('mensaje_servicio', error.message);
@@ -233,21 +246,22 @@ function osRenderDetail(order) {
 }
 
 // Sella únicamente después de recibir ambas firmas.
-osSealButton.addEventListener('click', async () => {
+osSealButton.addEventListener('click', async (event) => {
     let pdfWindow = null;
     try {
         const signatures = osSignatureCapture();
-        if (!await DigitAppFeedback.confirm('¿Deseas sellar esta orden con ambas firmas? Se guardará el PDF firmado en Gestión documental.')) return;
-        pdfWindow = window.open('about:blank', '_blank');
+        const automatic = event instanceof CustomEvent && event.detail === 1;
+        if (!automatic && !await DigitAppFeedback.confirm('¿Deseas sellar esta orden con ambas firmas? Se guardará el PDF firmado en Gestión documental.')) return;
+        if (!automatic) pdfWindow = window.open('about:blank', '_blank');
         osSealButton.disabled = true;
         const result = await OS.request('seal', {id: osDetailId, version: osDetailVersion, huella: osDetailFingerprint, ...signatures}, true);
         osDetailFingerprint = result.huella || '';
         osRenderDetail(result.order);
         if (pdfWindow && result.pdf_url) { pdfWindow.opener = null; pdfWindow.location.replace(result.pdf_url); }
         osSignatureKeep(signatures, 'original');
+        document.dispatchEvent(new Event('digitapp:documentos-actualizados'));
         window.DigitAppMasterSync?.publish('orden_servicio', result.order.id);
-        // Recarga el detalle para consultar los documentos recién archivados.
-        window.location.reload();
+        DigitAppFeedback.notify('Orden aprobada y PDF archivado.', 'success');
     } catch (error) {
         if (pdfWindow) pdfWindow.close();
         OS.message('mensaje_servicio', error.message);

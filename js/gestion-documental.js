@@ -151,5 +151,6 @@ document.querySelectorAll('[data-document-manager]').forEach(function (manager) 
             renderPending();
         }
     });
+    document.addEventListener('digitapp:documentos-actualizados', load);
     load();
 });

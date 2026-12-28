@@ -1,5 +1,18 @@
 # Historial de versiones de DigitApp 2024
 
+## 1.0.6 — 2026-12-28
+
+- Archiva y consulta órdenes e informes, con envío de paquetes y mensajes editables.
+- Mejora la aprobación, los enlaces PDF y las versiones documentales.
+
+## 1.0.5 — 2026-12-28
+
+- Muestra resultado del envío de propuestas durante cinco segundos
+
+## 1.0.4 — 2026-12-28
+
+- Unifica relaciones de contactos con empresas
+
 ## 1.0.3 — 2026-12-28
 
 - Integrar envío de propuestas y firmas de correo

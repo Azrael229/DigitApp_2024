@@ -4,6 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/common.php';
 require_once __DIR__ . '/firmas.php';
 require_once __DIR__ . '/../documentos/orden_storage.php';
+require_once __DIR__ . '/../documentos/versiones.php';
 require_once __DIR__ . '/../helpers/folio_comercial.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -36,7 +37,7 @@ try {
         $result = ['data' => ov_rows($conexion, 'SELECT os.id, os.numero_servicio,
             os.fecha_generacion, os.fecha_programacion, o.descripcion_corta, os.tipo, os.estatus, os.version,
             COALESCE(ct.nombre, os.entrega_contacto) AS entrega_contacto,
-            os.updated_at, (s.orden_servicio_id IS NOT NULL) AS sellada, s.datos AS sello_datos, ov.id AS orden_venta_id, ov.numero_venta,
+            os.updated_at, (SELECT MAX(v.version_documental) FROM documentos_versiones v WHERE v.tipo_registro=\'orden_servicio\' AND v.registro_id=os.id) AS version_documental, (s.orden_servicio_id IS NOT NULL) AS sellada, s.datos AS sello_datos, ov.id AS orden_venta_id, ov.numero_venta,
             ov.empresa_id,
             CONCAT_WS(\' \', COALESCE(NULLIF(TRIM(e.razon_social), \'\'), e.empresa, ov.empresa_nombre), NULLIF(TRIM(e.regimen_capital), \'\')) AS empresa_nombre
             FROM ordenes_servicio os
@@ -165,6 +166,12 @@ try {
         ] as [$name, $bytes, $mime, $type]) {
             $archivosSello[] = documentosRegistrarOrden($conexion, $order, $dir, $name, $bytes, $mime, $type, $actor);
         }
+        // El primer PDF firmado permanece como evidencia de aceptación.
+        $versionRows = ov_rows($conexion, "SELECT d.id FROM documentos d JOIN documentos_relaciones r ON r.documento_id=d.id
+            JOIN documentos_tipos t ON t.id=d.tipo_id WHERE r.tipo_registro='orden_servicio'
+            AND r.registro_id=? AND t.carpeta='Ordenes de servicio' AND d.mime_type='application/pdf' ORDER BY d.id DESC LIMIT 1", 'i', [$id]);
+        if (!$versionRows) throw new RuntimeException('No se registró el PDF firmado.');
+        ov_query($conexion, "INSERT INTO documentos_versiones (documento_id,tipo_registro,registro_id,version_documental,responsable_id) VALUES (?,'orden_servicio',?,1,?)", 'iii', [(int)$versionRows[0]['id'],$id,$actor])->close();
         $snapshot = json_encode($order, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         ov_query($conexion, 'INSERT INTO orden_servicio_sellos (orden_servicio_id, datos, aprobado_por)
             VALUES (?, ?, ?)', 'isi', [$id, $snapshot, $actor])->close();
@@ -361,8 +368,18 @@ try {
         if ($adminEdit) {
             $updated = os_get($conexion, $id, false, true);
             os_validar_sellado($updated);
-            $updated['firmas'] = $old['firmas'] ?? [];
-            if ($updated['firmas']) { $updated['firmas']['editado_admin_at'] = date('Y-m-d H:i:s'); }
+            $reason = trim((string)($input['motivo_revision'] ?? ''));
+            $name = trim((string)($input['nombre_responsable'] ?? ''));
+            if ($reason === '' || strlen($reason)>500 || $name === '' || strlen($name)>200)
+                throw new InvalidArgumentException('Indica el motivo y el responsable de la nueva versión.');
+            $signature = os_firma_png((string)($input['firma_responsable'] ?? ''));
+            $prior = documentosVersionArchivo($conexion, 'orden_servicio', $id);
+            $updated['revision_documental'] = (int)$prior['version_documental'] + 1;
+            $updated['motivo_revision'] = $reason;
+            $updated['firmas'] = ['tecnico'=>['nombre'=>$name,'sha256'=>hash('sha256',$signature)],
+                'cliente'=>['nombre'=>''], 'fecha'=>date('Y-m-d H:i:s')];
+            $pdf = documentosPdfOrden($updated, '', $signature);
+            documentosVersionGuardar($conexion, $updated, 'orden_servicio', $id, $pdf['bytes'], (int)auth_current_user()['id'], $reason);
             ov_query($conexion, 'UPDATE orden_servicio_sellos SET datos = ?, aprobado_por = ?, aprobado_at = CURRENT_TIMESTAMP WHERE orden_servicio_id = ?',
                 'sii', [json_encode($updated, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), (int) auth_current_user()['id'], $id])->close();
             unset($_SESSION['os_edicion_admin'][$id]);

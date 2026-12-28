@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../auth/bootstrap.php';
 require_once __DIR__ . '/../helpers/folio_informe.php';
 require_once __DIR__ . '/datos_maestros.php';
+require_once __DIR__ . '/../documentos/informe_storage.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 $_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
@@ -194,7 +195,30 @@ try {
             : informe_datos_maestros($db, (int) $report['orden_servicio_id'], (int) $report['orden_servicio_equipo_id'],
                 (int) ($datos['contacto_id'] ?? 0), (int) ($datos['direccion_id'] ?? 0));
         $report['equipo'] = $report['maestros']['equipo'];
+        $report['pdf_archivado'] = (bool) informe_rows($db,
+            "SELECT id FROM documentos_versiones WHERE tipo_registro='informe' AND registro_id=? LIMIT 1", 'i', [(int)$report['id']]);
         $result = ['report' => $report];
+    } elseif ($method === 'POST' && $action === 'enviar_guardado') {
+        $id=(int)($input['id'] ?? 0);
+        $db->begin_transaction();
+        $rows=informe_rows($db,'SELECT estado,version,datos_informe FROM informes_metrologicos WHERE id=? FOR UPDATE','i',[$id]);
+        if (!$rows || $rows[0]['estado']!=='borrador' || (int)$rows[0]['version']!==(int)($input['version'] ?? 0))
+            throw new InvalidArgumentException('El informe ya cambió o fue enviado. Recarga la consulta.');
+        $datos=json_decode($rows[0]['datos_informe'],true,64,JSON_THROW_ON_ERROR);
+        informe_completo($datos);
+        $actor=(int)$user['id'];
+        informe_query($db,"UPDATE informes_metrologicos SET estado='pendiente_aprobacion',enviado_por=?,enviado_at=NOW(),version=version+1 WHERE id=?",'ii',[$actor,$id])->close();
+        informe_query($db,"INSERT INTO informe_metrologico_historial (informe_id,usuario_id,accion) VALUES (?,?,'enviar')",'ii',[$id,$actor])->close();
+        $db->commit();
+        $result=['id'=>$id];
+    } elseif ($method === 'POST' && $action === 'archivar_pdf') {
+        if ($user['rol'] !== 'administrador') throw new InvalidArgumentException('Se requiere un administrador.');
+        $id=(int)($input['id'] ?? 0);
+        $db->begin_transaction();
+        $existing=informe_rows($db, "SELECT id FROM documentos_versiones WHERE tipo_registro='informe' AND registro_id=? FOR UPDATE", 'i', [$id]);
+        if (!$existing) documentosArchivarInforme($db,$id,(int)$user['id']);
+        $db->commit();
+        $result=['id'=>$id];
     } elseif ($method === 'POST' && $action === 'authorize_edit') {
         if ($user['rol'] !== 'administrador' || !informe_verificar_clave_admin((int) $user['id'], (string) ($input['admin_password'] ?? ''))) {
             http_response_code(403);
@@ -251,6 +275,10 @@ try {
             http_response_code(403);
             echo json_encode(['error' => 'Solo un administrador puede guardar cambios en un informe aprobado después de confirmar su contraseña.']);
             exit;
+        }
+        if ($edicionAprobada) {
+            $revisionReason=trim((string)($input['motivo_revision'] ?? ''));
+            if ($revisionReason === '' || strlen($revisionReason)>500) throw new InvalidArgumentException('Indica el motivo de la revisión.');
         }
         $source = informe_equipo($db, $order, $equipment);
         $reason = null;
@@ -330,6 +358,20 @@ try {
             informe_query($db, 'INSERT INTO informe_metrologico_historial (informe_id, usuario_id, accion, datos_anteriores, motivo) VALUES (?,?,?,?,?)', 'iisss', [$id, $actor, $historyAction, $old['datos_informe'] ?? null, $reason])->close();
         }
         $db->commit();
+        if ($action === 'approve' || $edicionAprobada) {
+            // El generador consulta una conexión independiente y necesita datos confirmados.
+            try {
+                $db->begin_transaction();
+                documentosArchivarInforme($db, $id, $actor, $edicionAprobada ? ($input['motivo_revision'] ?? 'Edición administrativa') : null);
+                $db->commit();
+            } catch (Throwable $archiveError) {
+                $db->rollback();
+                error_log('Archivo informe: ' . $archiveError->getMessage());
+                $result = ['id'=>$id, 'advertencia'=>'El informe quedó aprobado, pero no se pudo archivar el PDF. Se reintentará al abrir la consulta como administrador.'];
+                echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                exit;
+            }
+        }
         if ($edicionAprobada) unset($_SESSION['informe_edicion_administrador'][$id]);
         $result = ['id' => $id];
     } else throw new InvalidArgumentException('Acción no válida.');

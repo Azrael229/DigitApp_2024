@@ -5,6 +5,7 @@ const osSaleOrderId = osPage?.dataset.saleOrderId || '';
 const osServiceOrderId = osPage?.dataset.serviceOrderId || '';
 const osEquipment = new Map();
 const osSelectedEquipment = new Set();
+let osSealedEdit = false;
 let osAddresses = [];
 let osContacts = [];
 let osCompanyContacts = [];
@@ -174,6 +175,7 @@ async function osLoadForm() {
     if (/^[1-9]\d*$/.test(osServiceOrderId)) {
         const result = await osRequest('get', {id: osServiceOrderId});
         const order = result.order;
+        osSealedEdit = Boolean(order.sellada);
         if (order.sellada && !result.edicion_autorizada) { throw new Error('La orden sellada requiere autorización de administrador.'); }
         osFillSource(order, {razon_social: order.fiscal_razon_social, rfc: order.fiscal_rfc, regimen: order.fiscal_regimen, direccion: order.fiscal_direccion});
         document.getElementById('os-version').value = order.version;
@@ -222,10 +224,13 @@ document.getElementById('os-delivery-contact-select').addEventListener('change',
 document.getElementById('form_orden_servicio').addEventListener('submit', async function (event) {
     event.preventDefault();
     if (!this.reportValidity()) { return; }
+    const revision = osSealedEdit ? await window.DigitAppRevisionFirma() : {};
+    if (!revision) return;
     const button = document.getElementById('os-save');
     button.disabled = true;
     try {
         const result = await osRequest('save', {
+            ...revision,
             id: osServiceOrderId, version: document.getElementById('os-version').value,
             orden_venta_id: osSaleOrderId, fecha_generacion: document.getElementById('os-date').value, fecha_programacion: document.getElementById('os-scheduled-date').value,
             tipo: document.getElementById('os-type').value, estatus: document.getElementById('os-status').value,

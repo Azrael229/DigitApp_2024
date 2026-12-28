@@ -20,6 +20,8 @@
             <div class="document-internal-copy"><i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i> contacto@servicombasculas.com.mx</div>
             <div class="document-internal-copy"><i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i> israel@servicombasculas.com.mx</div>
             <div class="document-internal-copy mt-3"><i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i> Descargar PDF en este dispositivo</div>
+            <label class="form-label mt-3">Asunto<input class="form-control" name="asunto" maxlength="250" required></label>
+            <label class="form-label mt-2">Mensaje<textarea class="form-control" name="mensaje" rows="6" maxlength="30000" required></textarea></label>
             <div class="d-flex justify-content-end gap-2 mt-4">
               <button type="button" class="btn btn-secondary" data-close>Cancelar</button>
               <button type="submit" class="btn btn-primary">Enviar correo</button>
@@ -52,6 +54,12 @@
             check.checked = Boolean(email.value && email.validity.valid);
             email.disabled = !check.checked;
             email.required = check.checked;
+            const form = dialog.querySelector('form');
+            const label = type === 'informe' ? 'informes ' : 'orden de servicio ';
+            form.elements.asunto.value = 'SERVICOM envío ' + label + data.numero;
+            form.elements.mensaje.value = 'Buen día' + (data.contacto ? ', ' + data.contacto : '') +
+                ',\n\nCompartimos la documentación del servicio: ' + label + data.numero +
+                '.\n\nQuedamos atentos a su confirmación.\n\nNotificaciones Servicom';
             dialog.querySelector('[data-signature-note]').hidden = type !== 'orden' || Boolean(window.DigitAppOrderSignatures?.get());
             dialog.showModal();
         } catch (error) { DigitAppFeedback.message(error.message); }
@@ -66,6 +74,9 @@
         const to = contact ? [contact] : cc.splice(0, 1);
         if (!to.length) { DigitAppFeedback.notify('Selecciona al menos un destinatario.', 'warning'); return; }
         const body = new URLSearchParams({csrf: current.csrf, descargar: '1'});
+        const fields = dialog.querySelector('form').elements;
+        body.set('asunto', fields.asunto.value);
+        body.set('mensaje', fields.mensaje.value);
         const signatures = current.type === 'orden' ? window.DigitAppOrderSignatures?.get() : null;
         if (signatures) Object.entries(signatures).forEach(([key, value]) => body.append(key, value));
         to.forEach(value => body.append('para[]', value));

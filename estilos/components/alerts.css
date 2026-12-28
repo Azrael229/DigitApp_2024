@@ -66,6 +66,15 @@
 }
 .document-send-dialog::backdrop { background: rgb(0 0 0 / 55%); }
 
+.os-report-pdf-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    font-size: 1.65rem;
+}
+
 .proposal-send-dialog {
     width: min(92vw, 620px);
     max-height: 90vh;

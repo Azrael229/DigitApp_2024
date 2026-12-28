@@ -985,6 +985,14 @@ $pdf->SetTitle($pdf->texto('Informe técnico de pruebas metrológicas ' . $folio
 $pdf->SetAuthor($pdf->texto('SERVICOM Básculas Digitales'));
 $pdf->AddPage();
 dibujarPaginaGeneral($pdf, $folio);
+$revision = $GLOBALS['informeRevisionDocumental'] ?? null;
+if ($revision && $revision['version'] > 1) {
+    $pdf->SetFont('Arial', 'B', 8);
+    $pdf->SetXY(10, 270);
+    $pdf->Cell(190, 4, $pdf->texto('Versión ' . $revision['version'] . ' sustituye a la anterior.'), 0, 0, 'C');
+    $pdf->SetXY(10, 274);
+    $pdf->Cell(190, 4, $pdf->texto(substr((string)$revision['motivo'], 0, 100)), 0, 0, 'C');
+}
 $pdf->AddPage();
 dibujarPaginaPruebas($pdf, 'inicial', 'PRUEBAS METROLÓGICAS INICIALES', 'Exactitud - Comportamiento inicial');
 $pdf->AddPage();

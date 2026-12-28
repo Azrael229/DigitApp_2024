@@ -48,15 +48,13 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
     <div class="app-page-header-tools">
         <div class="app-page-header-actions" data-page-header-actions>
                     <button type="button" class="btn btn-success" id="informe-guardar">Guardar cambios</button>
-                    <button type="button" class="btn btn-primary" id="informe-enviar">Enviar para aprobación</button>
+                    <button type="button" class="btn btn-primary" id="informe-enviar" hidden>Enviar para aprobación</button>
                     <a id="informe-editar-consulta" class="btn btn-primary" hidden>Editar informe</a>
                     <?php if ($usuarioInforme['rol'] === 'administrador'): ?>
                     <button type="button" class="btn btn-success" id="informe-aprobar" hidden>Aprobar informe</button>
                     <button type="button" class="btn btn-warning" id="informe-editar-aprobado" hidden>Editar informe</button>
                     <?php endif; ?>
                     <button type="button" class="btn btn-secondary" id="informe-ver-pdf" hidden>Ver PDF</button>
-                    <button type="button" class="btn btn-primary" id="informe-enviar-documento" hidden disabled>Enviar</button>
-                    <button id="informe-imprimir-registro" class="btn btn-secondary" type="submit" form="informe-imprimir-form" hidden><i class="bi bi-printer" aria-hidden="true"></i> Imprimir informe</button>
                 </div>
     </div>
 </header>
@@ -271,9 +269,6 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
                 </div>
             </div>
         </section>
-    </form>
-    <form id="informe-imprimir-form" action="../fpdf/informePDF.php" method="post" target="_blank" rel="noopener" hidden>
-        <input type="hidden" name="informe_registro_id" id="informe-id-imprimir">
     </form>
     <?php if ($usuarioInforme['rol'] === 'administrador'): ?>
     <div class="modal fade" id="informe-admin-auth-modal" tabindex="-1" aria-hidden="true">

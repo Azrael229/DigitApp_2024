@@ -10,7 +10,7 @@ require_once __DIR__ . '/../backend/helpers/medidas_basculas.php';
 if (isset($ordenDocumento, $firmasDocumento)) {
     $orden = $ordenDocumento;
     $signatureImages = $firmasDocumento;
-    $printSigners = ['cliente' => $orden['firmas']['cliente']['nombre'], 'tecnico' => $orden['firmas']['tecnico']['nombre']];
+    $printSigners = ['cliente' => $orden['firmas']['cliente']['nombre'] ?? '', 'tecnico' => $orden['firmas']['tecnico']['nombre']];
     $temporarySignatures = false;
     $input = [];
 } else {
@@ -450,11 +450,15 @@ foreach ([14 => 'ACEPTACIÓN DEL CLIENTE', 110 => 'TÉCNICO'] as $x => $title) {
 }
 $pdf->SetFont('Arial', '', 6.8);
 if ($signatureImages) {
-    $pdf->signatureImage('firma-cliente', $signatureImages['cliente'], 20, 229);
-    $pdf->signatureImage('firma-tecnico', $signatureImages['tecnico'], 116, 229);
+    if (!empty($signatureImages['cliente'])) $pdf->signatureImage('firma-cliente', $signatureImages['cliente'], 20, 229);
+    if (!empty($signatureImages['tecnico'])) $pdf->signatureImage('firma-tecnico', $signatureImages['tecnico'], 116, 229);
     foreach (['cliente' => 14, 'tecnico' => 110] as $signer => $x) {
         $pdf->SetXY($x, 248);
-        $pdf->Cell(88, 4, $pdf->pdfText($pdf->fitText($printSigners[$signer], 82)), 0, 0, 'C');
+        $pdf->Cell(88, 4, $pdf->pdfText($pdf->fitText($printSigners[$signer] ?: 'Sin firma en esta versión', 82)), 0, 0, 'C');
+    }
+    if (!empty($orden['revision_documental'])) {
+        $pdf->SetXY(14, 218);
+        $pdf->Cell(188, 4, $pdf->pdfText($pdf->fitText('Versión ' . $orden['revision_documental'] . ' sustituye a la anterior. ' . ($orden['motivo_revision'] ?? ''), 180)), 0, 0, 'C');
     }
     $acceptanceDate = $temporarySignatures ? date('Y-m-d') : substr((string) $orden['firmas']['fecha'], 0, 10);
 } else {

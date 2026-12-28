@@ -40,6 +40,8 @@ require __DIR__ . '/../construct/header.php';
 
     </form>
 </div>
+<script src="../js/signature_pad.min.js?v=5.1.9"></script>
+<script src="../js/revision-firma.js?v=<?= filemtime(__DIR__ . '/../js/revision-firma.js') ?>"></script>
 <script src="../js/ordenes-servicio-common.js?v=20261224-5"></script>
 <script src="../js/formOrdenServicio.js?v=<?= filemtime(__DIR__ . '/../js/formOrdenServicio.js') ?>"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

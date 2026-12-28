@@ -124,9 +124,14 @@ osSigEl('os-signature-accept').addEventListener('click', () => {
         osSignatures.tecnico = null;
     }
     if (osSigningAs === 'tecnico' && !osSignatureSealed) osSignatures.cliente = null;
+    const acceptedBy = osSigningAs;
     osSignatures[osSigningAs] = osSignaturePad.toDataURL('image/png');
     osSigEl('os-signature-dialog').close();
     osSignatureUpdate();
+    // La aceptación del cliente completa el sello y archiva el PDF firmado.
+    if (acceptedBy === 'cliente' && !osSignatureSealed && osSignatures.tecnico) {
+        osSigEl('os-seal').dispatchEvent(new CustomEvent('click', {bubbles:true, detail:1}));
+    }
 });
 window.addEventListener('resize', () => {
     if (osSigEl('os-signature-dialog').open && osSignaturePad)
@@ -166,6 +171,7 @@ function osSignatureRender(order, fingerprint) {
     osSignatureUpdate();
     if (order.sellada && order.documentos_sellados?.includes('Firmas')) {
         for (const key of ['cliente', 'tecnico']) {
+            if (!order.firmas?.[key]?.sha256) continue;
             const button = document.querySelector('[data-signature-open="' + key + '"]');
             const preview = button.querySelector('img');
             preview.src = '../backend/documentos/ordenes_servicio.php?' + new URLSearchParams({
