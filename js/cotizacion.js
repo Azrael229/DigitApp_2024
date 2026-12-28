@@ -497,6 +497,26 @@ function fechaLocalCotizacion() {
      return local.toISOString().slice(0, 10);
 }
 
+// Sugiere treinta días naturales desde la emisión para una cotización nueva.
+function iniciarFechasCotizacion() {
+     var fecha = document.getElementById('coti_fecha');
+     var vigencia = document.getElementById('coti_vigencia');
+     function sugerirVigencia() {
+          if (!fecha.value) return;
+          var base = new Date(fecha.value + 'T12:00:00Z');
+          if (Number.isNaN(base.getTime())) return;
+          base.setUTCDate(base.getUTCDate() + 30);
+          vigencia.value = base.toISOString().slice(0, 10);
+     }
+     fecha.value = fechaLocalCotizacion();
+     sugerirVigencia();
+     var vigenciaManual = false;
+     vigencia.addEventListener('input', function () { vigenciaManual = true; });
+     fecha.addEventListener('change', function () {
+          if (!vigenciaManual) sugerirVigencia();
+     });
+}
+
 // Conserva el mismo periodo de vigencia al crear una nueva cotización duplicada.
 function fechasCotizacionDuplicada(fechaOriginal, vigenciaOriginal) {
      var fecha = fechaLocalCotizacion();
@@ -569,6 +589,7 @@ async function cargarCotizacionBase(id, duplicar) {
 }
 
 async function inicializarFormulario() {
+     if (!cotizacionEditarId && !cotizacionDuplicarId) iniciarFechasCotizacion();
      try {
           await cargarCatalogoComercial();
      } catch (error) {
