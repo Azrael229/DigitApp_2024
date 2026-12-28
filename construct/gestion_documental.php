@@ -2,7 +2,8 @@
 <section class="card mb-4 empresa-form-card empresa-detail-section" data-document-manager
     data-endpoint="<?= htmlspecialchars($documentEndpoint, ENT_QUOTES, 'UTF-8') ?>"
     data-params="<?= htmlspecialchars(json_encode($documentParams, JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8') ?>"
-    data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>">
+    data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>"
+    data-can-delete="<?= (auth_current_user()['rol'] ?? '') === 'administrador' ? '1' : '0' ?>">
     <div class="card-body empresa-card-body">
         <div class="empresa-section-heading mb-3">
             <p class="empresa-section-kicker mb-1">Gestión documental</p>
@@ -24,7 +25,7 @@
         <div class="empresa-notes-help mb-2" data-doc-status role="status" aria-live="polite"></div>
         <div class="table-responsive empresa-table-wrap">
             <table class="table table-secondary align-middle empresa-detail-table mb-0">
-                <thead><tr><th>Documento</th><th>Fecha de carga</th><th>Tamaño</th><th>Consultar</th></tr></thead>
+                <thead><tr><th>Documento</th><th>Fecha de carga</th><th>Tamaño</th><th>Consultar</th><?php if ((auth_current_user()['rol'] ?? '') === 'administrador'): ?><th>Eliminar</th><?php endif; ?></tr></thead>
                 <tbody data-doc-body></tbody>
             </table>
         </div>

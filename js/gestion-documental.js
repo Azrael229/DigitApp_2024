@@ -7,6 +7,7 @@ document.querySelectorAll('[data-document-manager]').forEach(function (manager) 
     const choose = find('choose'), selection = find('selection'), status = find('status'), body = find('body');
     const endpoint = manager.dataset.endpoint;
     const params = JSON.parse(manager.dataset.params);
+    const canDelete = manager.dataset.canDelete === '1';
     let csrf = manager.dataset.csrf, pending = [], uploading = false;
 
     // Construye URLs del módulo conservando sus parámetros de contexto.
@@ -71,7 +72,7 @@ document.querySelectorAll('[data-document-manager]').forEach(function (manager) 
             body.replaceChildren();
             if (!data.documentos.length) {
                 const cell = body.insertRow().insertCell();
-                cell.colSpan = 4;
+                cell.colSpan = canDelete ? 5 : 4;
                 cell.textContent = 'No hay documentos disponibles.';
             }
             data.documentos.forEach(function (doc) {
@@ -86,6 +87,37 @@ document.querySelectorAll('[data-document-manager]').forEach(function (manager) 
                 link.target = '_blank';
                 link.rel = 'noopener';
                 row.insertCell().append(link);
+                if (canDelete) {
+                    const cell = row.insertCell();
+                    if (doc.id) {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'btn btn-outline-danger btn-sm';
+                        button.textContent = 'Eliminar';
+                        button.addEventListener('click', async function () {
+                            const word = await DigitAppFeedback.prompt('Esta acción elimina el archivo definitivamente. Escribe borrar para confirmar.', {title: 'Eliminar documento'});
+                            if (word === null) return;
+                            if (word !== 'borrar') { DigitAppFeedback.message('La palabra de confirmación no coincide.', 'error'); return; }
+                            button.disabled = true;
+                            try {
+                                const response = await fetch('../backend/documentos/eliminar.php', {
+                                    method: 'POST',
+                                    body: new URLSearchParams({id: String(doc.id), csrf, confirmacion: word})
+                                });
+                                const result = await responseData(response);
+                                await load();
+                                DigitAppFeedback.message(result.aviso || 'Documento eliminado.', result.aviso ? 'error' : 'success');
+                            } catch (error) {
+                                DigitAppFeedback.message(error.message, 'error');
+                                button.disabled = false;
+                            }
+                        });
+                        cell.append(button);
+                    } else {
+                        cell.textContent = '—';
+                        cell.title = 'Archivo sin registro documental';
+                    }
+                }
             });
         } catch (error) { status.textContent = error.message; }
     }
