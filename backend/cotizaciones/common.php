@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../helpers/cotizacion_condiciones.php';
 
 require_once __DIR__ . '/../auth/bootstrap.php';
 auth_require_permission('comercial');
@@ -117,37 +118,19 @@ function cotizacionPendientesParaPdf(array $cotizacion, array $partidas): array
         || (string) $cotizacion['cot_vigencia'] < (string) $cotizacion['cot_fecha']) {
         $pendientes[] = 'fecha y vigencia válidas';
     }
-    $entrega = (string) ($cotizacion['cot_tiempo_entrega_tipo'] ?? '');
-    if (!in_array($entrega, ['inmediato', 'dias_habiles', 'semanas'], true)
-        || ($entrega !== 'inmediato' && (int) ($cotizacion['cot_tiempo_entrega_cantidad'] ?? 0) < 1)) {
-        $pendientes[] = 'tiempo de entrega';
-    }
-    if (!in_array((string) ($cotizacion['cot_condicion_entrega'] ?? ''),
-        ['instalaciones_cliente', 'paqueteria', 'instalaciones_servicom'], true)) {
-        $pendientes[] = 'condición de entrega';
-    }
-    $pago = (string) ($cotizacion['cot_condicion_pago_tipo'] ?? '');
-    $pagoCompleto = in_array($pago, ['anticipado', 'anticipado_total'], true)
-        || ($pago === 'anticipo_saldo'
-            && (float) ($cotizacion['cot_pago_anticipo_porcentaje'] ?? 0) > 0
-            && (float) ($cotizacion['cot_pago_anticipo_porcentaje'] ?? 0) < 100
-            && in_array((string) ($cotizacion['cot_pago_saldo_momento'] ?? ''),
-                ['al_finalizar', 'contra_aviso_entrega'], true))
-        || ($pago === 'credito' && (int) ($cotizacion['cot_pago_credito_dias'] ?? 0) > 0);
-    if (!$pagoCompleto) {
-        $pendientes[] = 'condición de pago';
-    }
-    $garantia = (string) ($cotizacion['cot_garantia_tipo'] ?? '');
-    $garantiaCompleta = $garantia === 'sin_garantia'
-        || (in_array($garantia, ['producto', 'mano_obra'], true)
-            && (int) ($cotizacion['cot_garantia_vigencia'] ?? 0) > 0
-            && in_array((string) ($cotizacion['cot_garantia_unidad'] ?? ''), ['dias', 'meses'], true));
-    if (!$garantiaCompleta) {
-        $pendientes[] = 'garantía';
-    }
-    if (!in_array((string) ($cotizacion['cot_costos_envio'] ?? ''), ['incluye', 'no_incluye'], true)) {
-        $pendientes[] = 'costos de envío';
-    }
+    $cond = $cotizacion['_condiciones'] ?? [];
+    $behavior = static fn(string $g): string => (string) ($cond[$g]['comportamiento'] ?? '');
+    if (empty($cotizacion['cot_tiempo_entrega_tipo']) || !$behavior('tiempo')
+        || ($behavior('tiempo') !== 'inmediato' && (int) ($cotizacion['cot_tiempo_entrega_cantidad'] ?? 0) < 1)) $pendientes[] = 'tiempo de entrega';
+    if (empty($cotizacion['cot_condicion_entrega']) || !$behavior('entrega')) $pendientes[] = 'condición de entrega';
+    $pago = $behavior('pago');
+    if (!$pago || ($pago === 'anticipo_saldo' && !((float) ($cotizacion['cot_pago_anticipo_porcentaje'] ?? 0) > 0
+        && (float) ($cotizacion['cot_pago_anticipo_porcentaje'] ?? 0) < 100
+        && in_array($cotizacion['cot_pago_saldo_momento'] ?? '', ['al_finalizar','contra_aviso_entrega'], true)))
+        || ($pago === 'credito' && (int) ($cotizacion['cot_pago_credito_dias'] ?? 0) < 1)) $pendientes[] = 'condición de pago';
+    if (!$behavior('garantia') || ($behavior('garantia') === 'vigencia' && ((int) ($cotizacion['cot_garantia_vigencia'] ?? 0) < 1
+        || !in_array($cotizacion['cot_garantia_unidad'] ?? '', ['dias','meses'], true)))) $pendientes[] = 'garantía';
+    if (empty($cotizacion['cot_costos_envio']) || !$behavior('envio')) $pendientes[] = 'costos de envío';
     if ($partidas === []) {
         $pendientes[] = 'al menos una partida';
     } else {
@@ -260,5 +243,6 @@ function cotizacionDetalle(mysqli $conexion, int $id): ?array
             $cotizacion['cot_status'] = $status; $cotizacion['version'] = $version;
         }
     }
+    $cotizacion['_condiciones'] = cotCondDatos($cotizacion, cotCondCatalogo($conexion, false));
     return $cotizacion;
 }

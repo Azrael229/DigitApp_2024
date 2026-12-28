@@ -655,82 +655,11 @@ final class CotizacionPDF extends FPDF
         return $objeto === false ? $fecha : $objeto->format('Y-m-d');
     }
 
-    private function textoTiempoEntrega(): string
-    {
-        $tipo = (string) ($this->cotizacion['cot_tiempo_entrega_tipo'] ?? '');
-        $cantidad = (int) ($this->cotizacion['cot_tiempo_entrega_cantidad'] ?? 0);
-        if ($tipo === 'inmediato') {
-            return 'Inmediato';
-        }
-        if ($tipo === 'semanas') {
-            return $cantidad . ($cantidad === 1 ? ' semana' : ' semanas');
-        }
-        if ($tipo === 'dias_habiles') {
-            return $cantidad . ($cantidad === 1 ? ' día hábil' : ' días hábiles');
-        }
-        return 'No especificado';
-    }
-
-    private function textoCondicionEntrega(): string
-    {
-        return match ((string) ($this->cotizacion['cot_condicion_entrega'] ?? '')) {
-            'instalaciones_cliente' => 'Instalaciones del cliente',
-            'paqueteria' => 'Paquetería',
-            'instalaciones_servicom' => 'Instalaciones de SERVICOM Básculas Digitales',
-            default => 'No especificada',
-        };
-    }
-
-    private function textoCondicionPago(): string
-    {
-        $tipo = (string) ($this->cotizacion['cot_condicion_pago_tipo'] ?? '');
-        if ($tipo === 'anticipado') {
-            return 'Pago anticipado';
-        }
-        if ($tipo === 'anticipado_total') {
-            return 'Pago 100% anticipado';
-        }
-        if ($tipo === 'anticipo_saldo') {
-            $anticipo = (float) ($this->cotizacion['cot_pago_anticipo_porcentaje'] ?? 0);
-            $saldo = 100 - $anticipo;
-            $momento = ($this->cotizacion['cot_pago_saldo_momento'] ?? '') === 'contra_aviso_entrega'
-                ? 'contra aviso de entrega'
-                : 'al finalizar';
-            return $this->formatoPorcentaje($anticipo) . '% de anticipo y '
-                . $this->formatoPorcentaje($saldo) . '% ' . $momento;
-        }
-        if ($tipo === 'credito') {
-            $dias = (int) ($this->cotizacion['cot_pago_credito_dias'] ?? 0);
-            return $dias . ($dias === 1 ? ' día de crédito' : ' días de crédito');
-        }
-        return 'No especificada';
-    }
-
-    private function textoGarantia(): string
-    {
-        $tipo = (string) ($this->cotizacion['cot_garantia_tipo'] ?? '');
-        if ($tipo === 'sin_garantia') {
-            return 'Sin garantía especificada';
-        }
-        if (!in_array($tipo, ['producto', 'mano_obra'], true)) {
-            return 'No especificada';
-        }
-        $cantidad = (int) ($this->cotizacion['cot_garantia_vigencia'] ?? 0);
-        $unidad = ($this->cotizacion['cot_garantia_unidad'] ?? '') === 'meses'
-            ? ($cantidad === 1 ? 'mes' : 'meses')
-            : ($cantidad === 1 ? 'día' : 'días');
-        $alcance = $tipo === 'producto' ? 'Producto por defectos de fabricación' : 'Mano de obra';
-        return $alcance . ': ' . $cantidad . ' ' . $unidad;
-    }
-
-    private function textoCostosEnvio(): string
-    {
-        return match ((string) ($this->cotizacion['cot_costos_envio'] ?? '')) {
-            'incluye' => 'Incluye costos de envío',
-            'no_incluye' => 'No incluye costos de envío',
-            default => 'No especificado',
-        };
-    }
+    private function textoTiempoEntrega(): string { return cotCondTexto($this->cotizacion, 'tiempo'); }
+    private function textoCondicionEntrega(): string { return cotCondTexto($this->cotizacion, 'entrega'); }
+    private function textoCondicionPago(): string { return cotCondTexto($this->cotizacion, 'pago'); }
+    private function textoGarantia(): string { return cotCondTexto($this->cotizacion, 'garantia'); }
+    private function textoCostosEnvio(): string { return cotCondTexto($this->cotizacion, 'envio'); }
 
     private function filaCondicionComercial(string $etiqueta, string $valor): void
     {

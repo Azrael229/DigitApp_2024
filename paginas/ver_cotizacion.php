@@ -48,83 +48,6 @@ function cotMoneda($valor): string
     return '$ ' . number_format((float) $valor, 2, '.', ' ');
 }
 
-function cotEntrega(array $cotizacion): string
-{
-    $tipo = (string) ($cotizacion['cot_tiempo_entrega_tipo'] ?? '');
-    $cantidad = (int) ($cotizacion['cot_tiempo_entrega_cantidad'] ?? 0);
-    if ($tipo === 'inmediato') {
-        return 'Inmediato';
-    }
-    if ($tipo === 'semanas') {
-        return $cantidad . ($cantidad === 1 ? ' semana' : ' semanas');
-    }
-    if ($tipo === 'dias_habiles') {
-        return $cantidad . ($cantidad === 1 ? ' día hábil' : ' días hábiles');
-    }
-    return 'No especificado';
-}
-
-function cotCondicionEntrega($tipo): string
-{
-    return match ((string) $tipo) {
-        'instalaciones_cliente' => 'Instalaciones del cliente',
-        'paqueteria' => 'Paquetería',
-        'instalaciones_servicom' => 'Instalaciones de SERVICOM Básculas Digitales',
-        default => 'No especificada',
-    };
-}
-
-function cotCondicionPago(array $cotizacion): string
-{
-    $tipo = (string) ($cotizacion['cot_condicion_pago_tipo'] ?? '');
-    if ($tipo === 'anticipado') {
-        return 'Pago anticipado';
-    }
-    if ($tipo === 'anticipado_total') {
-        return 'Pago 100% anticipado';
-    }
-    if ($tipo === 'anticipo_saldo') {
-        $anticipo = (float) ($cotizacion['cot_pago_anticipo_porcentaje'] ?? 0);
-        $saldo = 100 - $anticipo;
-        $formato = static fn(float $valor): string => rtrim(rtrim(number_format($valor, 2, '.', ''), '0'), '.');
-        $momento = ($cotizacion['cot_pago_saldo_momento'] ?? '') === 'contra_aviso_entrega'
-            ? 'contra aviso de entrega'
-            : 'al finalizar';
-        return $formato($anticipo) . '% de anticipo y ' . $formato($saldo) . '% ' . $momento;
-    }
-    if ($tipo === 'credito') {
-        $dias = (int) ($cotizacion['cot_pago_credito_dias'] ?? 0);
-        return $dias . ($dias === 1 ? ' día de crédito' : ' días de crédito');
-    }
-    return 'No especificada';
-}
-
-function cotGarantia(array $cotizacion): string
-{
-    $tipo = (string) ($cotizacion['cot_garantia_tipo'] ?? '');
-    if ($tipo === 'sin_garantia') {
-        return 'Sin garantía especificada';
-    }
-    if (!in_array($tipo, ['producto', 'mano_obra'], true)) {
-        return 'No especificada';
-    }
-    $cantidad = (int) ($cotizacion['cot_garantia_vigencia'] ?? 0);
-    $unidad = ($cotizacion['cot_garantia_unidad'] ?? '') === 'meses'
-        ? ($cantidad === 1 ? 'mes' : 'meses')
-        : ($cantidad === 1 ? 'día' : 'días');
-    $alcance = $tipo === 'producto' ? 'Producto por defectos de fabricación' : 'Mano de obra';
-    return $alcance . ': ' . $cantidad . ' ' . $unidad;
-}
-
-function cotCostosEnvio($tipo): string
-{
-    return match ((string) $tipo) {
-        'incluye' => 'Incluye costos de envío',
-        'no_incluye' => 'No incluye costos de envío',
-        default => 'No especificado',
-    };
-}
-
 require __DIR__ . '/../construct/header.php';
 ?>
 
@@ -228,12 +151,12 @@ require __DIR__ . '/../construct/header.php';
         <div class="row g-3 mt-1">
             <div class="col-md-6 col-xl-3 empresa-data-field"><div class="empresa-data-label">Fecha</div><div class="empresa-data-value"><?= cotEscapar(cotFecha($cotizacion['cot_fecha'])) ?></div></div>
             <div class="col-md-6 col-xl-3 empresa-data-field"><div class="empresa-data-label">Vigencia</div><div class="empresa-data-value"><?= cotEscapar(cotFecha($cotizacion['cot_vigencia'])) ?></div></div>
-            <div class="col-md-6 col-xl-3 empresa-data-field"><div class="empresa-data-label">Tiempo de entrega</div><div class="empresa-data-value"><?= cotEscapar(cotEntrega($cotizacion)) ?></div></div>
+            <div class="col-md-6 col-xl-3 empresa-data-field"><div class="empresa-data-label">Tiempo de entrega</div><div class="empresa-data-value"><?= cotEscapar(cotCondTexto($cotizacion, 'tiempo')) ?></div></div>
             <div class="col-md-6 col-xl-3 empresa-data-field"><div class="empresa-data-label">Moneda</div><div class="empresa-data-value"><?= cotEscapar($cotizacion['cot_moneda'] ?: 'MXN') ?></div></div>
-            <div class="col-md-6 empresa-data-field"><div class="empresa-data-label">Condición de entrega</div><div class="empresa-data-value"><?= cotEscapar(cotCondicionEntrega($cotizacion['cot_condicion_entrega'] ?? null)) ?></div></div>
-            <div class="col-md-6 empresa-data-field"><div class="empresa-data-label">Condición de pago</div><div class="empresa-data-value"><?= cotEscapar(cotCondicionPago($cotizacion)) ?></div></div>
-            <div class="col-md-6 empresa-data-field"><div class="empresa-data-label">Garantía</div><div class="empresa-data-value"><?= cotEscapar(cotGarantia($cotizacion)) ?></div></div>
-            <div class="col-md-6 empresa-data-field"><div class="empresa-data-label">Costos de envío</div><div class="empresa-data-value"><?= cotEscapar(cotCostosEnvio($cotizacion['cot_costos_envio'] ?? null)) ?></div></div>
+            <div class="col-md-6 empresa-data-field"><div class="empresa-data-label">Condición de entrega</div><div class="empresa-data-value"><?= cotEscapar(cotCondTexto($cotizacion, 'entrega')) ?></div></div>
+            <div class="col-md-6 empresa-data-field"><div class="empresa-data-label">Condición de pago</div><div class="empresa-data-value"><?= cotEscapar(cotCondTexto($cotizacion, 'pago')) ?></div></div>
+            <div class="col-md-6 empresa-data-field"><div class="empresa-data-label">Garantía</div><div class="empresa-data-value"><?= cotEscapar(cotCondTexto($cotizacion, 'garantia')) ?></div></div>
+            <div class="col-md-6 empresa-data-field"><div class="empresa-data-label">Costos de envío</div><div class="empresa-data-value"><?= cotEscapar(cotCondTexto($cotizacion, 'envio')) ?></div></div>
             <div class="col-md-6 empresa-data-field">
                 <div class="empresa-data-label">Oportunidad comercial</div>
                 <?php if (!empty($cotizacion['oportunidad_id'])): ?>

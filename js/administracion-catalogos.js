@@ -15,8 +15,13 @@ const catalogGroups = {producto: 'Producto', servicio: 'Servicio', bascula: 'Bá
 
 // Consulta el catálogo y envía cambios con la sesión actual.
 async function catalogAdminRequest(values, write = false) {
+    const condition = (values.catalog || '').startsWith('cond_');
+    if (condition) {
+        values = {...values, group: values.catalog.slice(5)};
+        delete values.catalog;
+    }
     const params = new URLSearchParams({...values, ...(write ? {csrf: catalogAdmin.dataset.csrf} : {})});
-    const response = await fetch('../backend/catalogo/administracion.php' + (write ? '' : '?' + params),
+    const response = await fetch((condition ? '../backend/catalogo/condiciones_cotizacion.php' : '../backend/catalogo/administracion.php') + (write ? '' : '?' + params),
         write ? {method: 'POST', body: params} : {});
     const data = await response.json();
     if (!response.ok || data.error) throw new Error(data.error || 'No fue posible completar la operación.');
@@ -60,6 +65,7 @@ function renderAdminCatalogRow(item) {
         button.type = 'button';
         button.className = 'btn btn-sm ' + (action === 'delete' ? 'btn-outline-danger' : 'btn-secondary');
         button.textContent = label;
+        if (catalogSelect.value.startsWith('cond_') && ['delete','merge'].includes(action)) return;
         button.disabled = action === 'delete' && Number(item.asociados) > 0;
         button.addEventListener('click', () => changeAdminCatalog(action, item));
         actionGroup.append(button);
@@ -83,6 +89,19 @@ async function changeAdminCatalog(action, item = {}) {
                 const choice = await DigitAppFeedback.select('Selecciona el grupo', groups);
                 if (choice === null) return;
                 values.group = choice;
+            }
+            if (action === 'add' && catalog.startsWith('cond_')) {
+                const group = catalog.slice(5);
+                const behaviors = {
+                    tiempo: {inmediato:'Inmediato', dias_habiles:'Cantidad de días hábiles', semanas:'Cantidad de semanas'},
+                    entrega: {texto:'Texto'},
+                    pago: {texto:'Texto', anticipo_saldo:'Anticipo y saldo', credito:'Días de crédito'},
+                    garantia: {texto:'Sin vigencia', vigencia:'Con vigencia'},
+                    envio: {texto:'Texto'}
+                };
+                const choice = await DigitAppFeedback.select('Tipo de condición', behaviors[group]);
+                if (choice === null) return;
+                values.behavior = choice;
             }
             if (catalog === 'solicitudes') {
                 const abbreviation = await DigitAppFeedback.prompt('Escribe la abreviatura para la descripción corta.', {

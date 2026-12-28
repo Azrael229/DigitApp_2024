@@ -1,5 +1,9 @@
 # Historial de versiones de DigitApp 2024
 
+## 1.0.8 — 2026-12-28
+
+- Añade gestión documental a oportunidades comerciales
+
 ## 1.0.7 — 2026-12-28
 
 - Añade gestión documental y vista previa de fotografías a oportunidades comerciales.

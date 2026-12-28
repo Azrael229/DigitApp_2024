@@ -97,28 +97,48 @@ try {
     $correo = cotizacionTexto($_POST['correo_contacto'] ?? '', 150, 'El correo');
     $departamento = cotizacionTexto($_POST['depto_contacto'] ?? '', 100, 'El departamento');
     $direccionTexto = cotizacionTexto($_POST['dir_empresa'] ?? '', 65535, 'La dirección');
+    require_once __DIR__ . '/../helpers/cotizacion_condiciones.php';
+
+    $catalogoCondiciones = cotCondCatalogo($conexion, false);
+
+    $gruposCampos = ['tiempo'=>'tiempo_entrega_tipo','entrega'=>'condicion_entrega','pago'=>'condicion_pago_tipo',
+        'garantia'=>'garantia_tipo','envio'=>'costos_envio'];
+
+    $condicionesElegidas = [];
+
+    foreach ($gruposCampos as $grupo => $campo) {
+        $codigo = trim((string) ($_POST[$campo] ?? ''));
+        if ($codigo === '') continue;
+        $opcion = $catalogoCondiciones[$grupo][$codigo] ?? null;
+        if (!$opcion) throw new InvalidArgumentException('Condición comercial inválida.');
+        $condicionesElegidas[$grupo] = $opcion;
+    }
+
+    $comportamiento = static fn(string $grupo): string => (string) ($condicionesElegidas[$grupo]['comportamiento'] ?? '');
+
+    $condicionesSnapshot = json_encode($condicionesElegidas, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     $tiempoEntregaTipo = trim((string) ($_POST['tiempo_entrega_tipo'] ?? ''));
-    if ($tiempoEntregaTipo !== '' && !in_array($tiempoEntregaTipo, ['inmediato', 'dias_habiles', 'semanas'], true)) {
+    if ($tiempoEntregaTipo !== '' && $comportamiento('tiempo') === '') {
         throw new InvalidArgumentException('Selecciona un tiempo de entrega válido.');
     }
     $tiempoEntregaTipo = $tiempoEntregaTipo === '' ? null : $tiempoEntregaTipo;
-    $tiempoEntregaCantidad = $tiempoEntregaTipo === 'inmediato' || $tiempoEntregaTipo === null
+    $tiempoEntregaCantidad = $comportamiento('tiempo') === 'inmediato' || $tiempoEntregaTipo === null
         ? null
         : cotizacionEnteroOpcional($_POST['tiempo_entrega_cantidad'] ?? '', 'El tiempo de entrega', 65535);
     $condicionEntrega = trim((string) ($_POST['condicion_entrega'] ?? ''));
-    if ($condicionEntrega !== '' && !in_array($condicionEntrega, ['instalaciones_cliente', 'paqueteria', 'instalaciones_servicom'], true)) {
+    if ($condicionEntrega !== '' && $comportamiento('entrega') === '') {
         throw new InvalidArgumentException('Selecciona una condición de entrega válida.');
     }
     $condicionEntrega = $condicionEntrega === '' ? null : $condicionEntrega;
     $condicionPagoTipo = trim((string) ($_POST['condicion_pago_tipo'] ?? ''));
-    if ($condicionPagoTipo !== '' && !in_array($condicionPagoTipo, ['anticipado', 'anticipado_total', 'anticipo_saldo', 'credito'], true)) {
+    if ($condicionPagoTipo !== '' && $comportamiento('pago') === '') {
         throw new InvalidArgumentException('Selecciona una condición de pago válida.');
     }
     $condicionPagoTipo = $condicionPagoTipo === '' ? null : $condicionPagoTipo;
     $pagoAnticipoPorcentaje = null;
     $pagoCreditoDias = null;
     $pagoSaldoMomento = null;
-    if ($condicionPagoTipo === 'anticipo_saldo') {
+    if ($comportamiento('pago') === 'anticipo_saldo') {
         $porcentajeEntrada = trim((string) ($_POST['pago_anticipo_porcentaje'] ?? ''));
         if ($porcentajeEntrada !== '' && (!preg_match('/^\d{1,2}(?:\.\d{1,2})?$/D', $porcentajeEntrada)
             || (float) $porcentajeEntrada <= 0 || (float) $porcentajeEntrada >= 100)) {
@@ -130,18 +150,18 @@ try {
             throw new InvalidArgumentException('Selecciona cuándo se pagará el saldo restante.');
         }
         $pagoSaldoMomento = $pagoSaldoMomento === '' ? null : $pagoSaldoMomento;
-    } elseif ($condicionPagoTipo === 'credito') {
+    } elseif ($comportamiento('pago') === 'credito') {
         $pagoCreditoDias = cotizacionEnteroOpcional($_POST['pago_credito_dias'] ?? '', 'Los días de crédito', 365);
     }
 
     $garantiaTipo = trim((string) ($_POST['garantia_tipo'] ?? ''));
-    if ($garantiaTipo !== '' && !in_array($garantiaTipo, ['sin_garantia', 'producto', 'mano_obra'], true)) {
+    if ($garantiaTipo !== '' && $comportamiento('garantia') === '') {
         throw new InvalidArgumentException('Selecciona una condición de garantía válida.');
     }
     $garantiaTipo = $garantiaTipo === '' ? null : $garantiaTipo;
     $garantiaVigencia = null;
     $garantiaUnidad = null;
-    if (in_array($garantiaTipo, ['producto', 'mano_obra'], true)) {
+    if ($comportamiento('garantia') === 'vigencia') {
         $garantiaVigencia = cotizacionEnteroOpcional($_POST['garantia_vigencia'] ?? '', 'La vigencia de la garantía', 65535);
         $garantiaUnidad = trim((string) ($_POST['garantia_unidad'] ?? ''));
         if ($garantiaUnidad !== '' && !in_array($garantiaUnidad, ['dias', 'meses'], true)) {
@@ -150,7 +170,7 @@ try {
         $garantiaUnidad = $garantiaUnidad === '' ? null : $garantiaUnidad;
     }
     $costosEnvio = trim((string) ($_POST['costos_envio'] ?? ''));
-    if ($costosEnvio !== '' && !in_array($costosEnvio, ['incluye', 'no_incluye'], true)) {
+    if ($costosEnvio !== '' && $comportamiento('envio') === '') {
         throw new InvalidArgumentException('Selecciona si la cotización incluye costos de envío.');
     }
     $costosEnvio = $costosEnvio === '' ? null : $costosEnvio;
@@ -386,7 +406,7 @@ try {
     $actual = null;
     if ($cotizacionEditarId !== null) {
         $consultarActual = $conexion->prepare(
-            'SELECT c.cot_numero, c.version, c.cot_status,
+            'SELECT c.*,
                     (SELECT oc.oportunidad_id FROM oportunidad_cotizaciones oc
                      WHERE oc.cotizacion_id = c.id_coti LIMIT 1) AS oportunidad_id,
                     EXISTS(SELECT 1 FROM ordenes_venta ov WHERE ov.cotizacion_id = c.id_coti) AS tiene_orden
@@ -398,6 +418,13 @@ try {
         $consultarActual->close();
         if ($actual === null) {
             throw new InvalidArgumentException('La cotización que deseas editar ya no existe.');
+        }
+
+        foreach ($condicionesElegidas as $grupo => $opcion) {
+            $columna = COT_COND_COLUMNAS[$grupo];
+            if (!(int) $opcion['activo'] && ($actual[$columna] ?? null) !== $opcion['codigo']) {
+                throw new InvalidArgumentException('Una condición seleccionada está inactiva.');
+            }
         }
         if (cotizacionEstatusClave($actual['cot_status']) !== 'preparacion') {
             throw new InvalidArgumentException('La cotización enviada o resuelta está bloqueada. Duplica la cotización para modificarla.');
@@ -479,6 +506,10 @@ try {
         $eliminarNotas->execute();
         $eliminarNotas->close();
     } else {
+
+        foreach ($condicionesElegidas as $opcion) {
+            if (!(int) $opcion['activo']) throw new InvalidArgumentException('Una condición seleccionada está inactiva.');
+        }
         $fechaFolio = $fecha ?? (new DateTimeImmutable('now', new DateTimeZone('America/Mexico_City')))->format('Y-m-d');
         $numero = reservarFolioComercial($conexion, 'Q', $fechaFolio);
         $archivo = 'COT SERVICOM ' . $numero . '.pdf';
@@ -541,6 +572,14 @@ try {
         $cotizacionId = (int) $conexion->insert_id;
         $insertar->close();
     }
+
+    $guardarCondiciones = $conexion->prepare('UPDATE cotizaciones SET cot_condiciones_snapshot = ? WHERE id_coti = ?');
+
+    $guardarCondiciones->bind_param('si', $condicionesSnapshot, $cotizacionId);
+
+    $guardarCondiciones->execute();
+
+    $guardarCondiciones->close();
 
     $insertarPartida = $conexion->prepare(
         'INSERT INTO cotizacion_partidas

@@ -11,6 +11,18 @@ $paginaRegreso = $editandoCotizacion
         ? 'ver_oportunidad.php?id=' . (int) $oportunidadId
         : 'tablaCotizaciones.php');
 require_once __DIR__ . '/../backend/cotizaciones/common.php';
+require_once __DIR__ . '/../config/conexion.php';
+$condCatalogo = cotCondCatalogo($conexion, false);
+function opcionesCondCot(string $grupo): void {
+    global $condCatalogo;
+    echo '<option value="">Selecciona una opción</option>';
+    foreach ($condCatalogo[$grupo] ?? [] as $op) {
+        if (!(int) $op['activo']) continue;
+        echo '<option value="' . htmlspecialchars($op['codigo'], ENT_QUOTES, 'UTF-8') . '" data-behavior="' .
+            htmlspecialchars($op['comportamiento'], ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($op['nombre'], ENT_QUOTES, 'UTF-8') . '</option>';
+    }
+}
+
 ?>
 <?php  require (__DIR__ . "/../construct/header.php")   ?>
 <?php  require (__DIR__ . "/../backend/empresas/query_all_empresas.php")  ?>
@@ -229,10 +241,7 @@ require_once __DIR__ . '/../backend/cotizaciones/common.php';
                 <div class="col-12 col-lg-6">
                     <label class="form-label" for="tiempo_entrega_tipo">Tiempo de entrega</label>
                     <select class="form-select" name="tiempo_entrega_tipo" id="tiempo_entrega_tipo" required>
-                        <option value="">Selecciona una opción</option>
-                        <option value="inmediato">Inmediato</option>
-                        <option value="dias_habiles">Días hábiles</option>
-                        <option value="semanas">Semanas</option>
+                        <?php opcionesCondCot('tiempo'); ?>
                     </select>
                     <div class="row g-3 align-items-end mt-1">
                         <div class="col-8 d-none" id="contenedor_tiempo_entrega_cantidad">
@@ -245,20 +254,13 @@ require_once __DIR__ . '/../backend/cotizaciones/common.php';
                 <div class="col-12 col-lg-6">
                     <label class="form-label" for="condicion_entrega">Condición de entrega</label>
                     <select class="form-select" name="condicion_entrega" id="condicion_entrega" required>
-                        <option value="">Selecciona una opción</option>
-                        <option value="instalaciones_cliente">Instalaciones del cliente</option>
-                        <option value="paqueteria">Paquetería</option>
-                        <option value="instalaciones_servicom">Instalaciones de SERVICOM Básculas Digitales</option>
+                        <?php opcionesCondCot('entrega'); ?>
                     </select>
                 </div>
                 <div class="col-12 col-lg-6">
                     <label class="form-label" for="condicion_pago_tipo">Condición de pago</label>
                     <select class="form-select" name="condicion_pago_tipo" id="condicion_pago_tipo" required>
-                        <option value="">Selecciona una opción</option>
-                        <option value="anticipado">Pago anticipado</option>
-                        <option value="anticipado_total">Pago 100% anticipado</option>
-                        <option value="anticipo_saldo">Pago con anticipo y saldo</option>
-                        <option value="credito">Días de crédito</option>
+                        <?php opcionesCondCot('pago'); ?>
                     </select>
                 </div>
                 <div class="col-12 col-md-6 col-lg-3 d-none" id="contenedor_pago_anticipo">
@@ -283,10 +285,7 @@ require_once __DIR__ . '/../backend/cotizaciones/common.php';
                 <div class="col-12 col-lg-4">
                     <label class="form-label" for="garantia_tipo">Garantía</label>
                     <select class="form-select" name="garantia_tipo" id="garantia_tipo" required>
-                        <option value="">Selecciona una opción</option>
-                        <option value="sin_garantia">Sin garantía especificada</option>
-                        <option value="producto">Producto por defectos de fabricación</option>
-                        <option value="mano_obra">Mano de obra</option>
+                        <?php opcionesCondCot('garantia'); ?>
                     </select>
                 </div>
                 <div class="col-12 col-md-6 col-lg-4 d-none" id="contenedor_garantia_vigencia">
@@ -303,9 +302,7 @@ require_once __DIR__ . '/../backend/cotizaciones/common.php';
                 <div class="col-12 col-lg-6">
                     <label class="form-label" for="costos_envio">Costos de envío</label>
                     <select class="form-select" name="costos_envio" id="costos_envio" required>
-                        <option value="">Selecciona una opción</option>
-                        <option value="incluye">Incluye costos de envío</option>
-                        <option value="no_incluye">No incluye costos de envío</option>
+                        <?php opcionesCondCot('envio'); ?>
                     </select>
                 </div>
                 <div class="col-12">

@@ -244,9 +244,18 @@ selectOportunidadCotizacion.addEventListener('change', function () {
      aplicarOportunidadCotizacion(selectOportunidadCotizacion.value);
 });
 
+function restaurarCondicion(select, codigo, datos) {
+     if (!codigo) return;
+     if (!Array.from(select.options).some(option => option.value === codigo)) {
+          const option = new Option(datos?.nombre || codigo, codigo);
+          option.dataset.behavior = datos?.comportamiento || '';
+          select.add(option);
+     }
+}
+
 // Alterna el campo numérico según el tipo de tiempo de entrega seleccionado.
 function actualizarTiempoEntrega() {
-     var requiereCantidad = ['dias_habiles', 'semanas'].includes(selectTiempoEntrega.value);
+     var requiereCantidad = ['dias_habiles', 'semanas'].includes(selectTiempoEntrega.selectedOptions[0]?.dataset.behavior);
      contenedorTiempoCantidad.classList.toggle('d-none', !requiereCantidad);
      etiquetaTiempoEntrega.classList.toggle('d-none', !requiereCantidad);
      inputTiempoCantidad.required = requiereCantidad;
@@ -254,13 +263,13 @@ function actualizarTiempoEntrega() {
      if (!requiereCantidad) {
           inputTiempoCantidad.value = '';
      }
-     etiquetaTiempoEntrega.textContent = selectTiempoEntrega.value === 'semanas' ? 'semanas' : 'días hábiles';
+     etiquetaTiempoEntrega.textContent = selectTiempoEntrega.selectedOptions[0]?.dataset.behavior === 'semanas' ? 'semanas' : 'días hábiles';
 }
 
 // Muestra únicamente el dato adicional requerido por la condición de pago elegida.
 function actualizarCondicionPago() {
-     var requiereAnticipo = selectCondicionPago.value === 'anticipo_saldo';
-     var requiereCredito = selectCondicionPago.value === 'credito';
+     var requiereAnticipo = selectCondicionPago.selectedOptions[0]?.dataset.behavior === 'anticipo_saldo';
+     var requiereCredito = selectCondicionPago.selectedOptions[0]?.dataset.behavior === 'credito';
      contenedorPagoAnticipo.classList.toggle('d-none', !requiereAnticipo);
      contenedorPagoSaldoMomento.classList.toggle('d-none', !requiereAnticipo);
      contenedorPagoCredito.classList.toggle('d-none', !requiereCredito);
@@ -283,7 +292,7 @@ function actualizarCondicionPago() {
 
 // Solicita vigencia y unidad únicamente cuando se ofrece una garantía concreta.
 function actualizarGarantia() {
-     var requiereVigencia = ['producto', 'mano_obra'].includes(selectGarantiaTipo.value);
+     var requiereVigencia = selectGarantiaTipo.selectedOptions[0]?.dataset.behavior === 'vigencia';
      contenedorGarantiaVigencia.classList.toggle('d-none', !requiereVigencia);
      contenedorGarantiaUnidad.classList.toggle('d-none', !requiereVigencia);
      inputGarantiaVigencia.required = requiereVigencia;
@@ -467,22 +476,27 @@ function cargarContenidoCotizacion(cotizacion) {
      });
      actualizarEstadoPartidas();
 
+     restaurarCondicion(selectTiempoEntrega, cotizacion.cot_tiempo_entrega_tipo, cotizacion._condiciones?.tiempo);
      selectTiempoEntrega.value = cotizacion.cot_tiempo_entrega_tipo || '';
      actualizarTiempoEntrega();
      if (cotizacion.cot_tiempo_entrega_tipo !== 'inmediato') {
           inputTiempoCantidad.value = cotizacion.cot_tiempo_entrega_cantidad || '';
      }
+     restaurarCondicion(selectCondicionEntrega, cotizacion.cot_condicion_entrega, cotizacion._condiciones?.entrega);
      selectCondicionEntrega.value = cotizacion.cot_condicion_entrega || '';
+     restaurarCondicion(selectCondicionPago, cotizacion.cot_condicion_pago_tipo, cotizacion._condiciones?.pago);
      selectCondicionPago.value = cotizacion.cot_condicion_pago_tipo || '';
      inputPagoAnticipo.value = cotizacion.cot_pago_anticipo_porcentaje !== null
           ? Number(cotizacion.cot_pago_anticipo_porcentaje) : '';
      inputPagoCreditoDias.value = cotizacion.cot_pago_credito_dias !== null
           ? cotizacion.cot_pago_credito_dias : '';
      selectPagoSaldoMomento.value = cotizacion.cot_pago_saldo_momento || 'al_finalizar';
+     restaurarCondicion(selectGarantiaTipo, cotizacion.cot_garantia_tipo, cotizacion._condiciones?.garantia);
      selectGarantiaTipo.value = cotizacion.cot_garantia_tipo || '';
      inputGarantiaVigencia.value = cotizacion.cot_garantia_vigencia !== null
           ? cotizacion.cot_garantia_vigencia : '';
      selectGarantiaUnidad.value = cotizacion.cot_garantia_unidad || 'dias';
+     restaurarCondicion(selectCostosEnvio, cotizacion.cot_costos_envio, cotizacion._condiciones?.envio);
      selectCostosEnvio.value = cotizacion.cot_costos_envio || '';
      actualizarCondicionPago();
      actualizarGarantia();

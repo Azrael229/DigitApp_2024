@@ -124,13 +124,11 @@ try {
 /** Prepara el texto editable sin incluir precios ni cantidades. */
 function propuestaResumen(array $quote): string
 {
-    $delivery = ['inmediato'=>'Inmediato','dias_habiles'=>'días hábiles','semanas'=>'semanas'];
-    $kind = $quote['cot_tiempo_entrega_tipo'] ?? '';
-    $lines = ['Cotización ' . $quote['cot_numero'], 'Tiempo de entrega: ' . ($kind === 'inmediato' ? 'Inmediato' : ($quote['cot_tiempo_entrega_cantidad'] ?? '') . ' ' . ($delivery[$kind] ?? 'Por definir'))];
+    $lines = ['Cotización ' . $quote['cot_numero'], 'Tiempo de entrega: ' . cotCondTexto($quote, 'tiempo')];
     foreach ($quote['partidas'] as $item) $lines[] = '• ' . $item['descripcion'];
-    $lines[] = 'Garantía: ' . (['producto'=>'Producto', 'mano_obra'=>'Mano de obra', 'sin_garantia'=>'Sin garantía'][$quote['cot_garantia_tipo'] ?? ''] ?? 'Por definir') . ' ' . ($quote['cot_garantia_vigencia'] ?? '') . ' ' . ($quote['cot_garantia_unidad'] ?? '');
-    $lines[] = 'Condición de entrega: ' . (['instalaciones_cliente'=>'Instalaciones del cliente', 'paqueteria'=>'Paquetería', 'instalaciones_servicom'=>'Instalaciones de SERVICOM'][$quote['cot_condicion_entrega'] ?? ''] ?? 'Por definir');
-    $lines[] = 'Condición de pago: ' . (['anticipado'=>'Pago anticipado', 'anticipado_total'=>'Pago totalmente anticipado', 'anticipo_saldo'=>'Anticipo y saldo', 'credito'=>'Crédito'][$quote['cot_condicion_pago_tipo'] ?? ''] ?? 'Por definir');
+    $lines[] = 'Garantía: ' . cotCondTexto($quote, 'garantia');
+    $lines[] = 'Condición de entrega: ' . cotCondTexto($quote, 'entrega');
+    $lines[] = 'Condición de pago: ' . cotCondTexto($quote, 'pago');
     foreach ($quote['notas'] as $note) $lines[] = $note['texto'];
     return implode("\n", $lines);
 }
