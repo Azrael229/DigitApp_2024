@@ -20,12 +20,22 @@ $rolLabel = AUTH_ROLE_LABELS[$authUser['rol']] ?? $authUser['rol'];
     <section class="card border-0 shadow-sm mt-4"><div class="card-body p-4"><h2 class="h4">Flujo de trabajo</h2><p class="contactos-muted mb-0">Utiliza la barra superior para avanzar desde Clientes hacia Comercial, Operación y las funciones autorizadas para tu perfil.</p></div></section>
     <?php
     $historial = json_decode((string) file_get_contents(__DIR__ . '/docs/historial-git.json'), true) ?: [];
+    $publicaciones = json_decode((string) file_get_contents(__DIR__ . '/docs/publicaciones.json'), true) ?: [];
     ?>
     <section id="historial-versiones" class="card border-0 shadow-sm mt-4">
         <div class="card-body p-4">
             <h2 class="h4">Novedades y actualizaciones</h2>
             <p class="contactos-muted">Versión instalada · <?= htmlspecialchars(DIGITAPP_VERSION, ENT_QUOTES, 'UTF-8') ?></p>
-            <p>Gestión documental de cotizaciones, archivos PDF históricos y acceso a documentos desde los listados.</p>
+            <div class="table-responsive">
+                <table class="table table-secondary align-middle">
+                    <thead><tr><th>Versión</th><th>Fecha</th><th>Novedades</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($publicaciones as $publicacion): ?>
+                        <tr><td><?= htmlspecialchars($publicacion['version'], ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars($publicacion['fecha'], ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars($publicacion['mensaje'], ENT_QUOTES, 'UTF-8') ?></td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
             <details>
                 <summary>Historial técnico anterior (<?= count($historial) ?> cambios)</summary>
                 <div class="table-responsive mt-3">

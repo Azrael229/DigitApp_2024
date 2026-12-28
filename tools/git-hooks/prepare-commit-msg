@@ -1,0 +1,6 @@
+#!/bin/sh
+# Registra el mensaje disponible antes de que Git cree el commit.
+if command -v python3 >/dev/null 2>&1; then
+    exec python3 tools/registrar-publicacion.py "$1"
+fi
+exec python tools/registrar-publicacion.py "$1"

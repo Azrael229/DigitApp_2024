@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const DIGITAPP_VERSION = '1.0.0';
+const DIGITAPP_VERSION = '1.0.3';
 const AUTH_SESSION_DAYS = 30;
 const AUTH_PASSWORD_MIN = 5;
 const AUTH_PASSWORD_MAX = 128;

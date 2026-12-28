@@ -1,5 +1,18 @@
 # Historial de versiones de DigitApp 2024
 
+## 1.0.3 — 2026-12-28
+
+- Actualización automática del historial de novedades y versiones
+
+## 1.0.2 — 2026-12-28
+
+- Actualización automática del historial de novedades y versiones
+
+## 1.0.1 — 2026-12-28
+
+- Eliminación documental exclusiva de administradores.
+- Historial de publicaciones visible en Inicio.
+
 ## 1.0.0
 
 Versión inicial del sistema de publicación de versiones.
@@ -14,4 +27,4 @@ Versión inicial del sistema de publicación de versiones.
 
 Usar `mayor.menor.corrección`. Incrementar el último número para correcciones, el segundo para funciones compatibles y el primero para cambios incompatibles. Cada componente admite varios dígitos.
 
-Actualizar `DIGITAPP_VERSION` en `backend/auth/config.php` y registrar fecha y resumen en este archivo antes del commit autorizado. El número visible corresponde al código instalado. Los commits anteriores a 1.0.0 se presentan con sus fechas y mensajes originales, sin asignarles versiones retrospectivas.
+El hook de Git registra automáticamente el mensaje y la fecha e incrementa la corrección al preparar cada commit. Activarlo una vez por clon con `git config core.hooksPath tools/git-hooks` y disponer de Python. El número visible corresponde al código instalado. Los commits anteriores a 1.0.0 se presentan con sus fechas y mensajes originales, sin asignarles versiones retrospectivas.
