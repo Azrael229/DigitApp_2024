@@ -101,8 +101,19 @@ try {
         $stmt = $db->prepare("UPDATE oportunidades_comerciales SET estatus='negociacion',version=version+1 WHERE id=?");
         $stmt->bind_param('i', $opId); $stmt->execute(); $stmt->close();
         $db->commit();
-    } catch (Throwable $e) { $db->rollback(); throw $e; }
-    echo json_encode(['ok'=>true]);
+    } catch (Throwable $e) {
+        $db->rollback();
+        error_log('Propuesta enviada, registro pendiente: ' . $e->getMessage());
+        echo json_encode(['ok'=>false, 'enviado'=>true, 'resultado'=>[
+            'contacto'=>count($to) ? 'enviado' : 'omitido',
+            'internos'=>true, 'pdf'=>false
+        ]]);
+        exit;
+    }
+    echo json_encode(['ok'=>true, 'resultado'=>[
+        'contacto'=>count($to) ? 'enviado' : 'omitido',
+        'internos'=>true, 'pdf'=>true
+    ]]);
 } catch (Throwable $e) {
     if (isset($db)) { try { $db->rollback(); } catch (Throwable $ignored) {} }
     if (!$e instanceof InvalidArgumentException) error_log('Propuesta: ' . $e->getMessage());

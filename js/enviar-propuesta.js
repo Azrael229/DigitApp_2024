@@ -6,6 +6,40 @@ document.addEventListener('DOMContentLoaded', function () {
     const id = new URLSearchParams(location.search).get('id');
     if (!button || !/^[1-9]\d*$/.test(id || '')) return;
     const endpoint = '../backend/oportunidades/enviar_propuesta.php?id=' + encodeURIComponent(id);
+    // Recupera el aviso durante su vigencia incluso después de recargar.
+    function showResult(result, expires) {
+        const remaining = expires - Date.now();
+        if (remaining <= 0) return;
+        const rows = [
+            [result.contacto === 'enviado', result.contacto === 'omitido' ? 'Contacto: omitido por selección' : 'Contacto: enviado'],
+            [result.internos, result.internos ? 'Correos internos: enviados' : 'Correos internos: sin confirmar'],
+            [result.pdf, result.pdf ? 'PDF: guardado en su carpeta' : 'PDF: guardado no confirmado. No reenvíes el correo.']
+        ];
+        const content = document.createElement('div');
+        rows.forEach(([ok, label]) => {
+            const line = document.createElement('p');
+            const mark = document.createElement('span');
+            mark.textContent = ok ? '\u2713 ' : '\u2717 ';
+            mark.style.color = ok ? '#39d98a' : '#ff6262';
+            line.append(mark, document.createTextNode(label));
+            content.append(line);
+        });
+        Swal.fire({
+            titleText: result.pdf ? 'Propuesta enviada' : 'Envío con advertencias',
+            html: content, showConfirmButton: false, allowOutsideClick: false,
+            timer: remaining, timerProgressBar: true,
+            background: getComputedStyle(document.documentElement).getPropertyValue('--bg-deep').trim(),
+            color: '#ffffff', customClass: {popup: 'digitapp-dialog'}
+        });
+        setTimeout(() => { try {
+            const saved = JSON.parse(sessionStorage.getItem('digitapp:propuesta-resultado') || 'null');
+            if (saved && saved.expires <= Date.now()) sessionStorage.removeItem('digitapp:propuesta-resultado');
+        } catch (_) {} }, remaining);
+    }
+    try {
+        const saved = JSON.parse(sessionStorage.getItem('digitapp:propuesta-resultado') || 'null');
+        if (saved) showResult(saved.result, saved.expires);
+    } catch (_) {}
     let dialog;
     // Construye el formulario compartiendo los estilos de los diálogos del proyecto.
     async function open() {
@@ -72,8 +106,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 try {
                     const result = await fetch(endpoint, {method:'POST', body:fields});
                     const body = await result.json();
-                    if (!result.ok) throw new Error(body.error || 'No se pudo enviar.');
-                    dialog.close(); DigitAppFeedback.notify('Propuesta enviada correctamente.', 'success');
+                    if (!result.ok && !body.enviado) throw new Error(body.error || 'No se pudo enviar.');
+                    if (!body.resultado) throw new Error('No se pudo confirmar el resultado. Revisa el servidor antes de reenviar.');
+                    dialog.close();
+                    const expires = Date.now() + 5000;
+                    try { sessionStorage.setItem('digitapp:propuesta-resultado', JSON.stringify({result:body.resultado, expires})); }
+                    catch (_) { showResult(body.resultado, expires); return; }
                     location.reload();
                 } catch (error) { DigitAppFeedback.message(error.message, 'error'); }
                 finally { submit.disabled = false; }
