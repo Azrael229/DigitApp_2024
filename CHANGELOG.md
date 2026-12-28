@@ -1,5 +1,9 @@
 # Historial de versiones de DigitApp 2024
 
+## 1.0.3 — 2026-12-28
+
+- Integrar envío de propuestas y firmas de correo
+
 ## 1.0.2 — 2026-12-28
 
 - Actualización automática del historial de novedades y versiones

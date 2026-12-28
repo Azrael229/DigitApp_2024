@@ -1,5 +1,10 @@
 [
   {
+    "version": "1.0.3",
+    "fecha": "2026-12-28",
+    "mensaje": "Integrar envío de propuestas y firmas de correo"
+  },
+  {
     "version": "1.0.2",
     "fecha": "2026-12-28",
     "mensaje": "Actualización automática del historial de novedades y versiones"
