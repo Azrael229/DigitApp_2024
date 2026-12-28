@@ -243,6 +243,12 @@
 .catalogo-directory-table .table-action-column { width: 115px; }
 .catalogo-productos-table .catalogo-col-category { white-space: nowrap; }
 
+/* Anchos específicos del listado de productos. */
+.catalogo-productos-table .catalogo-col-date { width: 122px; min-width: 122px; }
+.catalogo-productos-table .catalogo-col-code { width: calc(var(--catalogo-code-ch, 16ch) + 24px); }
+.catalogo-productos-table .catalogo-col-provider { white-space: normal; overflow-wrap: anywhere; }
+
+
 .empresa-directory-table :is(.empresa-col-ciudad, .empresa-col-municipio, .empresa-col-estado) {
     min-width: 165px;
 }
