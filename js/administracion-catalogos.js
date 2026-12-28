@@ -13,6 +13,21 @@ const catalogTable = $('#admin-catalog-table').DataTable(getDataTableOptions({
 applyColumnFilters(catalogTable);
 const catalogGroups = {producto: 'Producto', servicio: 'Servicio', bascula: 'Báscula', pesa: 'Pesa'};
 
+// El nombre visible identifica el catálogo al que se añadirá la opción.
+function nombreCatalogoActual() {
+    return catalogSelect.selectedOptions[0]?.textContent.trim() || 'catálogo';
+}
+function actualizarBotonCatalogo() {
+    const button = document.getElementById('admin-catalog-add');
+    button.replaceChildren();
+    const icon = document.createElement('i');
+    icon.className = 'bi bi-plus-lg';
+    icon.setAttribute('aria-hidden', 'true');
+    button.append(icon, document.createTextNode(' Añadir a ' + nombreCatalogoActual()));
+    button.title = 'Añadir opción a ' + nombreCatalogoActual();
+    button.setAttribute('aria-label', button.title);
+}
+
 // Consulta el catálogo y envía cambios con la sesión actual.
 async function catalogAdminRequest(values, write = false) {
     const condition = (values.catalog || '').startsWith('cond_');
@@ -23,13 +38,16 @@ async function catalogAdminRequest(values, write = false) {
     const params = new URLSearchParams({...values, ...(write ? {csrf: catalogAdmin.dataset.csrf} : {})});
     const response = await fetch((condition ? '../backend/catalogo/condiciones_cotizacion.php' : '../backend/catalogo/administracion.php') + (write ? '' : '?' + params),
         write ? {method: 'POST', body: params} : {});
-    const data = await response.json();
+    const data = await response.json().catch(() => {
+        throw new Error('No se pudo leer la respuesta. Recarga la página o inicia sesión nuevamente.');
+    });
     if (!response.ok || data.error) throw new Error(data.error || 'No fue posible completar la operación.');
     return data;
 }
 
 // Carga las filas sin mostrar respuestas antiguas al cambiar rápidamente de catálogo.
 async function loadAdminCatalog() {
+    actualizarBotonCatalogo();
     const requestId = ++catalogLoadId;
     catalogItems = [];
     catalogTable.clear().draw();
@@ -80,7 +98,7 @@ async function changeAdminCatalog(action, item = {}) {
     try {
         if (action === 'add' || action === 'edit') {
             const name = await DigitAppFeedback.prompt('Escribe el nombre de la opción.', {
-                title: action === 'add' ? 'Añadir opción' : 'Editar opción', value: item.nombre, maxLength: 100
+                title: (action === 'add' ? 'Añadir opción · ' : 'Editar opción · ') + nombreCatalogoActual(), value: item.nombre, maxLength: 100
             });
             if (!name?.trim()) return;
             values.name = name.trim();

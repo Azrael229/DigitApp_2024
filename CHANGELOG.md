@@ -1,5 +1,9 @@
 # Historial de versiones de DigitApp 2024
 
+## 1.0.9 — 2026-12-28
+
+- Corrige la consulta y mejora la creación de opciones en la administración de catálogos
+
 ## 1.0.8 — 2026-12-28
 
 - Añade gestión documental a oportunidades comerciales

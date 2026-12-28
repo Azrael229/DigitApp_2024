@@ -19,7 +19,7 @@ try {
     if ($method === 'GET') {
         $column = COT_COND_COLUMNAS[$group];
         $rows = catalogo_rows($db, "SELECT c.id,c.nombre,c.codigo,c.comportamiento,c.activo,
-          (SELECT COUNT(*) FROM cotizaciones q WHERE q.{$column}=c.codigo) AS asociados
+          (SELECT COUNT(*) FROM cotizaciones q WHERE BINARY q.{$column}=BINARY c.codigo) AS asociados
           FROM catalogo_condiciones_cotizacion c WHERE c.grupo=? ORDER BY c.id", 's', [$group]);
         echo json_encode(['items'=>$rows], JSON_UNESCAPED_UNICODE); exit;
     }
