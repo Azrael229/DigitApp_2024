@@ -2,6 +2,7 @@
 
 require (__DIR__ . "/../../config/conexion.php");
 require_once __DIR__ . '/common.php';
+require_once __DIR__ . '/../documentos/cotizacion_pdf.php';
 
 $sql = "SELECT c.id_coti, c.cot_numero, c.cot_fecha,
                CONCAT_WS(' ', COALESCE(NULLIF(TRIM(e.razon_social), ''), e.empresa, c.cot_empresa), NULLIF(TRIM(e.regimen_capital), '')) AS cot_empresa,
@@ -35,7 +36,9 @@ if ($partidasResultado) {
     }
     $partidasResultado->free();
 }
+$pdfs = documentosCotizacionesPdf($conexion);
 foreach ($cotizaciones as &$cotizacion) {
+    $cotizacion['pdf_disponible'] = isset($pdfs[(int)$cotizacion['id_coti']]);
     $cotizacion['conceptos'] = implode(' · ', $conceptosPorCotizacion[(int) $cotizacion['id_coti']] ?? []);
 }
 unset($cotizacion);

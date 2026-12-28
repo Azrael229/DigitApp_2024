@@ -267,3 +267,15 @@ html[data-theme="dark"] .navbar.bg-dark {
         width: min(1520px, calc(100vw - 292px));
     }
 }
+/* Versión instalada y acceso al historial. */
+.app-sidebar-version {
+    display: block;
+    padding: .5rem .75rem;
+    color: #a8b9cb;
+    font-size: .75rem;
+    text-decoration: none;
+}
+.app-sidebar-version:hover, .app-sidebar-version:focus-visible {
+    color: #fff;
+    text-decoration: underline;
+}

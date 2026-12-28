@@ -1,0 +1,572 @@
+[
+  {
+    "commit": "babe8efc65b43dd6d84896d2e102280601916c5b",
+    "fecha": "2026-12-28",
+    "mensaje": "Definir fecha y vigencia predeterminadas en cotizaciones"
+  },
+  {
+    "commit": "38006952eb5f269584793c672a962cd3f7e8278e",
+    "fecha": "2026-12-28",
+    "mensaje": "Ajustar anchos y nombres de proveedor en productos"
+  },
+  {
+    "commit": "77a5a8d6158e903ead723bb7e6fdd26963d8ec61",
+    "fecha": "2026-12-28",
+    "mensaje": "Ubicar proveedor junto al código de producto"
+  },
+  {
+    "commit": "5c13163ad038538d188fc4efe8f9e214f0cc28b6",
+    "fecha": "2026-12-28",
+    "mensaje": "Mostrar proveedor en el listado de productos"
+  },
+  {
+    "commit": "d7fa3bce11cbc53a79faf594e036f10720eb5798",
+    "fecha": "2026-12-27",
+    "mensaje": "Archivar órdenes de servicio firmadas y controlar el flujo de aceptación"
+  },
+  {
+    "commit": "67821000c09c66d00bb8c039d4d3b9e418e252a4",
+    "fecha": "2026-12-27",
+    "mensaje": "Ordena empresas recientes y documentos por fecha de carga"
+  },
+  {
+    "commit": "f586754f3d04a9965dc790bdd9ec5784feba4efd",
+    "fecha": "2026-12-27",
+    "mensaje": "Prioriza empresas recientes y mejora sesión de carga"
+  },
+  {
+    "commit": "2b7d803985de6c0aaf1eae7dc22e5eb70ae74348",
+    "fecha": "2026-12-27",
+    "mensaje": "Mejora avisos de carga y orden de empresas"
+  },
+  {
+    "commit": "d5ad5e109b30a8d725ab986c2ec8d6cf5dde6572",
+    "fecha": "2026-12-27",
+    "mensaje": "Integra gestión documental y carpetas de empresas"
+  },
+  {
+    "commit": "b05ce03f1fd15a7918aec8eb1115a42acd88915c",
+    "fecha": "2026-12-24",
+    "mensaje": "Permite descargar PDF si falla el correo"
+  },
+  {
+    "commit": "9a7f10d87e6da9192e330889dca00fdb83b64c97",
+    "fecha": "2026-12-24",
+    "mensaje": "Ajusta catalogos y tablas de ordenes"
+  },
+  {
+    "commit": "8266a8fb205600d7f5105db88bae2016e8bb9770",
+    "fecha": "2026-12-23",
+    "mensaje": "Mejora oportunidades, catalogos y formularios comerciales"
+  },
+  {
+    "commit": "a035cef72a91d9c2c629e76203cca18a062407ba",
+    "fecha": "2026-12-23",
+    "mensaje": "Permite equipos parciales y registro de pesas patrón"
+  },
+  {
+    "commit": "f84ae38514a488fb88834c2138625f74a7e639aa",
+    "fecha": "2026-12-22",
+    "mensaje": "Fija carga cero en exactitud y habilita vista previa de órdenes"
+  },
+  {
+    "commit": "113a2a714c27c6dccbfd1ce22a87d0de581bf26d",
+    "fecha": "2026-12-22",
+    "mensaje": "Mejora informes, envío de documentos y avisos de la aplicación"
+  },
+  {
+    "commit": "c1e064c10bb6ee8fb15d2ce1e0d82f27dd01db5f",
+    "fecha": "2026-12-22",
+    "mensaje": "Renderiza encabezados directamente y elimina reorganización al cargar"
+  },
+  {
+    "commit": "63a91bef56730e38a5801f924209fa7e86e061bf",
+    "fecha": "2026-12-22",
+    "mensaje": "Corrige validación del punto cero en exactitud"
+  },
+  {
+    "commit": "d4c1faf52b025966013c69392e92e2b3986612ac",
+    "fecha": "2026-12-22",
+    "mensaje": "Ajusta escala EMT y visualización de informes metrológicos"
+  },
+  {
+    "commit": "a312e254f178213b208341b810553567d13a1b70",
+    "fecha": "2026-12-22",
+    "mensaje": "Ajusta puntos de exactitud y gráficas de informes"
+  },
+  {
+    "commit": "6221dfa24c57eb7bd88e1942f5a8f6d33f4dd682",
+    "fecha": "2026-12-21",
+    "mensaje": "Corrige inserción de órdenes de servicio"
+  },
+  {
+    "commit": "492b21a81514f18c4deae6b003a76d670d17e32c",
+    "fecha": "2026-12-21",
+    "mensaje": "Corrige detalle y descarga de órdenes de servicio"
+  },
+  {
+    "commit": "a34a9dc1da1bd826ad13df15ac780073d8427b84",
+    "fecha": "2026-12-19",
+    "mensaje": "Actualiza órdenes de servicio, firmas y navegación de tablas"
+  },
+  {
+    "commit": "a87d543522dc04a86b3acb5b61c5357754851a7c",
+    "fecha": "2026-12-18",
+    "mensaje": "Solicitar pantalla completa en Android instalado"
+  },
+  {
+    "commit": "221914cef43d61d8691bb1659df59742a985490a",
+    "fecha": "2026-12-16",
+    "mensaje": "Permitir capturar cargas finales de forma independiente"
+  },
+  {
+    "commit": "8cc4524a4484bb746cebcdd6f8dcf97200071612",
+    "fecha": "2026-12-16",
+    "mensaje": "Capturar manualmente las cargas iniciales de informes"
+  },
+  {
+    "commit": "e6ae5e84bf1555a309ead0538ea1eb73c31ef94e",
+    "fecha": "2026-12-16",
+    "mensaje": "Distribuir datos del instrumento en dos columnas"
+  },
+  {
+    "commit": "2bfeb11ba177ae56df40d093c549dd59cc2aac2f",
+    "fecha": "2026-12-16",
+    "mensaje": "Diferenciar consulta y edición de informes y unificar medidas de básculas"
+  },
+  {
+    "commit": "8750af90dc23e288242a0243d65cfc267c425301",
+    "fecha": "2026-12-16",
+    "mensaje": "Abrir formularios en pestañas nuevas y sincronizar informes"
+  },
+  {
+    "commit": "a7a89cd42f53a0b86cd083432a1239d4054999be",
+    "fecha": "2026-12-16",
+    "mensaje": "Implementar sellado de órdenes de servicio"
+  },
+  {
+    "commit": "db060ef135682ce52aeabd491a83f59e81b85b4d",
+    "fecha": "2026-12-16",
+    "mensaje": "Actualiza informes metrológicos y navegación de empresas"
+  },
+  {
+    "commit": "9d9456589177bf6b65a271a5bd96abd153f2c2c8",
+    "fecha": "2026-12-09",
+    "mensaje": "Agrega dirección Servicom al formulario de empresas"
+  },
+  {
+    "commit": "1670b526f9f68c34b54d04c9f0158e2d07dc43b0",
+    "fecha": "2026-12-08",
+    "mensaje": "Ajusta navegación global de tablas"
+  },
+  {
+    "commit": "e09da5ebb4e05c741d98ffb0acd348b254ce4f66",
+    "fecha": "2026-12-07",
+    "mensaje": "Abre enlaces de tablas en nuevas pestañas"
+  },
+  {
+    "commit": "bacc4edfd9fe1af43f8e39706350a6063723fa91",
+    "fecha": "2026-11-18",
+    "mensaje": "Ajusta gráficas de oportunidades para celular"
+  },
+  {
+    "commit": "594604319ddfce18c96b7c458479291b62cd3de2",
+    "fecha": "2026-11-17",
+    "mensaje": "Resalta la tasa de bateo del dashboard"
+  },
+  {
+    "commit": "3046b0ed0eac1943a407c77188427a8dbc467b93",
+    "fecha": "2026-11-17",
+    "mensaje": "Mantiene gráficos mensuales y globales de oportunidades"
+  },
+  {
+    "commit": "e02f0df954447c65689a82f9e4d8a947fd596bea",
+    "fecha": "2026-11-17",
+    "mensaje": "Agrega análisis mensual de oportunidades al dashboard"
+  },
+  {
+    "commit": "aece5b2244520750ec3f644211272fb28fc596fa",
+    "fecha": "2026-11-17",
+    "mensaje": "Ajusta el espacio disponible para las tablas"
+  },
+  {
+    "commit": "7f94907f9dfdcd893f7c5776de3002f073954df0",
+    "fecha": "2026-11-11",
+    "mensaje": "Agrega configuración central del tipo de cambio"
+  },
+  {
+    "commit": "f1e76f81c3966ded8b6a63338fc1dd7ba491a721",
+    "fecha": "2026-11-10",
+    "mensaje": "Corrige desbordamiento y menú lateral por clic"
+  },
+  {
+    "commit": "020221e4eed3156e21bb8fdb8186cd1756e0b76d",
+    "fecha": "2026-11-09",
+    "mensaje": "Ajusta tablas globales y encabezados del CRM"
+  },
+  {
+    "commit": "04ce2857bd5be05dee97b65337b635c89425b4d5",
+    "fecha": "2026-11-07",
+    "mensaje": "Retira borradores locales y estabiliza partidas de cotizacion"
+  },
+  {
+    "commit": "538b16ccb018f6d82bdacfe9bec64df893e21abc",
+    "fecha": "2026-11-04",
+    "mensaje": "Unifica reglas globales de tablas"
+  },
+  {
+    "commit": "c86b0acce008a5459fdc194f1f854c2dbc9abb4d",
+    "fecha": "2026-11-01",
+    "mensaje": "Permite elegir fecha para remisiones"
+  },
+  {
+    "commit": "893b127c5b1b4b1145a035ab1977caa56239038e",
+    "fecha": "2026-11-01",
+    "mensaje": "Centraliza datos comerciales y ajusta cotizaciones"
+  },
+  {
+    "commit": "d6e50f86ac5bbf007cef4597c63409ef82474e35",
+    "fecha": "2026-11-01",
+    "mensaje": "Agrega análisis diario por mes al dashboard"
+  },
+  {
+    "commit": "c5ebc42c507903d50f18ae3c4286939125bd4a1a",
+    "fecha": "2026-10-31",
+    "mensaje": "Ajusta tablas y gráficas del dashboard"
+  },
+  {
+    "commit": "94229a47b07a8ec5dcf8fc08c4a1936ea0fb5387",
+    "fecha": "2026-10-31",
+    "mensaje": "Añade Dashboard y remisiones a Facturación"
+  },
+  {
+    "commit": "a0d0793d302c90e40cb8a9c583c05130caa0b461",
+    "fecha": "2026-10-31",
+    "mensaje": "Unifica navegación CRM y acciones adaptables"
+  },
+  {
+    "commit": "a801ad134fb76d77f3d0a84182997a1abfd5df27",
+    "fecha": "2026-10-16",
+    "mensaje": "Mejora equipos y dirección de entrega en órdenes de servicio"
+  },
+  {
+    "commit": "b375bb1b7caddeafbc273d4e1bbd87b3ee1f21d8",
+    "fecha": "2026-10-16",
+    "mensaje": "Corrige autollenado de contactos en órdenes con entrega en SERVICOM"
+  },
+  {
+    "commit": "08bf9b12ed88e47e925ab97fc0f9eae9b8667955",
+    "fecha": "2026-10-15",
+    "mensaje": "Implementar catálogo comercial e integración con cotizaciones"
+  },
+  {
+    "commit": "c2cc8c08023b6a2e46637162c9b08dd573570fca",
+    "fecha": "2026-10-15",
+    "mensaje": "Compacta barras contextuales de navegación"
+  },
+  {
+    "commit": "35de5c6cda0d03f8180eb4dee19c35d434f90a3f",
+    "fecha": "2026-10-15",
+    "mensaje": "Habilita guardado al editar equipos"
+  },
+  {
+    "commit": "e3c1d9e1171414affa4112e57019af74ee8aeca7",
+    "fecha": "2026-10-14",
+    "mensaje": "Evita caché obsoleta en informes"
+  },
+  {
+    "commit": "9f91d554d1b4d3c76ec418527a639346aabeb05b",
+    "fecha": "2026-10-14",
+    "mensaje": "Corrige igualdad del EMT en pruebas metrológicas"
+  },
+  {
+    "commit": "c9d2fe800b7dcebf4a1c7560866d432fd1c91e6b",
+    "fecha": "2026-10-14",
+    "mensaje": "Permite borradores de cotización y corrige exactitud"
+  },
+  {
+    "commit": "1d3e8e1faae75ff198c6c3c1ddc40d905616a7fb",
+    "fecha": "2026-10-13",
+    "mensaje": "Incluye ubicación de equipos en informes"
+  },
+  {
+    "commit": "19ccbe7f51500ac3960806d798e0617a27e3a493",
+    "fecha": "2026-10-12",
+    "mensaje": "Mejora cotizaciones y encabezados contextuales"
+  },
+  {
+    "commit": "fb2cc41d0aa4955fc9bcf9123eb7a1a05cf07ed2",
+    "fecha": "2026-10-09",
+    "mensaje": "Mejora distribución de tabla de cotizaciones"
+  },
+  {
+    "commit": "4850b6d7c86f843f6ee9e3d6a762b4a4abd84528",
+    "fecha": "2026-10-09",
+    "mensaje": "Unifica visualización de tablas administrativas"
+  },
+  {
+    "commit": "8938d2087014db962e45fdf54f737795071c6793",
+    "fecha": "2026-10-09",
+    "mensaje": "Corrige columna eliminar en tabla de empresas"
+  },
+  {
+    "commit": "3e6f7c928c11789d6f707a2da7f700183c74330f",
+    "fecha": "2026-10-09",
+    "mensaje": "Mejora flujo comercial y controles administrativos"
+  },
+  {
+    "commit": "988b5c9d6ebf7c14777d61b138f820010d45f8b5",
+    "fecha": "2026-10-08",
+    "mensaje": "Corrige relaciones de selectores mediante identificadores"
+  },
+  {
+    "commit": "53294a9efc86e2bf57af7f383f01f37342a7a561",
+    "fecha": "2026-10-08",
+    "mensaje": "Corrige filtros persistentes en tablas principales"
+  },
+  {
+    "commit": "74de698414206d1ac86c7c1d871f20998250c8cf",
+    "fecha": "2026-10-07",
+    "mensaje": "Mejora flujo comercial, informes y tema oscuro"
+  },
+  {
+    "commit": "7ea3a23b67e04f798e416cf42817d8ff319c59b1",
+    "fecha": "2026-10-07",
+    "mensaje": "Mejora formatos PDF y comunicación de órdenes de venta"
+  },
+  {
+    "commit": "dbf3ff507ba922150e3260280bcf071d97a2831d",
+    "fecha": "2026-10-06",
+    "mensaje": "Moderniza formato de orden de servicio"
+  },
+  {
+    "commit": "e979daf2cc0662295ffb9c45c9a03c8b4904b216",
+    "fecha": "2026-10-06",
+    "mensaje": "Mejora datos maestros y flujo de informes"
+  },
+  {
+    "commit": "af9bd1008128c365781330544af8634ea0f0fec4",
+    "fecha": "2026-10-06",
+    "mensaje": "Mejora gestión de empresas y detección de duplicados"
+  },
+  {
+    "commit": "371833e8da63b21e58077541d876306c058ddb5e",
+    "fecha": "2026-10-06",
+    "mensaje": "Corrige sesiones en equipos y notas de empresa"
+  },
+  {
+    "commit": "e2154d6e9fcc6bcbd02f355efaadda5aa66072c1",
+    "fecha": "2026-10-06",
+    "mensaje": "Implementa usuarios, roles y seguridad"
+  },
+  {
+    "commit": "5c2f9f3955031d30d8716e4ba974ee3adfa8e2bd",
+    "fecha": "2026-10-04",
+    "mensaje": "Implementa órdenes de venta y servicio"
+  },
+  {
+    "commit": "9736813f4e9c40edd4f4f1868ec1d0c6b6d23518",
+    "fecha": "2026-10-04",
+    "mensaje": "feat: renueva cotizaciones, oportunidades e informes"
+  },
+  {
+    "commit": "ac4019973c4feba86e65ffa8d6697b6c1c6a4374",
+    "fecha": "2026-10-02",
+    "mensaje": "Agrega inventario de equipos y selección en informes"
+  },
+  {
+    "commit": "7e9c14956fee3c1fdebda7e4985aa8f5a940e701",
+    "fecha": "2026-10-01",
+    "mensaje": "Mejorar empresas, cotizaciones e informe comercial"
+  },
+  {
+    "commit": "0ca1dd2cb6206c5fd4a2bfff6aa6c3dbff74e7f1",
+    "fecha": "2026-10-01",
+    "mensaje": "Implementar módulo de oportunidades y mejoras de navegación"
+  },
+  {
+    "commit": "72028c80eb75831385fb3090f4939a59617f4bb8",
+    "fecha": "2026-09-29",
+    "mensaje": "Mejora modulo Informe y genera PDF metrologico"
+  },
+  {
+    "commit": "5dfa532c926b3bab095c18e7db85b2bc892faccf",
+    "fecha": "2026-09-01",
+    "mensaje": "Mejora responsive de tablas"
+  },
+  {
+    "commit": "d65b201e9204d9178e663cf6a94807cb2f2b54ee",
+    "fecha": "2026-09-01",
+    "mensaje": "Mejora modulo de contactos e integracion con empresas"
+  },
+  {
+    "commit": "8497023c3a1c5fbfcf300e27cf9e46d2cb4c3ace",
+    "fecha": "2026-09-01",
+    "mensaje": "Protege configuracion local de conexion"
+  },
+  {
+    "commit": "e3cf80a122e86999224fcfa78449b2c97e28f5bd",
+    "fecha": "2026-08-28",
+    "mensaje": "Mejora empresas, direcciones y normalizacion de datos"
+  },
+  {
+    "commit": "4a9fc78d99165b31add3d76781220387fefb0bdc",
+    "fecha": "2026-08-16",
+    "mensaje": "Actualiza gestión de empresas y direcciones"
+  },
+  {
+    "commit": "0e9806f9a48d22614ba56526ed3494bbd622e833",
+    "fecha": "2026-08-16",
+    "mensaje": "Agrega formulario de empresas y ajusta zonas de servicio"
+  },
+  {
+    "commit": "cf0778118de64f25a8973062ac071f7817075877",
+    "fecha": "2026-08-11",
+    "mensaje": "Agrega catálogo de zonas de servicio"
+  },
+  {
+    "commit": "c3215adb944143620262893a9c59887a57617d32",
+    "fecha": "2026-08-08",
+    "mensaje": "Unifica configuracion y estilos de DataTables"
+  },
+  {
+    "commit": "49aabf516a4cd119591a8278a15b2224cb30c498",
+    "fecha": "2026-08-04",
+    "mensaje": "Añade gráficas y mejora tabla móvil"
+  },
+  {
+    "commit": "95b5d7ed3a94b7cc5d5433ffd21006051ccdede6",
+    "fecha": "2026-08-03",
+    "mensaje": "Reorganiza paginas y operaciones de datos; ajusta rutas"
+  },
+  {
+    "commit": "d843534045ef0a5407ced0232c16c6a2b18f8d1f",
+    "fecha": "2026-08-02",
+    "mensaje": "color oscuro en fondo de select2 y mejora de estructura en Estilos"
+  },
+  {
+    "commit": "9f907131d7b3601ab49272be5a09632eeaf995e1",
+    "fecha": "2026-04-15",
+    "mensaje": "se agrega grafica Clientes top 10"
+  },
+  {
+    "commit": "e2b7b410d47282f68812bee888eb31ae5854e2d4",
+    "fecha": "2026-04-13",
+    "mensaje": "se crean filtros de busqueda por columna en las tablas"
+  },
+  {
+    "commit": "25289937c656d7241ec4def8e6115dd715914122",
+    "fecha": "2026-04-12",
+    "mensaje": "nuevo panel admin, nuevo diseño, funcion eliminar cotización."
+  },
+  {
+    "commit": "6868c8aab771c75ed01b24db1ea31b79e1bbf90a",
+    "fecha": "2025-03-16",
+    "mensaje": "modificando anchos de columna tab cotizacion"
+  },
+  {
+    "commit": "d758a04ca221facf23779971bb467939b411d2c7",
+    "fecha": "2025-03-15",
+    "mensaje": "arreglo en tabla de cotizaciones"
+  },
+  {
+    "commit": "8cabd58644f91b7f76a072363dded13536656de0",
+    "fecha": "2025-03-15",
+    "mensaje": "quitando calendario y quitando info de tabla que no se ocupa"
+  },
+  {
+    "commit": "b02f67e8bd9cfb71b9c0e41d43af2ba9eeffc1d2",
+    "fecha": "2024-02-16",
+    "mensaje": "adelantos en informe y lista de cotizaciones orden descendente"
+  },
+  {
+    "commit": "f416e73fce5f444d8cc30086e23142073e65d119",
+    "fecha": "2024-01-09",
+    "mensaje": "se agregan servicios fijos"
+  },
+  {
+    "commit": "b9baf2fc689d1d221cd8484e7ff227b7bc89139e",
+    "fecha": "2024-01-09",
+    "mensaje": "arreglado ahora se muestra el contacto sin empresa asociada"
+  },
+  {
+    "commit": "ae161633c8a0ec768f152c6e24257286095582e0",
+    "fecha": "2024-01-09",
+    "mensaje": "se reparo que no se muestra contacto sin empresa asociada"
+  },
+  {
+    "commit": "4e967c0c2cb5054d05de87e01d532c570096e92e",
+    "fecha": "2024-01-09",
+    "mensaje": "reparado select status cotizacion"
+  },
+  {
+    "commit": "c093ccc51a874878919b634ff4a988ea1769211b",
+    "fecha": "2024-01-09",
+    "mensaje": "se agrega status a la tabla de cotizaciones"
+  },
+  {
+    "commit": "46e3d4e1ce451325fc84b93488966dcf144cb3f2",
+    "fecha": "2024-01-04",
+    "mensaje": "Se agrega tabla de prod y serv manual"
+  },
+  {
+    "commit": "c8756b5bcbc45f462a41c8e876111a5939c36583",
+    "fecha": "2024-01-04",
+    "mensaje": "actualizacion BD con empresa sin asociar"
+  },
+  {
+    "commit": "354092055688758913a5e7f03c324934f3c768ad",
+    "fecha": "2024-01-03",
+    "mensaje": "se quitan archivos pdf"
+  },
+  {
+    "commit": "ff89c1f88acb08acbcfb8e38790ab3c15a365916",
+    "fecha": "2024-01-03",
+    "mensaje": "se agregan los campos utilidad y costos a la tabla de cotizaciones"
+  },
+  {
+    "commit": "0179cb5ab03acd239f20443775d3d2fb3826bfdb",
+    "fecha": "2024-01-03",
+    "mensaje": "reparacion de calendario estilos"
+  },
+  {
+    "commit": "87b93e8283fa9b1e7e59c8049ef0e33874259b5f",
+    "fecha": "2024-01-03",
+    "mensaje": "actualizacion cambios al responsive y vistas mobil"
+  },
+  {
+    "commit": "b6401590b55b9a02f9ff8cc16c606394e72e8732",
+    "fecha": "2024-01-03",
+    "mensaje": "arreglos en responsive"
+  },
+  {
+    "commit": "833b0c5000c5b44c5a0d795b4910c8b2b09a8fe1",
+    "fecha": "2024-01-02",
+    "mensaje": "calendario con subida de archivos, iconos y mas"
+  },
+  {
+    "commit": "56f884103db40bf0ef36fb5111e93a2639cb4065",
+    "fecha": "2024-01-02",
+    "mensaje": "prueba comit"
+  },
+  {
+    "commit": "b599377f6120d9c71589a463fcdd18105493d97b",
+    "fecha": "2024-01-02",
+    "mensaje": "Se añaden iconos de acceso directo"
+  },
+  {
+    "commit": "ba5c83b365690844c8b7837ab37e134982110388",
+    "fecha": "2024-01-02",
+    "mensaje": "se añaden iconos de acceso directo"
+  },
+  {
+    "commit": "26297bb9d81cc0636ea75be8a8ad5cfa0b1776ff",
+    "fecha": "2024-01-02",
+    "mensaje": "conexion remota"
+  },
+  {
+    "commit": "cb990ca68adb32f35c7a2dfd3f920fb8fb756def",
+    "fecha": "2024-01-02",
+    "mensaje": "first commit"
+  }
+]

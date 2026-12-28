@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/common.php';
 require_once __DIR__ . '/../helpers/folio_comercial.php';
 require_once __DIR__ . '/../cotizaciones/common.php';
+require_once __DIR__ . '/../documentos/cotizacion_pdf.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -19,7 +20,7 @@ try {
     $input = $method === 'POST' ? $_POST : $_GET;
     $action = (string) ($input['action'] ?? 'list');
     $reads = ['list', 'get', 'companies', 'options', 'quotes'];
-    $writes = ['save', 'link', 'unlink'];
+    $writes = ['save'];
     if (!in_array($action, $method === 'GET' ? $reads : $writes, true)) {
         throw new InvalidArgumentException('Acción no válida.');
     }
@@ -74,6 +75,7 @@ try {
             LEFT JOIN catalogo_departamentos cd ON cd.id = ct.id_departamento
             LEFT JOIN empresa_direcciones d ON d.id = c.direccion_id AND d.empresa_id = c.empresa_id
             WHERE oc.oportunidad_id = ? ORDER BY c.id_coti DESC', 'i', [$op['id']]);
+        $pdfs = documentosCotizacionesPdf($conexion);
         foreach ($result['linked'] as &$quote) {
             if ($quote['empresa_actual'] !== null) { $quote['cot_empresa'] = $quote['empresa_actual']; }
             if ($quote['contacto_actual'] !== null) {
@@ -85,16 +87,10 @@ try {
             if ($quote['direccion_id'] !== null && $quote['direccion_actual_id'] !== null) {
                 $quote['cot_direccion'] = cotizacionDireccionActual($quote);
             }
-            $file = trim((string) ($quote['cot_archivo'] ?? ''));
-            $quote['pdf_disponible'] = $file !== '' && !preg_match('/[\\\\\/]/', $file)
-                && preg_match('/\.pdf$/i', $file) === 1
-                && is_file(__DIR__ . '/../../filesPDF/' . $file);
+            $quote['pdf_disponible'] = isset($pdfs[(int)$quote['id_coti']]);
         }
         unset($quote);
-        // Lista las cotizaciones por la relación estable con la empresa, sin depender de nombres que pueden cambiar.
-        $result['available'] = op_rows($conexion, 'SELECT c.id_coti, c.cot_numero, c.cot_fecha, c.cot_total
-            FROM cotizaciones c LEFT JOIN oportunidad_cotizaciones oc ON oc.cotizacion_id = c.id_coti
-            WHERE c.empresa_id = ? AND oc.cotizacion_id IS NULL ORDER BY c.id_coti DESC', 'i', [$op['empresa_id']]);
+
     } else {
         $conexion->begin_transaction();
         $transaction = true;
@@ -156,27 +152,6 @@ try {
             foreach ($selection as $requestId) {
                 op_query($conexion, 'INSERT INTO oportunidad_solicitudes (oportunidad_id, solicitud_id) VALUES (?,?)', 'ii', [$id, $requestId])->close();
             }
-            sincronizarEstatusOportunidadCotizaciones($conexion, $id);
-        } else {
-            $quoteId = op_id($input['cotizacion_id'] ?? null);
-            if ($action === 'link') {
-                $quote = op_rows($conexion, 'SELECT id_coti FROM cotizaciones WHERE id_coti = ? AND empresa_id = ? FOR UPDATE',
-                    'ii', [$quoteId, $old['empresa_id']]);
-                if (!$quote) {
-                    throw new InvalidArgumentException('La cotización no corresponde a esta empresa.');
-                }
-                $existing = op_rows($conexion, 'SELECT oportunidad_id FROM oportunidad_cotizaciones WHERE cotizacion_id = ?', 'i', [$quoteId]);
-                if ($existing && (int) $existing[0]['oportunidad_id'] !== $id) {
-                    throw new RuntimeException('La cotización ya pertenece a otra oportunidad.');
-                }
-                if (!$existing) {
-                    op_query($conexion, 'INSERT INTO oportunidad_cotizaciones (oportunidad_id, cotizacion_id) VALUES (?, ?)', 'ii', [$id, $quoteId])->close();
-                }
-            } else {
-                op_query($conexion, 'DELETE FROM oportunidad_cotizaciones WHERE oportunidad_id = ? AND cotizacion_id = ?', 'ii', [$id, $quoteId])->close();
-            }
-            op_query($conexion, 'UPDATE oportunidades_comerciales SET updated_at = CURRENT_TIMESTAMP,
-                updated_by = ?, version = version + 1 WHERE id = ?', 'ii', [$actor, $id])->close();
             sincronizarEstatusOportunidadCotizaciones($conexion, $id);
         }
         $result['opportunity'] = op_get($conexion, $id);

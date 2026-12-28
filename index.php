@@ -18,5 +18,28 @@ $rolLabel = AUTH_ROLE_LABELS[$authUser['rol']] ?? $authUser['rol'];
         <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body p-4"><p class="contactos-kicker mb-2">Sesión</p><strong>Protegida durante 30 días</strong><p class="contactos-muted mb-0 mt-2">Administra tus dispositivos desde Mi cuenta.</p></div></div></div>
     </section>
     <section class="card border-0 shadow-sm mt-4"><div class="card-body p-4"><h2 class="h4">Flujo de trabajo</h2><p class="contactos-muted mb-0">Utiliza la barra superior para avanzar desde Clientes hacia Comercial, Operación y las funciones autorizadas para tu perfil.</p></div></section>
+    <?php
+    $historial = json_decode((string) file_get_contents(__DIR__ . '/docs/historial-git.json'), true) ?: [];
+    ?>
+    <section id="historial-versiones" class="card border-0 shadow-sm mt-4">
+        <div class="card-body p-4">
+            <h2 class="h4">Novedades y actualizaciones</h2>
+            <p class="contactos-muted">Versión instalada · <?= htmlspecialchars(DIGITAPP_VERSION, ENT_QUOTES, 'UTF-8') ?></p>
+            <p>Gestión documental de cotizaciones, archivos PDF históricos y acceso a documentos desde los listados.</p>
+            <details>
+                <summary>Historial técnico anterior (<?= count($historial) ?> cambios)</summary>
+                <div class="table-responsive mt-3">
+                    <table class="table table-secondary align-middle">
+                        <thead><tr><th>Fecha</th><th>Cambio</th><th>Commit</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($historial as $entry): ?>
+                            <tr><td><?= htmlspecialchars($entry['fecha'], ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars($entry['mensaje'], ENT_QUOTES, 'UTF-8') ?></td><td><code><?= htmlspecialchars(substr($entry['commit'], 0, 7), ENT_QUOTES, 'UTF-8') ?></code></td></tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        </div>
+    </section>
 </main>
 <?php require __DIR__ . '/construct/footer.html'; ?>

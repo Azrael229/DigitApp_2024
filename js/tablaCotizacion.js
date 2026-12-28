@@ -4,7 +4,7 @@ const cotizacionesTable = new DataTable('#example', getDataTableOptions({
     responsive: false,
     scrollX: true,
     columnDefs: [{
-        targets: document.querySelector('#example thead .admin-delete-column') ? [-2, -1] : [-1],
+        targets: document.querySelector('#example thead .admin-delete-column') ? [-3, -2, -1] : [-2, -1],
         orderable: false,
         searchable: false
     }],

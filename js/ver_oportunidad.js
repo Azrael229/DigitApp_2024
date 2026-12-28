@@ -3,8 +3,6 @@
 (async function () {
     const id = new URLSearchParams(location.search).get('id');
     if (!/^[1-9]\d*$/.test(id || '')) { Op.message('mensaje_oportunidad', 'Identificador de oportunidad no válido.'); return; }
-    const quoteSelect = document.getElementById('op-cotizacion');
-    const linkButton = document.getElementById('op-vincular-boton');
     const quoteBody = document.getElementById('op-cotizaciones');
     const createOrder = document.getElementById('op-crear-orden');
     createOrder.href = 'form_orden_venta.php?oportunidad_id=' + encodeURIComponent(id);
@@ -21,46 +19,26 @@
             {data: 'cot_numero', render: (value, type, row) => type === 'display' ? `<a class="entity-link fw-semibold" href="ver_cotizacion.php?id=${Number(row.id_coti)}">${Op.escape(value || '#' + row.id_coti)}</a>` : (value || '')},
             {data: 'cot_contacto', className: 'table-contacto-column', defaultContent: '', render: DataTable.render.text()},
             {data: 'cot_subtotal', render: (value, type) => type === 'display' ? Op.money(value) : Number(value || 0)},
-            {data: 'id_coti', orderable: false, searchable: false, render: value => `<button type="button" class="btn btn-outline-secondary btn-sm" data-quote="${Number(value)}">Desvincular</button>`},
             {data: 'cot_status', defaultContent: '', render: (value, type, row) => {
                 const key = CotStatus.key(value);
                 if (type !== 'display') { return CotStatus.labels[key]; }
                 const options = statusOptions.replace(`value="${key}"`, `value="${key}" selected`);
                 return `<select class="form-select form-select-sm cot-status-select cot-status-${key}" data-id="${Number(row.id_coti)}" data-previous="${CotStatus.escape(key)}" aria-label="Estatus de la cotización ${CotStatus.escape(row.cot_numero || row.id_coti)}">${options}</select>`;
             }},
+            {data: 'pdf_disponible', orderable: false, searchable: false, render: (value, type, row) => value
+                ? `<a class="entity-link" href="../backend/documentos/cotizacion_ver_pdf.php?id=${Number(row.id_coti)}" target="_blank" rel="noopener" aria-label="Abrir PDF"><i class="bi bi-file-earmark-pdf fs-5" aria-hidden="true"></i></a>`
+                : '<span title="Sin PDF archivado">�</span>'},
             {data: 'id_coti', orderable: false, searchable: false, render: value => `<a class="btn btn-outline-secondary btn-sm text-nowrap" href="nuevaCotizacion.php?duplicar_id=${Number(value)}&oportunidad_id=${encodeURIComponent(id)}"><i class="bi bi-copy" aria-hidden="true"></i> Duplicar</a>`}
         ]
     }));
     applyColumnFilters(linkedQuotesTable);
     let busy = false;
-    // Recarga las cotizaciones vinculadas y las disponibles para esta empresa.
     async function loadQuotes() {
         const data = await Op.request('quotes', {id});
         linkedQuotesTable.clear().rows.add(data.linked).draw();
         linkedQuotesTable.columns.adjust();
-        if (linkedQuotesTable.responsive) { linkedQuotesTable.responsive.recalc(); }
-        Op.select(quoteSelect, data.available.map(q => ({id: q.id_coti, text: [q.cot_numero || '#' + q.id_coti, Op.date(q.cot_fecha), q.cot_total].filter(Boolean).join(' · ')})), data.available.length ? 'Seleccionar cotización' : 'No hay cotizaciones disponibles de esta empresa');
-        quoteSelect.disabled = !data.available.length; linkButton.disabled = !data.available.length;
         return data;
     }
-    // Vincula o desvincula una cotización y refresca el detalle sin borrar archivos.
-    async function mutate(action, quoteId) {
-        if (busy) { return; }
-        busy = true; linkButton.disabled = true;
-        quoteBody.querySelectorAll('button').forEach(button => { button.disabled = true; });
-        try {
-            const result = await Op.request(action, {id, cotizacion_id: quoteId}, true);
-            document.getElementById('op-auditoria').textContent = Op.audit(result.opportunity);
-            await loadQuotes();
-            Op.message('mensaje_cotizaciones', action === 'link' ? 'Cotización vinculada.' : 'Cotización desvinculada.', true);
-        } catch (error) { Op.message('mensaje_cotizaciones', error.message); }
-        finally {
-            busy = false; linkButton.disabled = quoteSelect.disabled;
-            quoteBody.querySelectorAll('button').forEach(button => { button.disabled = false; });
-        }
-    }
-    document.getElementById('op-vincular').addEventListener('submit', event => { event.preventDefault(); if (quoteSelect.value) { mutate('link', quoteSelect.value); } });
-    quoteBody.addEventListener('click', event => { const button = event.target.closest('button[data-quote]'); if (button) { mutate('unlink', button.dataset.quote); } });
     // Cambia el estatus desde la tabla y deja que el servidor sincronice la oportunidad.
     quoteBody.addEventListener('change', async event => {
         const select = event.target.closest('.cot-status-select');
@@ -139,7 +117,6 @@
                 createOrder.classList.remove('d-none');
             }
         } catch (error) { Op.message('mensaje_cotizaciones', error.message); }
-        if (window.jQuery && jQuery.fn.select2) { jQuery(quoteSelect).select2({width: '100%'}); }
     } catch (error) { Op.message('mensaje_oportunidad', error.message); }
 
     // Sincroniza datos maestros e importes calculados de una oportunidad ya abierta.

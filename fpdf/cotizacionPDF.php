@@ -745,7 +745,10 @@ $archivo = basename((string) $cotizacion['cot_archivo']);
 if ($archivo === '' || !preg_match('/\.pdf$/i', $archivo)) {
     $archivo = 'COT SERVICOM ' . (string) $cotizacion['cot_numero'] . '.pdf';
 }
-if (defined('DIGITAPP_PDF_MEMORIA')) return ['bytes' => $pdf->Output('S'), 'nombre' => $archivo];
-$ruta = __DIR__ . '/../filesPDF/' . $archivo;
-$pdf->Output('F', $ruta);
+require_once __DIR__ . '/../backend/documentos/cotizacion_storage.php';
+$bytes = $pdf->Output('S');
+$usuario = auth_current_user();
+if (!$usuario) throw new RuntimeException('Sesión no disponible para archivar la cotización.');
+documentosArchivarCotizacion(auth_db(), $cotizacion, $bytes, (int)$usuario['id']);
+if (defined('DIGITAPP_PDF_MEMORIA')) return ['bytes' => $bytes, 'nombre' => $archivo];
 $pdf->Output('I', $archivo);

@@ -67,12 +67,11 @@ require __DIR__ . '/../construct/header.php';
         <section class="card mb-4 empresa-form-card empresa-detail-section">
             <div class="card-body empresa-card-body">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-3 empresa-section-heading">
-                    <div><p class="empresa-section-kicker mb-1">Historial comercial</p><h2 class="h5 card-title mb-1">Cotizaciones de esta oportunidad</h2><p class="empresa-notes-help mb-0">Las cotizaciones se vinculan explícitamente. Su importe no modifica el importe propuesto del proyecto.</p></div>
+                    <div><p class="empresa-section-kicker mb-1">Historial comercial</p><h2 class="h5 card-title mb-1">Cotizaciones de esta oportunidad</h2></div>
                     <a id="op-nueva-cotizacion" class="btn btn-secondary btn-sm d-none"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva cotización</a>
                 </div>
                 <div id="mensaje_cotizaciones" class="alert d-none" role="status" aria-live="polite"></div>
-                <div class="table-responsive data-table-shell data-table-managed empresa-table-wrap table-wide"><table id="op-tabla-cotizaciones" class="table table-secondary table-striped align-middle mb-0 w-100"><thead><tr><th>Fecha</th><th>Cotización</th><th class="table-contacto-column">Contacto</th><th>Importe sin IVA</th><th>Acción</th><th>Estatus</th><th>Duplicar</th></tr></thead><tbody id="op-cotizaciones"></tbody></table></div>
-                <form id="op-vincular" class="row g-3 mt-3"><div class="col-md-9"><label for="op-cotizacion" class="form-label">Vincular una cotización de esta empresa</label><select id="op-cotizacion" class="form-select" required disabled><option value="">Seleccionar cotización</option></select></div><div class="col-md-3 d-flex align-items-end"><button id="op-vincular-boton" class="btn btn-secondary" disabled>Vincular</button></div></form>
+                <div class="table-responsive data-table-shell data-table-managed empresa-table-wrap table-wide"><table id="op-tabla-cotizaciones" class="table table-secondary table-striped align-middle mb-0 w-100"><thead><tr><th>Fecha</th><th>Cotización</th><th class="table-contacto-column">Contacto</th><th>Importe sin IVA</th><th>Estatus</th><th>PDF</th><th>Duplicar</th></tr></thead><tbody id="op-cotizaciones"></tbody></table></div>
             </div>
         </section>
         <section class="card mb-4 empresa-form-card empresa-detail-section">
@@ -91,5 +90,5 @@ require __DIR__ . '/../construct/header.php';
 <script src="../js/datatable-config.js?v=20261208-2"></script>
 <script src="../js/oportunidades-common.js?v=20261224-5"></script>
 <script src="../js/cotizaciones-status.js?v=20261003-1"></script>
-<script src="../js/ver_oportunidad.js?v=20261219-2"></script>
+<script src="../js/ver_oportunidad.js?v=20261228-1"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>
