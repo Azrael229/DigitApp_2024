@@ -34,9 +34,22 @@ function osResizePad(canvas, pad) {
     }
 }
 
-// Actualiza las vistas previas y habilita el sellado al aceptar ambas firmas.
+// Descarta las firmas pendientes si cambia el contenido que aceptaron las partes.
+function osInvalidateSignatures() {
+    osSignatures.cliente = null;
+    osSignatures.tecnico = null;
+    if (osSigEl('os-signature-dialog').open) osSigEl('os-signature-dialog').close();
+}
+
+// Comprueba que los trabajos guardados coincidan con el texto visible.
+function osWorkReady() {
+    return !!osSavedWork.trim() && !osSigEl('os-work-input').dataset.dirty;
+}
+
+// Actualiza vistas previas, orden de firmas y disponibilidad del sellado.
 function osSignatureUpdate() {
-    for (const key of ['cliente', 'tecnico']) {
+    const workReady = osWorkReady();
+    for (const key of ['tecnico', 'cliente']) {
         const button = document.querySelector('[data-signature-open="' + key + '"]');
         const preview = button.querySelector('img');
         const label = button.querySelector('.os-signature-label');
@@ -50,15 +63,25 @@ function osSignatureUpdate() {
     }
     const ready = !!osSignatures.cliente && !!osSignatures.tecnico;
     osSigEl('os-signature-status').textContent = osSignatureSealed
-        ? (osPrintSignatures || ready ? 'Ambas firmas están listas para compartir.' : 'Puedes volver a firmar para compartir con firmas.')
-        : (ready ? 'Ambas firmas fueron aceptadas. Ya puedes sellar la orden.' : 'Se requieren ambas firmas para sellar la orden.');
+        ? 'Orden sellada.'
+        : !workReady ? 'Guarda los trabajos realizados antes de firmar.'
+        : ready ? 'Ambas firmas fueron aceptadas. Ya puedes sellar la orden.'
+        : !osSignatures.tecnico ? 'Primero debe firmar el técnico.' : 'Ahora puede firmar el cliente.';
     const seal = osSigEl('os-seal');
-    if (seal) seal.disabled = !ready || osSignatureSealed;
+    if (seal) seal.disabled = !workReady || !ready || osSignatureSealed;
     if (osSignatureSealed && ready) osPrintSignatures = {...osSignatureCapture(), modo_firma: 'temporal'};
 }
 
 // Abre una superficie exclusiva para la persona seleccionada.
 function osOpenSignature(key) {
+    if (!osSignatureSealed && !osWorkReady()) {
+        DigitAppFeedback.message('Primero escribe y guarda los trabajos realizados.');
+        return;
+    }
+    if (!osSignatureSealed && key === 'cliente' && !osSignatures.tecnico) {
+        DigitAppFeedback.message('Primero debe firmar el técnico.');
+        return;
+    }
     const name = osSigEl(key === 'cliente' ? 'os-client-name' : 'os-tech-name');
     if (!name.value.trim()) { name.focus(); return; }
     osSigningAs = key;
@@ -100,6 +123,7 @@ osSigEl('os-signature-accept').addEventListener('click', () => {
         osSignatures.cliente = null;
         osSignatures.tecnico = null;
     }
+    if (osSigningAs === 'tecnico' && !osSignatureSealed) osSignatures.cliente = null;
     osSignatures[osSigningAs] = osSignaturePad.toDataURL('image/png');
     osSigEl('os-signature-dialog').close();
     osSignatureUpdate();
@@ -111,6 +135,7 @@ window.addEventListener('resize', () => {
 for (const [id, key] of [['os-client-name', 'cliente'], ['os-tech-name', 'tecnico']]) {
     osSigEl(id).addEventListener('input', () => {
         osSignatures[key] = null;
+        if (key === 'tecnico' && !osSignatureSealed) osSignatures.cliente = null;
         if (osSignatureSealed) osPrintSignatures = null;
         osSignatureUpdate();
     });
@@ -135,13 +160,26 @@ function osSignatureRender(order, fingerprint) {
     osSealedVersion = order.sellada ? version : '';
     if (!osSigEl('os-client-name').value) osSigEl('os-client-name').value = order.entrega_contacto || '';
     if (order.sellada && order.firmas) {
+        if (order.firmas.cliente?.nombre) osSigEl('os-client-name').value = order.firmas.cliente.nombre;
         if (!osSigEl('os-tech-name').value) osSigEl('os-tech-name').value = order.firmas.tecnico?.nombre || '';
     }
     osSignatureUpdate();
+    if (order.sellada && order.documentos_sellados?.includes('Firmas')) {
+        for (const key of ['cliente', 'tecnico']) {
+            const button = document.querySelector('[data-signature-open="' + key + '"]');
+            const preview = button.querySelector('img');
+            preview.src = '../backend/documentos/ordenes_servicio.php?' + new URLSearchParams({
+                orden_id: order.id, accion: 'firma', persona: key
+            });
+            preview.classList.remove('d-none');
+            button.querySelector('.os-signature-label').textContent = 'Volver a firmar como ' + key;
+        }
+    }
 }
 
 // Recoge las firmas aceptadas y los nombres asociados.
 function osSignatureCapture() {
+    if (!osSignatureSealed && !osWorkReady()) throw new Error('Primero guarda los trabajos realizados.');
     const client = osSigEl('os-client-name').value.trim();
     const tech = osSigEl('os-tech-name').value.trim();
     if (!client || !tech || !osSignatures.cliente || !osSignatures.tecnico)
@@ -155,7 +193,7 @@ function osSignatureKeep(signatures, mode) {
     osPrintSignatures = {...signatures, modo_firma: mode};
     osSignatures.cliente = null;
     osSignatures.tecnico = null;
-    osSignatureUpdateAfterPrintPreparation();
+    if (osSignatureOrder) osSignatureRender(osSignatureOrder, osSignedFingerprint);
 }
 
 // Actualiza las vistas después de preparar las firmas temporales.

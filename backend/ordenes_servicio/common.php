@@ -104,6 +104,8 @@ function os_equipment_matches_delivery(array $equipment, array $order): bool
 // Identifica los datos vistos antes de confirmar un sello, incluidos los datos maestros.
 function os_fingerprint(array $order): string
 {
+    // Los indicadores documentales de la vista no forman parte de los datos de la orden.
+    unset($order['documentos_sellados']);
     return hash('sha256', json_encode($order, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 }
 

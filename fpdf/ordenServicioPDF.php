@@ -3,10 +3,18 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../backend/ordenes_servicio/common.php';
 require_once __DIR__ . '/../backend/ordenes_servicio/firmas.php';
-require __DIR__ . '/../config/conexion.php';
-require __DIR__ . '/fpdf.php';
+require_once __DIR__ . '/fpdf.php';
 require_once __DIR__ . '/../backend/helpers/medidas_basculas.php';
 
+// Archiva la fotografía y las firmas sin reconsultar otra conexión.
+if (isset($ordenDocumento, $firmasDocumento)) {
+    $orden = $ordenDocumento;
+    $signatureImages = $firmasDocumento;
+    $printSigners = ['cliente' => $orden['firmas']['cliente']['nombre'], 'tecnico' => $orden['firmas']['tecnico']['nombre']];
+    $temporarySignatures = false;
+    $input = [];
+} else {
+    require __DIR__ . '/../config/conexion.php';
 $input = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET;
 $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($id === false || $id === null) {
@@ -53,6 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(422);
         exit($error->getMessage());
     }
+}
+
 }
 
 final class OrdenServicioPDF extends FPDF

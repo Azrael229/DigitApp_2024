@@ -24,6 +24,9 @@ function os_validar_sellado(array $order): void
     if (trim((string) ($order['empresa_nombre'] ?? '')) === '') {
         throw new InvalidArgumentException('Completa los datos del cliente.');
     }
+    if (trim((string) ($order['trabajos_realizados'] ?? '')) === '') {
+        throw new InvalidArgumentException('Captura los trabajos realizados antes de sellar.');
+    }
     if (empty($order['equipos'])) throw new InvalidArgumentException('Incluye al menos un equipo.');
     foreach ($order['equipos'] as $equipment) {
         foreach (['descripcion', 'ubicacion', 'clase_exactitud'] as $field) {

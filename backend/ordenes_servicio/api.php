@@ -3,12 +3,14 @@ declare(strict_types=1);
 
 require __DIR__ . '/common.php';
 require_once __DIR__ . '/firmas.php';
+require_once __DIR__ . '/../documentos/orden_storage.php';
 require_once __DIR__ . '/../helpers/folio_comercial.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $transaction = false;
+$archivosSello = [];
 
 try {
     $method = $_SERVER['REQUEST_METHOD'];
@@ -60,6 +62,11 @@ try {
         $source = $order['sellada'] && !$canEdit
             ? ['addresses' => [], 'contacts' => [], 'company_contacts' => [], 'equipment' => []]
             : os_source($conexion, (int) $order['orden_venta_id']);
+        $archived = ov_rows($conexion, "SELECT d.id, t.carpeta FROM documentos d
+            JOIN documentos_relaciones r ON r.documento_id=d.id JOIN documentos_tipos t ON t.id=d.tipo_id
+            WHERE r.tipo_registro='orden_servicio' AND r.registro_id=? AND d.empresa_id=? AND d.activo=1",
+            'ii', [(int)$order['id'], (int)$order['empresa_id']]);
+        $order['documentos_sellados'] = array_values(array_unique(array_column($archived, 'carpeta')));
         $result = [
             'order' => $order,
             'edicion_autorizada' => os_admin_authorized((int) $order['id'], (int) $order['version']),
@@ -116,6 +123,9 @@ try {
             throw new RuntimeException('Los datos cambiaron. Recarga y revisa la orden antes de sellarla.');
         }
         os_validar_sellado($order);
+        if (trim((string)($order['trabajos_realizados'] ?? '')) === '') {
+            throw new InvalidArgumentException('Guarda los trabajos realizados antes de sellar la orden.');
+        }
         $clientSignature = os_firma_png((string) ($input['firma_cliente'] ?? ''));
         $technicianSignature = os_firma_png((string) ($input['firma_tecnico'] ?? ''));
         $clientName = trim((string) ($input['nombre_cliente'] ?? ''));
@@ -143,12 +153,25 @@ try {
                     $equipment['id'], $id
                 ])->close();
         }
+        $order['sellado_at'] = $order['firmas']['fecha'];
+        $dir = documentosCarpetaOrden($order);
+        $pdf = documentosPdfOrden($order, $clientSignature, $technicianSignature);
+        if (!str_starts_with($pdf['bytes'] ?? '', '%PDF-')) throw new RuntimeException('No se pudo generar el PDF firmado.');
+        $folio = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $order['numero_servicio']);
+        foreach ([
+            [$folio . '.pdf', $pdf['bytes'], 'application/pdf', 'Ordenes de servicio'],
+            [$folio . '_cliente.png', $clientSignature, 'image/png', 'Firmas'],
+            [$folio . '_tecnico.png', $technicianSignature, 'image/png', 'Firmas']
+        ] as [$name, $bytes, $mime, $type]) {
+            $archivosSello[] = documentosRegistrarOrden($conexion, $order, $dir, $name, $bytes, $mime, $type, $actor);
+        }
         $snapshot = json_encode($order, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         ov_query($conexion, 'INSERT INTO orden_servicio_sellos (orden_servicio_id, datos, aprobado_por)
             VALUES (?, ?, ?)', 'isi', [$id, $snapshot, $actor])->close();
         ov_query($conexion, 'UPDATE ordenes_servicio SET version = version + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?', 'i', [$id])->close();
         $sealedOrder = os_get($conexion, $id);
         $result = ['order' => $sealedOrder, 'huella' => os_fingerprint($sealedOrder)];
+        $result['pdf_url'] = '../backend/documentos/ordenes_servicio.php?accion=pdf_sellado&orden_id=' . $id;
         $conexion->commit();
         $transaction = false;
     } elseif ($action === 'status') {
@@ -353,6 +376,7 @@ try {
 } catch (Throwable $error) {
     if ($transaction && isset($conexion)) {
         $conexion->rollback();
+        foreach ($archivosSello as $archivo) { if (is_file($archivo)) unlink($archivo); }
     }
     $status = 500;
     $message = 'No se pudo completar la operación. Intenta nuevamente.';

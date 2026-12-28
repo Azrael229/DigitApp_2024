@@ -61,30 +61,8 @@ try {
         readfile($path); exit;
     }
     if ($action !== 'cargar' || $_SERVER['REQUEST_METHOD'] !== 'POST') throw new InvalidArgumentException('Solicitud de carga no válida.');
-    $file = $_FILES['archivo'] ?? null;
-    if (!$file) throw new InvalidArgumentException('El servidor no recibió el archivo. Revisa el límite de tamaño de carga.');
-    if (!auth_verify_csrf($_POST['csrf'] ?? null)) throw new InvalidArgumentException('La sesión de carga venció o no pudo validarse. Recarga la página e intenta nuevamente.');
-    if ($file['error'] !== UPLOAD_ERR_OK) {
-        $erroresCarga = [
-            UPLOAD_ERR_INI_SIZE => 'El archivo supera el límite de carga del servidor.',
-            UPLOAD_ERR_FORM_SIZE => 'El archivo supera el límite permitido.',
-            UPLOAD_ERR_PARTIAL => 'La carga se interrumpió. Intenta nuevamente.',
-            UPLOAD_ERR_NO_FILE => 'No se recibió ningún archivo.',
-            UPLOAD_ERR_NO_TMP_DIR => 'El servidor no tiene carpeta temporal de carga.',
-            UPLOAD_ERR_CANT_WRITE => 'El servidor no pudo escribir el archivo temporal.',
-            UPLOAD_ERR_EXTENSION => 'Una extensión del servidor detuvo la carga.',
-        ];
-        throw new InvalidArgumentException($erroresCarga[$file['error']] ?? 'El servidor rechazó la carga.');
-    }
-    if (!$file || $file['error'] !== UPLOAD_ERR_OK || $file['size'] > 20 * 1024 * 1024 || !is_uploaded_file($file['tmp_name'])) throw new InvalidArgumentException('Selecciona un archivo válido de hasta 20 MB.');
-    $name = basename(str_replace(chr(92), '/', $file['name']));
-    if ($name === '' || strlen($name) > 255 || preg_match('/[\x00-\x1F]/', $name) || str_starts_with($name, '.')) throw new InvalidArgumentException('Nombre de archivo no válido.');
-    $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-    $allowed = ['pdf' => ['application/pdf'], 'xml' => ['application/xml','text/xml'], 'jpg' => ['image/jpeg'], 'jpeg' => ['image/jpeg'], 'png' => ['image/png'], 'docx' => ['application/zip','application/vnd.openxmlformats-officedocument.wordprocessingml.document'], 'xlsx' => ['application/zip','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']];
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-    if (!isset($allowed[$ext]) || !in_array($mime, $allowed[$ext], true)) throw new InvalidArgumentException('Tipo de archivo no permitido.');
-    $date = trim((string) ($_POST['fecha_documento'] ?? '')) ?: null;
-    if ($date !== null && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1]))) throw new InvalidArgumentException('Fecha no válida.');
+    require_once __DIR__ . '/carga_comun.php';
+    [$file, $name, $mime, $date] = documentosValidarCarga();
     if ($dir === '') {
         documentosCrearCarpetaEmpresa($id, (string) $empresa['empresa']);
         $matches = glob($root . DIRECTORY_SEPARATOR . 'CLIENTES' . DIRECTORY_SEPARATOR . sprintf('%06d_', $id) . '*', GLOB_ONLYDIR) ?: [];

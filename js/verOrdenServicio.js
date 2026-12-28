@@ -199,20 +199,16 @@ function osRenderDetail(order) {
     document.getElementById('os-instructions').textContent = order.trabajos_realizados || 'Sin trabajos registrados.';
     const workEditor = document.getElementById('os-work-editor');
     workEditor.classList.toggle('d-none', !!order.sellada);
-    document.getElementById('os-work-save').classList.toggle('d-none', !!order.sellada);
     document.getElementById('os-instructions').classList.toggle('d-none', !order.sellada);
     const workInput = document.getElementById('os-work-input');
-    if (document.activeElement !== workInput && !workInput.dataset.dirty) workInput.value = order.trabajos_realizados || '';
-    document.getElementById('os-notes').textContent = order.notas || 'Sin notas internas.';
-    const notesInput = document.getElementById('os-notes-input');
-    notesInput.classList.toggle('d-none', !!order.sellada);
-    document.getElementById('os-notes').classList.toggle('d-none', !order.sellada);
-    if (document.activeElement !== notesInput && !notesInput.dataset.dirty) notesInput.value = order.notas || '';
+    if (!workInput.dataset.dirty) workInput.value = order.trabajos_realizados || '';
+    osSavedWork = order.trabajos_realizados || '';
+    osUpdateWorkState();
     osRenderDetailEquipment(order.equipos || []);
     osRenderAvailableEquipment(order.equipos || [], order.entrega_direccion_opcion);
     document.getElementById('os-detail-equipment-select').parentElement.parentElement.classList.toggle('d-none', order.sellada);
     osSealButton.classList.toggle('d-none', order.sellada);
-    osSealButton.disabled = false;
+    osSealButton.disabled = true;
     const edit = document.getElementById('os-edit');
     edit.href = 'form_orden_servicio.php?id=' + Number(order.id);
     edit.classList.toggle('d-none', order.sellada && !osIsAdmin);
@@ -225,22 +221,35 @@ function osRenderDetail(order) {
         button.dataset.documentoId = order.id;
     }
     osSignatureRender(order, osDetailFingerprint);
+    const pdfButton = document.getElementById('os-ver-pdf');
+    pdfButton.onclick = order.documentos_sellados?.includes('Ordenes de servicio') ? function (event) {
+        event.stopPropagation();
+        const tab = window.open('../backend/documentos/ordenes_servicio.php?' + new URLSearchParams({
+            orden_id: order.id, accion: 'pdf_sellado'
+        }), '_blank');
+        if (tab) tab.opener = null;
+    } : null;
     document.getElementById('os-detail').classList.remove('d-none');
 }
 
 // Sella únicamente después de recibir ambas firmas.
 osSealButton.addEventListener('click', async () => {
+    let pdfWindow = null;
     try {
         const signatures = osSignatureCapture();
-        if (!await DigitAppFeedback.confirm('¿Deseas sellar esta orden con ambas firmas?')) return;
+        if (!await DigitAppFeedback.confirm('¿Deseas sellar esta orden con ambas firmas? Se guardará el PDF firmado en Gestión documental.')) return;
+        pdfWindow = window.open('about:blank', '_blank');
         osSealButton.disabled = true;
         const result = await OS.request('seal', {id: osDetailId, version: osDetailVersion, huella: osDetailFingerprint, ...signatures}, true);
         osDetailFingerprint = result.huella || '';
         osRenderDetail(result.order);
+        if (pdfWindow && result.pdf_url) { pdfWindow.opener = null; pdfWindow.location.replace(result.pdf_url); }
         osSignatureKeep(signatures, 'original');
         window.DigitAppMasterSync?.publish('orden_servicio', result.order.id);
-        OS.message('mensaje_servicio', 'Orden sellada correctamente.', true);
+        // Recarga el detalle para consultar los documentos recién archivados.
+        window.location.reload();
     } catch (error) {
+        if (pdfWindow) pdfWindow.close();
         OS.message('mensaje_servicio', error.message);
         osSealButton.disabled = false;
     }
@@ -282,25 +291,39 @@ document.addEventListener('DOMContentLoaded', () => {
 // Consulta de nuevo al volver a la pestaña para incorporar cambios de otros usuarios.
 window.addEventListener('focus', () => osLoadDetail().catch(error => OS.message('mensaje_servicio', error.message)));
 
-// Conserva las ediciones locales de trabajos y notas durante las consultas de sincronización.
-document.getElementById('os-work-input').addEventListener('input', event => { event.target.dataset.dirty = '1'; });
-document.getElementById('os-notes-input').addEventListener('input', event => { event.target.dataset.dirty = '1'; });
-// Guarda ambos campos en la orden abierta y recupera la respuesta del servidor.
+// Distingue el texto guardado de los cambios pendientes y anula firmas obsoletas.
+function osUpdateWorkState() {
+    const input = document.getElementById('os-work-input');
+    const state = document.getElementById('os-work-state');
+    const dirty = input.value.trim() !== osSavedWork.trim();
+    if (dirty) input.dataset.dirty = '1';
+    else delete input.dataset.dirty;
+    const saved = !!osSavedWork.trim() && !dirty;
+    state.textContent = dirty ? 'Cambios sin guardar' : saved ? 'Trabajos guardados' : 'Sin trabajos guardados';
+    state.className = 'badge ' + (dirty ? 'text-bg-warning' : saved ? 'text-bg-success' : 'text-bg-secondary');
+    document.getElementById('os-work-save').disabled = !dirty || !input.value.trim();
+    if (dirty) osInvalidateSignatures();
+    osSignatureUpdate();
+}
+
+// Guarda los trabajos sin alterar las notas internas existentes.
+let osSavedWork = '';
+document.getElementById('os-work-input').addEventListener('input', osUpdateWorkState);
 document.getElementById('os-work-save').addEventListener('click', async function () {
     const input = document.getElementById('os-work-input');
-    const notes = document.getElementById('os-notes-input');
+    const submitted = input.value;
     this.disabled = true;
     try {
-        const result = await OS.request('work', {id: osDetailId, version: osDetailVersion, trabajos_realizados: input.value, notas: notes.value}, true);
-        delete input.dataset.dirty;
-        delete notes.dataset.dirty;
+        const result = await OS.request('work', {id: osDetailId, version: osDetailVersion, trabajos_realizados: submitted}, true);
+        osSavedWork = result.order.trabajos_realizados || '';
+        if (input.value === submitted) { input.value = osSavedWork; delete input.dataset.dirty; }
         osDetailFingerprint = result.huella;
         osRenderDetail(result.order);
         window.DigitAppMasterSync?.publish('orden_servicio', result.order.id);
-        OS.message('mensaje_servicio', 'Trabajos y notas guardados.', true);
+        OS.message('mensaje_servicio', 'Trabajos guardados correctamente.', true);
     } catch (error) {
         OS.message('mensaje_servicio', error.message);
     } finally {
-        this.disabled = false;
+        osUpdateWorkState();
     }
 });
