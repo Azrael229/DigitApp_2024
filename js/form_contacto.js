@@ -5,7 +5,6 @@ var tituloFormularioContacto = document.getElementById('titulo_form_contacto');
 var botonGuardarContacto = document.getElementById('btn_guardar_contacto');
 var selectorDepartamento = document.getElementById('id_departamento');
 var selectorEmpresas = document.getElementById('empresas');
-var selectorPrincipal = document.getElementById('empresa_principal');
 var selectorDirecciones = document.getElementById('direcciones');
 var catalogoDirecciones = Array.from(selectorDirecciones.options).map(function (opcion) {
     return {value: opcion.value, label: opcion.textContent, companyId: opcion.dataset.companyId};
@@ -26,36 +25,6 @@ function obtenerEmpresasSeleccionadas() {
     return Array.from(selectorEmpresas.selectedOptions).map(function (opcion) {
         return opcion.value;
     });
-}
-
-// Mantiene la empresa principal dentro de las empresas actualmente asociadas.
-function sincronizarEmpresaPrincipal(preferida) {
-    var empresas = obtenerEmpresasSeleccionadas();
-    var principalAnterior = preferida || selectorPrincipal.value;
-
-    selectorPrincipal.replaceChildren();
-    selectorPrincipal.setCustomValidity('');
-    var opcionVacia = document.createElement('option');
-    opcionVacia.value = '';
-    opcionVacia.textContent = 'Sin empresa principal';
-    selectorPrincipal.appendChild(opcionVacia);
-
-    empresas.forEach(function (empresaId) {
-        var opcionEmpresa = selectorEmpresas.querySelector('option[value="' + empresaId + '"]');
-        var opcionPrincipal = document.createElement('option');
-        opcionPrincipal.value = empresaId;
-        opcionPrincipal.textContent = opcionEmpresa ? opcionEmpresa.textContent : empresaId;
-        selectorPrincipal.appendChild(opcionPrincipal);
-    });
-
-    selectorPrincipal.disabled = empresas.length === 0;
-    if (empresas.length === 0) {
-        return;
-    }
-
-    selectorPrincipal.value = empresas.includes(String(principalAnterior))
-        ? String(principalAnterior)
-        : empresas[0];
 }
 
 // Limita las direcciones a las empresas asociadas y conserva selecciones válidas.
@@ -88,7 +57,6 @@ function aplicarEmpresaContextual(idEmpresa) {
 
     if (!opcion) {
         mostrarMensajeContacto('La empresa de origen no pudo cargarse. Puedes seleccionar una empresa manualmente.', 'warning');
-        sincronizarEmpresaPrincipal();
         return;
     }
 
@@ -96,7 +64,6 @@ function aplicarEmpresaContextual(idEmpresa) {
     if (window.jQuery && jQuery.fn.select2) {
         jQuery(selectorEmpresas).trigger('change');
     }
-    sincronizarEmpresaPrincipal(idEmpresa);
     sincronizarDirecciones();
 }
 
@@ -197,10 +164,6 @@ function cargarContactoParaEdicion(idContacto) {
                 jQuery(selectorEmpresas).trigger('change');
             }
 
-            var principal = (contacto.empresas || []).find(function (empresa) {
-                return String(empresa.es_principal) === '1';
-            });
-            sincronizarEmpresaPrincipal(principal ? principal.id_empresa : null);
             sincronizarDirecciones((contacto.direcciones || []).map(function (direccion) {
                 return String(direccion.direccion_id);
             }));
@@ -223,13 +186,11 @@ if (window.jQuery && jQuery.fn.select2) {
         placeholder: 'Selecciona una o varias empresas'
     });
     jQuery(selectorEmpresas).on('change', function () {
-        sincronizarEmpresaPrincipal();
         sincronizarDirecciones();
     });
     jQuery(selectorDirecciones).select2({width: '100%', placeholder: 'Selecciona una o varias direcciones'});
 } else {
     selectorEmpresas.addEventListener('change', function () {
-        sincronizarEmpresaPrincipal();
         sincronizarDirecciones();
     });
 }
@@ -245,15 +206,6 @@ formularioContacto.addEventListener('submit', function (evento) {
         campoTelefonoContacto.focus();
         return;
     }
-    if (empresas.length > 0 && !empresas.includes(selectorPrincipal.value)) {
-        evento.preventDefault();
-        selectorPrincipal.setCustomValidity('Selecciona una empresa principal válida.');
-        mostrarMensajeContacto('Selecciona una empresa principal válida.', 'danger');
-        selectorPrincipal.reportValidity();
-        return;
-    }
-    selectorPrincipal.setCustomValidity('');
-
     if (!formularioContacto.checkValidity()) {
         evento.preventDefault();
         formularioContacto.classList.add('was-validated');
@@ -298,7 +250,6 @@ cargarCatalogoDepartamentos()
                     botonCancelarContacto.href = 'ver_empresa.php?id=' + encodeURIComponent(empresaContextual);
                 }
             } else {
-                sincronizarEmpresaPrincipal();
                 sincronizarDirecciones();
             }
             return null;

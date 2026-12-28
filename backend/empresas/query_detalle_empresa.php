@@ -58,7 +58,7 @@ $consultaContactos = $conexion->prepare(
      LEFT JOIN catalogo_departamentos d ON d.id = c.id_departamento
      WHERE ec.id_empresa = ?
        AND ec.activo = 1
-     ORDER BY ec.es_principal DESC, c.nombre ASC, c.id ASC'
+     ORDER BY c.nombre ASC, c.id ASC'
 );
 $consultaContactos->bind_param('i', $id);
 $consultaContactos->execute();

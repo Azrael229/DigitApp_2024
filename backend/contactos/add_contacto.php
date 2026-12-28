@@ -152,20 +152,7 @@ if ($usarRelacionesExplicitas) {
 }
 
 $empresas = array_values($empresas);
-$empresaPrincipal = null;
 if ($empresas !== []) {
-    $empresaPrincipalEntrada = $_POST['empresa_principal'] ?? null;
-    $empresaPrincipal = obtenerIdOpcional($empresaPrincipalEntrada);
-    if ($empresaPrincipalEntrada !== null && $empresaPrincipalEntrada !== '' && $empresaPrincipal === null) {
-        mysqli_close($conexion);
-        responderErrorContacto('La empresa principal no es válida.');
-    }
-    $empresaPrincipal ??= $empresas[0];
-    if (!in_array($empresaPrincipal, $empresas, true)) {
-        mysqli_close($conexion);
-        responderErrorContacto('La empresa principal debe estar incluida en las empresas asociadas.');
-    }
-
     $consultaEmpresa = $conexion->prepare('SELECT id_e FROM empresas WHERE id_e = ? LIMIT 1');
     foreach ($empresas as $empresaId) {
         $consultaEmpresa->bind_param('i', $empresaId);
@@ -308,40 +295,7 @@ try {
         }
         $guardarRelacion->close();
 
-        if ($usarRelacionesExplicitas) {
-            $definirPrincipal = $conexion->prepare(
-                'UPDATE empresa_contactos
-                 SET es_principal = CASE WHEN id_empresa = ? THEN 1 ELSE 0 END,
-                     fecha_actualizacion = NOW()
-                 WHERE id_contacto = ? AND activo = 1'
-            );
-            $definirPrincipal->bind_param('ii', $empresaPrincipal, $idContacto);
-            if (!$definirPrincipal->execute()) {
-                throw new RuntimeException('No fue posible definir la empresa principal.');
-            }
-            $definirPrincipal->close();
-        } else {
-            $consultaPrincipal = $conexion->prepare(
-                'SELECT id FROM empresa_contactos WHERE id_contacto = ? AND activo = 1 AND es_principal = 1 LIMIT 1'
-            );
-            $consultaPrincipal->bind_param('i', $idContacto);
-            $consultaPrincipal->execute();
-            $tienePrincipal = $consultaPrincipal->get_result()->fetch_assoc() !== null;
-            $consultaPrincipal->close();
 
-            if (!$tienePrincipal) {
-                $definirPrincipal = $conexion->prepare(
-                    'UPDATE empresa_contactos
-                     SET es_principal = 1, fecha_actualizacion = NOW()
-                     WHERE id_contacto = ? AND id_empresa = ? AND activo = 1'
-                );
-                $definirPrincipal->bind_param('ii', $idContacto, $empresaPrincipal);
-                if (!$definirPrincipal->execute()) {
-                    throw new RuntimeException('No fue posible definir la empresa principal.');
-                }
-                $definirPrincipal->close();
-            }
-        }
     }
 
     if ($usarDireccionesExplicitas) {

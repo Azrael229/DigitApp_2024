@@ -98,12 +98,7 @@ function mostrarEmpresasContacto(empresas) {
         enlace.textContent = empresa.empresa || 'Empresa';
         elemento.appendChild(enlace);
 
-        if (String(empresa.es_principal) === '1') {
-            var principal = document.createElement('span');
-            principal.className = 'badge contacto-principal-badge';
-            principal.textContent = 'Principal';
-            elemento.appendChild(principal);
-        }
+
 
         lista.appendChild(elemento);
     });

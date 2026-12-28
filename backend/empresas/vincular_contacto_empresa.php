@@ -36,17 +36,11 @@ try {
         throw new InvalidArgumentException('La empresa o el contacto ya no está disponible.');
     }
 
-    $principalQuery = $db->prepare('SELECT COUNT(*) AS total FROM empresa_contactos WHERE id_contacto = ? AND activo = 1');
-    $principalQuery->bind_param('i', $contactId);
-    $principalQuery->execute();
-    $isPrincipal = (int) $principalQuery->get_result()->fetch_assoc()['total'] === 0 ? 1 : 0;
-    $principalQuery->close();
-
     $save = $db->prepare('INSERT INTO empresa_contactos
         (id_empresa, id_contacto, activo, es_principal, fecha_creacion, fecha_actualizacion)
-        VALUES (?, ?, 1, ?, NOW(), NOW())
+        VALUES (?, ?, 1, 0, NOW(), NOW())
         ON DUPLICATE KEY UPDATE activo = 1, fecha_actualizacion = NOW()');
-    $save->bind_param('iii', $companyId, $contactId, $isPrincipal);
+    $save->bind_param('ii', $companyId, $contactId);
     $save->execute();
     $save->close();
     $db->commit();

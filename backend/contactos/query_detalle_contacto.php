@@ -44,7 +44,7 @@ $consultaEmpresas = $conexion->prepare(
      FROM empresa_contactos AS ec
      INNER JOIN empresas AS e ON e.id_e = ec.id_empresa
      WHERE ec.id_contacto = ? AND ec.activo = 1
-     ORDER BY ec.es_principal DESC, empresa ASC, ec.id ASC'
+     ORDER BY empresa ASC, ec.id ASC'
 );
 $consultaEmpresas->bind_param('i', $id);
 $consultaEmpresas->execute();

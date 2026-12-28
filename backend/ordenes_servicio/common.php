@@ -270,7 +270,7 @@ function os_source(mysqli $db, int $saleOrderId): array
         JOIN contactos c ON c.id = ec.id_contacto
         LEFT JOIN catalogo_departamentos cd ON cd.id = c.id_departamento
         WHERE ec.id_empresa = ? AND ec.activo = 1 AND c.activo = 1
-        ORDER BY ec.es_principal DESC, c.nombre, c.id', 'i', [$order['empresa_id']]);
+        ORDER BY c.nombre, c.id', 'i', [$order['empresa_id']]);
     $equipment = ov_rows($db, 'SELECT ee.id, ee.direccion_id, ee.ubicacion, ee.modelo, ee.identificacion,
             ee.numero_serie, ee.unidad, ee.capacidad_maxima, ee.division_real,
             ee.division_verificacion, ee.clase_exactitud, ee.estatus,

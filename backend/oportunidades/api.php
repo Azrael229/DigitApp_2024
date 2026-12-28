@@ -42,7 +42,7 @@ try {
             FROM contactos c JOIN empresa_contactos ec ON ec.id_contacto = c.id
             LEFT JOIN catalogo_departamentos cd ON cd.id = c.id_departamento
             WHERE ec.id_empresa = ? AND ec.activo = 1 AND c.activo = 1
-            ORDER BY ec.es_principal DESC, c.nombre, c.id', 'i', [$company]);
+            ORDER BY c.nombre, c.id', 'i', [$company]);
         $result['addresses'] = op_rows($conexion, 'SELECT * FROM empresa_direcciones WHERE empresa_id = ?
             ORDER BY es_principal DESC, tipo_direccion, id', 'i', [$company]);
     } elseif ($action === 'list') {

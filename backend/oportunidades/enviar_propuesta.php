@@ -14,7 +14,7 @@ try {
     $db = auth_db();
     $op = op_get($db, $opId);
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        $stmt = $db->prepare('SELECT id,nombre,correo FROM contactos WHERE id_empresa=? AND activo=1 ORDER BY nombre');
+        $stmt = $db->prepare('SELECT c.id,c.nombre,c.correo FROM empresa_contactos ec JOIN contactos c ON c.id=ec.id_contacto WHERE ec.id_empresa=? AND ec.activo=1 AND c.activo=1 ORDER BY c.nombre,c.id');
         $company = (int)$op['empresa_id']; $stmt->bind_param('i', $company); $stmt->execute();
         $contacts = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
         $stmt = $db->prepare('SELECT c.id_coti,c.cot_numero,c.cot_status FROM cotizaciones c JOIN oportunidad_cotizaciones r ON r.cotizacion_id=c.id_coti WHERE r.oportunidad_id=? AND c.empresa_id=?');
@@ -36,7 +36,7 @@ try {
     if ($contactIds && min($contactIds)<1) throw new InvalidArgumentException('Contacto no válido.');
     $to = []; $names = [];
     foreach ($contactIds as $contactId) {
-        $stmt = $db->prepare('SELECT nombre,correo FROM contactos WHERE id=? AND id_empresa=? AND activo=1');
+        $stmt = $db->prepare('SELECT c.nombre,c.correo FROM contactos c JOIN empresa_contactos ec ON ec.id_contacto=c.id WHERE c.id=? AND ec.id_empresa=? AND ec.activo=1 AND c.activo=1');
         $company = (int)$op['empresa_id']; $stmt->bind_param('ii', $contactId, $company); $stmt->execute();
         $contact = $stmt->get_result()->fetch_assoc(); $stmt->close();
         if (!$contact || !filter_var($contact['correo'], FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Un contacto no tiene correo válido o pertenece a otra empresa.');

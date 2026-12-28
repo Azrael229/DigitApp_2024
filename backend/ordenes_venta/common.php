@@ -121,7 +121,7 @@ function ov_company_contacts(mysqli $db, int $companyId): array
         JOIN contactos c ON c.id = ec.id_contacto
         LEFT JOIN catalogo_departamentos cd ON cd.id = c.id_departamento
         WHERE ec.id_empresa = ? AND ec.activo = 1 AND c.activo = 1
-        ORDER BY ec.es_principal DESC, c.nombre, c.id', 'i', [$companyId]);
+        ORDER BY c.nombre, c.id', 'i', [$companyId]);
 }
 
 function ov_company_addresses(mysqli $db, int $companyId): array

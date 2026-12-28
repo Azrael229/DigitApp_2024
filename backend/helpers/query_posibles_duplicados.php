@@ -47,7 +47,7 @@ if ($tipo === 'contacto') {
     $correo = mb_strtolower(trim((string) ($_GET['correo'] ?? '')), 'UTF-8');
     $consulta = $db->query(
         'SELECT c.id, c.nombre, c.celular, c.correo,
-                GROUP_CONCAT(DISTINCT e.empresa ORDER BY ec.es_principal DESC, e.empresa SEPARATOR ", ") AS empresas
+                GROUP_CONCAT(DISTINCT e.empresa ORDER BY e.empresa SEPARATOR ", ") AS empresas
          FROM contactos c
          LEFT JOIN empresa_contactos ec ON ec.id_contacto = c.id AND ec.activo = 1
          LEFT JOIN empresas e ON e.id_e = ec.id_empresa

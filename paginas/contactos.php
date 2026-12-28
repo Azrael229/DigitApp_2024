@@ -53,9 +53,6 @@ function escaparContacto($valor): string
                             $empresa = trim((string) ($contacto['empresa'] ?? ''));
                             $totalEmpresas = (int) ($contacto['empresas_relacionadas'] ?? 0);
                             $empresaTexto = $empresa === '' ? 'Sin empresa' : $empresa;
-                            if ($totalEmpresas > 1) {
-                                $empresaTexto .= ' (+' . ($totalEmpresas - 1) . ')';
-                            }
                             $activo = (int) ($contacto['activo'] ?? 0) === 1;
                             ?>
                             <tr>
@@ -69,7 +66,7 @@ function escaparContacto($valor): string
                                     <?php if ($totalEmpresas === 0): ?>
                                         <span class="badge contactos-sin-empresa">Sin empresa</span>
                                     <?php else: ?>
-                                        <?= renderizarEnlaceEntidad('empresa', $contacto['empresa_id'] ?? null, $empresaTexto) ?>
+                                        <?= escaparContacto($empresaTexto) ?>
                                     <?php endif; ?>
                                 </td>
                                 <td>

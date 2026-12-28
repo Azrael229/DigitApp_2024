@@ -22,8 +22,8 @@ $consultaContactos = $conexion->prepare(
      FROM empresa_contactos AS ec
      INNER JOIN contactos AS c ON c.id = ec.id_contacto
      LEFT JOIN catalogo_departamentos AS d ON d.id = c.id_departamento
-     WHERE ec.id_empresa = ? AND ec.activo = 1
-     ORDER BY ec.es_principal DESC, c.nombre ASC, c.id ASC'
+     WHERE ec.id_empresa = ? AND ec.activo = 1 AND c.activo = 1
+     ORDER BY c.nombre ASC, c.id ASC'
 );
 $consultaContactos->bind_param('i', $idEmpresa);
 $consultaContactos->execute();

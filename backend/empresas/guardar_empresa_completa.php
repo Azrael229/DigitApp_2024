@@ -164,20 +164,13 @@ try {
         $consultaEmpresa->close();
 
         if ($contactoRetornoId !== null) {
-            $consultaPrincipal = $conexion->prepare(
-                'SELECT id FROM empresa_contactos WHERE id_contacto = ? AND activo = 1 AND es_principal = 1 LIMIT 1'
-            );
-            $consultaPrincipal->bind_param('i', $contactoRetornoId);
-            $consultaPrincipal->execute();
-            $esPrincipalContacto = $consultaPrincipal->get_result()->fetch_assoc() === null ? 1 : 0;
-            $consultaPrincipal->close();
             $guardarRelacionContacto = $conexion->prepare(
                 'INSERT INTO empresa_contactos
                     (id_empresa, id_contacto, activo, es_principal, fecha_creacion, fecha_actualizacion)
-                 VALUES (?, ?, 1, ?, NOW(), NOW())
-                 ON DUPLICATE KEY UPDATE activo = 1, es_principal = VALUES(es_principal), fecha_actualizacion = NOW()'
+                 VALUES (?, ?, 1, 0, NOW(), NOW())
+                 ON DUPLICATE KEY UPDATE activo = 1, fecha_actualizacion = NOW()'
             );
-            $guardarRelacionContacto->bind_param('iii', $empresaId, $contactoRetornoId, $esPrincipalContacto);
+            $guardarRelacionContacto->bind_param('ii', $empresaId, $contactoRetornoId);
             $guardarRelacionContacto->execute();
             $guardarRelacionContacto->close();
         }

@@ -158,12 +158,7 @@ require __DIR__ . '/../construct/header.php';
                             </select>
                             <div class="form-text">Solo se muestran direcciones pertenecientes a las empresas seleccionadas.</div>
                         </div>
-                        <div class="col-12 col-md-6">
-                            <label for="empresa_principal" class="form-label fw-semibold">Empresa principal</label>
-                            <select class="form-select" id="empresa_principal" name="empresa_principal" disabled>
-                                <option value="">Sin empresa principal</option>
-                            </select>
-                        </div>
+
                         <div class="col-12 col-md-6">
                             <label for="activo" class="form-label fw-semibold">Estado</label>
                             <select class="form-select" id="activo" name="activo">
@@ -183,6 +178,6 @@ require __DIR__ . '/../construct/header.php';
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="<?= $prefijoRuta ?>js/duplicate-warning.js?v=20261224-5"></script>
-<script src="<?= $prefijoRuta ?>js/form_contacto.js?v=20261226-1"></script>
+<script src="<?= $prefijoRuta ?>js/form_contacto.js?v=20261229-1"></script>
 
 <?php require __DIR__ . '/../construct/footer.html'; ?>

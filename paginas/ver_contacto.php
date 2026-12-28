@@ -67,6 +67,6 @@ require __DIR__ . '/../construct/header.php';
     </div>
 </div>
 
-<script src="<?= $prefijoRuta ?>js/ver_contacto.js?v=20261224-5"></script>
+<script src="<?= $prefijoRuta ?>js/ver_contacto.js?v=20261229-1"></script>
 
 <?php require __DIR__ . '/../construct/footer.html'; ?>

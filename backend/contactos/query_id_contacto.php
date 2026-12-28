@@ -17,7 +17,7 @@ if ($id === false || $id < 1) {
 }
 
 $consultaContacto = $conexion->prepare(
-    'SELECT c.id, c.nombre, c.celular, c.correo, c.depto, c.id_empresa, c.id_departamento,
+    'SELECT c.id, c.nombre, c.celular, c.correo, c.depto, c.id_departamento,
             COALESCE(d.nombre, c.depto) AS departamento, c.puesto, c.activo,
             c.fecha_creacion, c.fecha_actualizacion
      FROM contactos AS c
@@ -44,36 +44,26 @@ $consultaRelaciones = $conexion->prepare(
      FROM empresa_contactos AS ec
      INNER JOIN empresas AS e ON e.id_e = ec.id_empresa
      WHERE ec.id_contacto = ? AND ec.activo = 1
-     ORDER BY ec.es_principal DESC, empresa ASC, ec.id ASC'
+     ORDER BY empresa ASC, ec.id ASC'
 );
 $consultaRelaciones->bind_param('i', $id);
 $consultaRelaciones->execute();
 $relaciones = $consultaRelaciones->get_result()->fetch_all(MYSQLI_ASSOC);
 $consultaRelaciones->close();
+$contacto['empresas'] = $relaciones;
 
-$principal = $relaciones[0] ?? null;
-$direcciones = [];
-if ($principal !== null) {
-    $idEmpresaPrincipal = (int) $principal['id_empresa'];
-    $consultaDirecciones = $conexion->prepare(
-        'SELECT id, tipo_direccion, alias, es_principal, calle, numero_exterior,
-                numero_interior, colonia, localidad, municipio, ciudad, estado,
-                codigo_postal, pais, entre_calles, referencia, direccion_original
-         FROM empresa_direcciones
-         WHERE empresa_id = ?
-         ORDER BY tipo_direccion, es_principal DESC, id ASC'
-    );
-    $consultaDirecciones->bind_param('i', $idEmpresaPrincipal);
-    $consultaDirecciones->execute();
-    $direcciones = $consultaDirecciones->get_result()->fetch_all(MYSQLI_ASSOC);
-    $consultaDirecciones->close();
-}
-
-// Claves heredadas para Cotizaciones y la edicion actual.
-$contacto['empresa'] = $principal['empresa'] ?? '';
-$contacto['empresa_id'] = $principal === null ? null : (int) $principal['id_empresa'];
-$contacto['dir_entrega'] = $principal['dir_entrega'] ?? '';
-$contacto['direcciones'] = $direcciones;
+$consultaDirecciones = $conexion->prepare(
+    'SELECT edc.direccion_id, d.empresa_id, edc.es_principal
+     FROM empresa_direccion_contactos edc JOIN empresa_direcciones d ON d.id=edc.direccion_id
+     WHERE edc.contacto_id=? AND edc.activo=1'
+);
+$consultaDirecciones->bind_param('i', $id);
+$consultaDirecciones->execute();
+$contacto['direcciones'] = $consultaDirecciones->get_result()->fetch_all(MYSQLI_ASSOC);
+$consultaDirecciones->close();
+$contacto['empresa'] = '';
+$contacto['empresa_id'] = null;
+$contacto['dir_entrega'] = '';
 $contacto['relaciones'] = $relaciones;
 $contacto['depto_historico'] = $contacto['depto'];
 $contacto['depto'] = $contacto['departamento'];
