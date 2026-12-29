@@ -52,8 +52,21 @@ try {
             throw new InvalidArgumentException('Selecciona una imagen JPG/PNG o un documento PDF según su tipo.');
         }
         $root = documentosRaizPrivada();
-        $dir = $root . '/PRODUCTOS/' . sprintf('PRODUCTO_%06d',$id) . '/' . $folders[$type];
-        documentosPrepararDirectorio($dir);
+        // Conserva la carpeta asociada al ID para no romper rutas de archivos existentes.
+        $base = $root . '/PRODUCTOS';
+        $prefix = sprintf('PRODUCTO_%06d', $id);
+        $matches = array_values(array_filter(glob($base . '/' . $prefix . '*', GLOB_ONLYDIR) ?: [],
+            static fn(string $path): bool => basename($path) === $prefix || str_starts_with(basename($path), $prefix . '_')));
+        if (count($matches) > 1) throw new RuntimeException('Hay varias carpetas para este producto.');
+        $part = static function (?string $value): string {
+            $value = trim((string)$value);
+            $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
+            return trim((string)preg_replace('/[^A-Za-z0-9]+/', '_', $ascii === false ? $value : $ascii), '_');
+        };
+        $suffix = array_filter([$part($item['marca'] ?? null), $part($item['modelo'] ?? null)], static fn($v) => $v !== '');
+        $folder = $matches[0] ?? $base . '/' . $prefix . ($suffix ? '_' . implode('_', $suffix) : '');
+        $dir = $folder . '/' . $folders[$type];
+        foreach ($folders as $subfolder) documentosPrepararDirectorio($folder . '/' . $subfolder);
         $path = $dir . '/' . bin2hex(random_bytes(16)) . '.' . strtolower(pathinfo($name, PATHINFO_EXTENSION));
         if (!move_uploaded_file($file['tmp_name'],$path)) throw new RuntimeException('No se pudo guardar el archivo.');
         try {
