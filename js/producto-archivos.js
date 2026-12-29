@@ -13,11 +13,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const selection = form.querySelector('[data-producto-selection]');
         const status = section.querySelector('[data-producto-status]');
         const choose = form.querySelector('[data-producto-choose]');
+        // Selecciona el archivo y ajusta el tipo para imágenes o documentos PDF.
         function select(file) {
             if (!file) return;
             if (!/\.(jpe?g|png|pdf)$/i.test(file.name)) {
                 status.textContent = 'Selecciona una imagen JPG/PNG o un PDF.'; return;
             }
+            const type = form.querySelector('[name=tipo]');
+            const isImage = /\.(jpe?g|png)$/i.test(file.name);
+            if (isImage) type.value = 'imagen';
+            else if (type.value === 'imagen') type.value = 'ficha_tecnica';
             pending = file;
             input.value = '';
             status.textContent = '';

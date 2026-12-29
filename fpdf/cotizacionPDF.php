@@ -50,7 +50,7 @@ if (empty($cotizacion['empresa_id']) || empty($cotizacion['contacto_id']) || emp
 }
 
 $consulta = $conexion->prepare(
-    'SELECT posicion, codigo_catalogo, cantidad, unidad, cantidad_secundaria, unidad_secundaria,
+    'SELECT posicion, catalogo_item_id, codigo_catalogo, cantidad, unidad, cantidad_secundaria, unidad_secundaria,
             descripcion, valor_unitario, importe_bruto, descuento_tipo,
             descuento_valor, descuento_importe, importe
      FROM cotizacion_partidas WHERE cotizacion_id = ? ORDER BY posicion'
@@ -65,7 +65,6 @@ $consulta->bind_param('i', $cotizacionId);
 $consulta->execute();
 $notas = $consulta->get_result()->fetch_all(MYSQLI_ASSOC);
 $consulta->close();
-$conexion->close();
 
 if (!$partidas) {
     http_response_code(422);
@@ -277,9 +276,11 @@ final class CotizacionPDF extends FPDF
                 . ' (-' . formatoMonedaMXN($partida['descuento_importe']) . ')';
         }
         $descripcion = $this->texto($descripcion);
-        $lineas = $this->lineasTexto(82, $descripcion);
+        $imagen = $partida['imagen_producto'] ?? null;
+        $anchoDescripcion = 82;
+        $lineas = $this->lineasTexto($anchoDescripcion, $descripcion);
         $altoCantidad = empty($partida['unidad_secundaria']) ? 10 : 13;
-        $altoCompleto = max($altoCantidad, count($lineas) * 4 + 3);
+        $altoCompleto = max($altoCantidad, 17, count($lineas) * 4 + 3);
         if ($this->GetY() + $altoCompleto > 240 && $altoCompleto <= 194) {
             $this->tipoPagina = 'partidas';
             $this->AddPage();
@@ -288,13 +289,13 @@ final class CotizacionPDF extends FPDF
         while ($lineas) {
             $disponible = 240 - $this->GetY();
             $maximoLineas = (int) floor(($disponible - 3) / 4);
-            if ($maximoLineas < 1) {
+            if ($maximoLineas < 1 || ($primerFragmento && $disponible < 17)) {
                 $this->tipoPagina = 'partidas';
                 $this->AddPage();
                 continue;
             }
             $fragmento = array_splice($lineas, 0, $maximoLineas);
-            $alto = max(10, count($fragmento) * 4 + 3);
+            $alto = max(10,  $primerFragmento ? 17 : 0, count($fragmento) * 4 + 3);
             $x = 14;
             $y = $this->GetY();
             if (((int) $partida['posicion'] % 2) === 0) {
@@ -303,6 +304,12 @@ final class CotizacionPDF extends FPDF
             }
             $this->SetTextColor(...self::TEXTO);
             if ($primerFragmento) {
+                if ($imagen) {
+                    $escala = min(13 / $imagen['width'], 13 / $imagen['height']);
+                    $w = $imagen['width'] * $escala;
+                    $h = $imagen['height'] * $escala;
+                    $this->Image($imagen['path'], $x + 1 + (13 - $w) / 2, $y + 2 + (13 - $h) / 2, $w, $h, $imagen['type']);
+                }
                 $cantidades = $this->cantidadConUnidad($partida['cantidad'], (string) $partida['unidad']);
                 if (!empty($partida['unidad_secundaria'])) {
                     $cantidades .= "\n" . $this->cantidadConUnidad(
@@ -311,8 +318,8 @@ final class CotizacionPDF extends FPDF
                     );
                 }
                 $this->SetFont('Arial', 'B', 7.5);
-                $this->SetXY($x, $y + 2.2);
-                $this->MultiCell(46, 4, $this->texto($cantidades), 0, 'C');
+                $this->SetXY($x + 15, $y + 2.2);
+                $this->MultiCell(31, 4, $this->texto($cantidades), 0, 'C');
                 $this->SetFont('Arial', '', 8);
                 $this->SetXY($x + 128, $y + 2.5);
                 $this->Cell(30, 5, formatoMonedaMXN($partida['valor_unitario']), 0, 0, 'R');
@@ -322,15 +329,15 @@ final class CotizacionPDF extends FPDF
             } else {
                 $this->SetFont('Arial', 'I', 7.2);
                 $this->SetTextColor(...self::MUTED);
-                $this->SetXY($x, $y + 2.5);
-                $this->Cell(46, 5, $this->texto('Continuación'), 0, 0, 'C');
+                $this->SetXY($x + 15, $y + 2.5);
+                $this->Cell(31, 5, $this->texto('Continuación'), 0, 0, 'C');
                 $this->SetFont('Arial', '', 8);
                 $this->SetTextColor(...self::TEXTO);
             }
             $lineaY = $y + 2.5;
             foreach ($fragmento as $linea) {
                 $this->SetXY($x + 46, $lineaY);
-                $this->Cell(82, 4, $linea, 0, 0, 'L');
+                $this->Cell($anchoDescripcion, 4, $linea, 0, 0, 'L');
                 $lineaY += 4;
             }
             $this->SetDrawColor(...self::GRIS);
@@ -619,7 +626,8 @@ final class CotizacionPDF extends FPDF
         $this->SetTextColor(255, 255, 255);
         $this->SetFont('Arial', 'B', 7.2);
         $this->SetXY(14, $y + 2.5);
-        $this->Cell(46, 5, 'CANTIDAD / UNIDAD', 0, 0, 'C');
+        $this->Cell(15, 5, 'IM.', 0, 0, 'C');
+        $this->Cell(31, 5, 'CANT. / UNIDAD', 0, 0, 'C');
         $this->Cell(82, 5, $this->texto('DESCRIPCIÓN'), 0, 0, 'L');
         $this->Cell(30, 5, 'VALOR UNIT.', 0, 0, 'R');
         $this->Cell(30, 5, 'SUBTOTAL', 0, 0, 'R');
@@ -682,20 +690,15 @@ final class CotizacionPDF extends FPDF
 }
 }
 
-$pdf = new CotizacionPDF($cotizacion, $terminos);
-$pdf->AddPage();
-foreach ($partidas as $partida) {
-    $pdf->partida($partida);
-}
-$pdf->resumenComercial($notas);
-// Las imágenes principales se añaden al final, sin alterar las partidas ni los importes.
+// Resuelve las imágenes principales antes de dibujar las partidas.
 require_once __DIR__ . '/../backend/documentos/carpetas_empresa.php';
-$stmt = $conexion->prepare("SELECT DISTINCT a.ruta_relativa,a.mime_type,i.codigo FROM cotizacion_partidas p
+$stmt = $conexion->prepare("SELECT DISTINCT a.producto_id,a.ruta_relativa FROM cotizacion_partidas p
     JOIN catalogo_items_comerciales i ON i.id=p.catalogo_item_id AND i.tipo='producto'
     JOIN catalogo_producto_archivos a ON a.producto_id=i.id AND a.tipo='imagen' AND a.es_principal=1
-    WHERE p.cotizacion_id=? ORDER BY i.codigo");
+    WHERE p.cotizacion_id=? ORDER BY a.id");
 $stmt->bind_param('i', $cotizacionId); $stmt->execute();
 $images = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+$imagenesProducto = [];
 if ($images) {
     $root = documentosRaizPrivada();
     $norm = static fn($p) => PHP_OS_FAMILY === 'Windows' ? strtolower(str_replace(chr(92),'/', $p)) : str_replace(chr(92),'/', $p);
@@ -704,13 +707,20 @@ if ($images) {
         if (!$path || !str_starts_with($norm($path), rtrim($norm($root), '/') . '/') || !is_file($path)) continue;
         $size = @getimagesize($path);
         if (!$size || !in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)) continue;
-        $pdf->AddPage();
-        $pdf->SetFont('Arial','B',12);
-        $pdf->SetXY(15,35); $pdf->Cell(180,8,$pdf->texto('Imagen de producto · ' . $image['codigo']));
-        $scale = min(175 / $size[0], 190 / $size[1]);
-        $pdf->Image($path, 15, 48, $size[0] * $scale, $size[1] * $scale, $size[2] === IMAGETYPE_JPEG ? 'JPG' : 'PNG');
+        $imagenesProducto[$image['producto_id']] ??= [
+            'path'=>$path, 'width'=>$size[0], 'height'=>$size[1],
+            'type'=>$size[2] === IMAGETYPE_JPEG ? 'JPG' : 'PNG',
+        ];
     }
 }
+$pdf = new CotizacionPDF($cotizacion, $terminos);
+$pdf->AddPage();
+foreach ($partidas as $partida) {
+    $partida['imagen_producto'] = $imagenesProducto[$partida['catalogo_item_id'] ?? 0] ?? null;
+    $pdf->partida($partida);
+}
+$pdf->resumenComercial($notas);
+$conexion->close();
 $pdf->paginaTerminos();
 
 $archivo = basename((string) $cotizacion['cot_archivo']);
