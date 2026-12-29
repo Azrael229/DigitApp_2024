@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /** Valida sesión, tamaño y contenido de una carga documental. */
-function documentosValidarCarga(): array
+function documentosValidarCarga(bool $permitirBmp = false): array
 {
     $file = $_FILES['archivo'] ?? null;
     if (!$file) throw new InvalidArgumentException('El servidor no recibiÃ³ el archivo. Revisa el lÃ­mite de tamaÃ±o de carga.');
@@ -24,6 +24,7 @@ function documentosValidarCarga(): array
     $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
     $allowed = ['pdf' => ['application/pdf'], 'xml' => ['application/xml','text/xml'], 'jpg' => ['image/jpeg'], 'jpeg' => ['image/jpeg'], 'png' => ['image/png'], 'docx' => ['application/zip','application/vnd.openxmlformats-officedocument.wordprocessingml.document'], 'xlsx' => ['application/zip','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']];
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    if ($permitirBmp) { $allowed['bmp'] = ['image/bmp','image/x-ms-bmp']; $allowed['png'][] = 'image/x-ms-bmp'; $allowed['png'][] = 'image/bmp'; }
     if (!isset($allowed[$ext]) || !in_array($mime, $allowed[$ext], true)) throw new InvalidArgumentException('Tipo de archivo no permitido.');
     $date = trim((string) ($_POST['fecha_documento'] ?? '')) ?: null;
     if ($date !== null && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1]))) throw new InvalidArgumentException('Fecha no vÃ¡lida.');

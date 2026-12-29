@@ -17,7 +17,7 @@
                     <i class="bi bi-cloud-arrow-up empresa-file-drop-icon" aria-hidden="true"></i>
                     <span>Arrastra aquí el archivo</span>
                     <button type="button" class="btn empresa-file-choose" data-producto-choose><i class="bi bi-folder2-open" aria-hidden="true"></i> Seleccionar archivo</button>
-                    <input class="visually-hidden" id="producto-archivo" name="archivo" type="file" accept=".jpg,.jpeg,.png,.pdf">
+                    <input class="visually-hidden" id="producto-archivo" name="archivo" type="file" accept=".jpg,.jpeg,.png,.bmp,.pdf">
                     <div class="empresa-file-selection" data-producto-selection aria-live="polite" hidden></div>
                 </div>
             </div>

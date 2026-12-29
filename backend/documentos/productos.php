@@ -44,11 +44,37 @@ try {
         if (!$rows) throw new InvalidArgumentException('Imagen no encontrada.');
         $stmt = $db->prepare("UPDATE catalogo_producto_archivos SET es_principal=(id=?) WHERE producto_id=? AND tipo='imagen'");
         $stmt->bind_param('ii',$doc,$id); $stmt->execute(); $stmt->close(); $db->commit();
+    } elseif ($action === 'eliminar') {
+        if (($_POST['confirmacion'] ?? '') !== 'borrar') throw new InvalidArgumentException('Confirmación no válida.');
+        $doc = (int)($_POST['id'] ?? 0);
+        $db->begin_transaction();
+        $rows = catalogo_rows($db, 'SELECT * FROM catalogo_producto_archivos WHERE producto_id=? AND id=? FOR UPDATE', 'ii', [$id,$doc]);
+        if (!$rows) throw new InvalidArgumentException('Archivo no encontrado.');
+        $root = documentosRaizPrivada();
+        $original = realpath($root . '/' . $rows[0]['ruta_relativa']);
+        $norm = static fn($p) => PHP_OS_FAMILY === 'Windows' ? strtolower(str_replace(chr(92), '/', $p)) : str_replace(chr(92), '/', $p);
+        if (!$original || !str_starts_with($norm($original), rtrim($norm($root), '/') . '/') || !is_file($original)) throw new RuntimeException('Archivo no disponible.');
+        $staged = $original . '.delete-' . bin2hex(random_bytes(12));
+        if (!rename($original, $staged)) throw new RuntimeException('No se pudo retirar el archivo.');
+        try {
+            $stmt = $db->prepare('DELETE FROM catalogo_producto_archivos WHERE producto_id=? AND id=?');
+            $stmt->bind_param('ii',$id,$doc); $stmt->execute(); $stmt->close();
+            if ($rows[0]['tipo'] === 'imagen' && (int)$rows[0]['es_principal'] === 1) {
+                $stmt = $db->prepare("UPDATE catalogo_producto_archivos SET es_principal=1 WHERE producto_id=? AND tipo='imagen' ORDER BY id LIMIT 1");
+                $stmt->bind_param('i',$id); $stmt->execute(); $stmt->close();
+            }
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollback();
+            if (!rename($staged, $original)) error_log('No se pudo restaurar un archivo de producto.');
+            throw $e;
+        }
+        if (!unlink($staged)) error_log('No se pudo retirar el archivo temporal de producto.');
     } elseif ($action === 'cargar') {
-        [$file,$name,$mime] = documentosValidarCarga();
+        [$file,$name,$mime] = documentosValidarCarga(true);
         $type = (string)($_POST['tipo'] ?? '');
         $folders = ['imagen'=>'IMAGENES','ficha_tecnica'=>'FICHAS_TECNICAS','brochure'=>'BROCHURES','catalogo'=>'CATALOGOS','otro'=>'OTROS_DOCUMENTOS'];
-        if (!isset($folders[$type]) || ($type === 'imagen' ? !in_array($mime,['image/jpeg','image/png'],true) : $mime !== 'application/pdf')) {
+        if (!isset($folders[$type]) || ($type === 'imagen' ? !in_array($mime,['image/jpeg','image/png','image/bmp','image/x-ms-bmp'],true) : $mime !== 'application/pdf')) {
             throw new InvalidArgumentException('Selecciona una imagen JPG/PNG o un documento PDF segÃºn su tipo.');
         }
         $root = documentosRaizPrivada();
@@ -67,8 +93,14 @@ try {
         $folder = $matches[0] ?? $base . '/' . $prefix . ($suffix ? '_' . implode('_', $suffix) : '');
         $dir = $folder . '/' . $folders[$type];
         foreach ($folders as $subfolder) documentosPrepararDirectorio($folder . '/' . $subfolder);
-        $path = $dir . '/' . bin2hex(random_bytes(16)) . '.' . strtolower(pathinfo($name, PATHINFO_EXTENSION));
-        if (!move_uploaded_file($file['tmp_name'],$path)) throw new RuntimeException('No se pudo guardar el archivo.');
+        $bmp = in_array($mime, ['image/bmp','image/x-ms-bmp'], true);
+        $extension = $bmp ? 'png' : strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        $path = $dir . '/' . bin2hex(random_bytes(16)) . '.' . $extension;
+        if ($bmp) {
+            $png = productoBmpAPng($file['tmp_name']);
+            if (file_put_contents($path, $png, LOCK_EX) === false) throw new RuntimeException('No se pudo guardar la imagen.');
+            $mime = 'image/png';
+        } elseif (!move_uploaded_file($file['tmp_name'],$path)) throw new RuntimeException('No se pudo guardar el archivo.');
         try {
             $db->begin_transaction();
             $stmt = $db->prepare('SELECT id FROM catalogo_items_comerciales WHERE id=? FOR UPDATE');
@@ -88,4 +120,35 @@ try {
     if (!$e instanceof InvalidArgumentException) error_log('Archivos producto: ' . $e->getMessage());
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['error'=>$e instanceof InvalidArgumentException ? $e->getMessage() : 'No se pudo acceder al almacenamiento del producto.']);
+}
+
+
+/** Convierte BMP RGB sin compresión de 24/32 bits a PNG, con límites de memoria. */
+function productoBmpAPng(string $path): string
+{
+    $bytes = file_get_contents($path);
+    if ($bytes === false || strlen($bytes) < 54 || substr($bytes, 0, 2) !== 'BM') throw new InvalidArgumentException('BMP no válido.');
+    $offset = unpack('V', substr($bytes, 10, 4))[1];
+    $header = unpack('Vsize/Vwidth/Vheight/vplanes/vbits/Vcompression', substr($bytes, 14, 20));
+    $width = $header['width'];
+    $height = $header['height'];
+    if ($header['size'] < 40 || $header['planes'] !== 1 || !in_array($header['bits'], [24,32], true)
+        || $header['compression'] !== 0 || $width < 1 || $height < 1 || $width * $height > 4000000) {
+        throw new InvalidArgumentException('Este BMP no es compatible. Guárdalo como PNG o JPG.');
+    }
+    $step = intdiv($header['bits'], 8);
+    $stride = ($width * $step + 3) & ~3;
+    if ($offset < 54 || $offset + $stride * $height > strlen($bytes)) throw new InvalidArgumentException('BMP incompleto.');
+    $raw = '';
+    for ($y = $height - 1; $y >= 0; $y--) {
+        $raw .= "\0";
+        $start = $offset + $y * $stride;
+        for ($x = 0; $x < $width; $x++) {
+            $i = $start + $x * $step;
+            $raw .= $bytes[$i+2] . $bytes[$i+1] . $bytes[$i];
+        }
+    }
+    $chunk = static fn(string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+    return "\x89PNG\r\n\x1a\n" . $chunk('IHDR', pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0))
+        . $chunk('IDAT', gzcompress($raw)) . $chunk('IEND', '');
 }

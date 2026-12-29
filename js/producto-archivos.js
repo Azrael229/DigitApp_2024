@@ -16,11 +16,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // Selecciona el archivo y ajusta el tipo para imÃ¡genes o documentos PDF.
         function select(file) {
             if (!file) return;
-            if (!/\.(jpe?g|png|pdf)$/i.test(file.name)) {
-                status.textContent = 'Selecciona una imagen JPG/PNG o un PDF.'; return;
+            if (!/\.(jpe?g|png|bmp|pdf)$/i.test(file.name)) {
+                status.textContent = 'Selecciona una imagen JPG/PNG/BMP o un PDF.'; return;
             }
             const type = form.querySelector('[name=tipo]');
-            const isImage = /\.(jpe?g|png)$/i.test(file.name);
+            const isImage = /\.(jpe?g|png|bmp)$/i.test(file.name);
             if (isImage) type.value = 'imagen';
             else if (type.value === 'imagen') type.value = 'ficha_tecnica';
             pending = file;
@@ -84,6 +84,23 @@ document.addEventListener('DOMContentLoaded', () => {
             const actions=row.insertCell();
             const link=element('a','Ver','btn btn-sm btn-secondary me-2'); link.href=url; link.target='_blank'; link.rel='noopener'; actions.append(link);
             const download=element('a','Descargar','btn btn-sm btn-secondary me-2'); download.href=url+'&descargar=1'; actions.append(download);
+            if (section.dataset.admin==='1') {
+                const remove = element('button','Eliminar','btn btn-outline-danger btn-sm ms-2');
+                remove.type = 'button';
+                // Solicita la misma confirmación que la gestión documental compartida.
+                remove.onclick = async () => {
+                    const word = await DigitAppFeedback.prompt('Esta acción elimina el archivo definitivamente. Escribe borrar para confirmar.', {title:'Eliminar documento'});
+                    if (word === null) return;
+                    if (word !== 'borrar') { DigitAppFeedback.message('La palabra de confirmación no coincide.', 'error'); return; }
+                    remove.disabled = true;
+                    try {
+                        const data = new FormData(); data.set('csrf',csrf); data.set('id',file.id); data.set('confirmacion',word);
+                        await request(base+'&accion=eliminar',data); await load();
+                        DigitAppFeedback.message('Documento eliminado.', 'success');
+                    } catch (error) { DigitAppFeedback.message(error.message,'error'); remove.disabled = false; }
+                };
+                actions.append(remove);
+            }
             if (section.dataset.admin==='1' && file.tipo==='imagen' && !Number(file.es_principal)) {
                 const button=element('button','Hacer principal','btn btn-sm btn-outline-secondary'); button.type='button';
                 button.onclick=async () => { try {
