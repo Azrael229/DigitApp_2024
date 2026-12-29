@@ -125,7 +125,20 @@ async function catalogLoadForm() {
     if (catalogType === 'producto') {
         catalogFillSelect(document.getElementById('catalog-brand'), result.brands || [], 'Sin marca especificada', item.marca_id);
         document.getElementById('catalog-model').value = item.modelo || '';
-        document.getElementById('catalog-delivery-type').value = item.tiempo_entrega_tipo || '';
+        const deliveryCode = item.tiempo_entrega_codigo || ({dias:'dias_habiles',semanas:'semanas'}[item.tiempo_entrega_tipo]) || '';
+        const fillCondition = (id, rows, selected) => {
+            const select = document.getElementById(id);
+            (rows || []).forEach(row => {
+                const option = new Option(row.nombre, row.codigo, false, row.codigo === selected);
+                option.dataset.behavior = row.comportamiento;
+                select.add(option);
+            });
+        };
+        fillCondition('catalog-delivery-type', result.conditions?.tiempo, deliveryCode);
+        fillCondition('catalog-guarantee-type', result.conditions?.garantia, item.garantia_codigo);
+        document.getElementById('catalog-guarantee-duration').value = item.garantia_vigencia || '';
+        document.getElementById('catalog-guarantee-unit').value = item.garantia_unidad || 'dias';
+        catalogUpdateGuaranteeFields();
         document.getElementById('catalog-delivery-quantity').value = item.tiempo_entrega_cantidad || '';
         catalogUpdateDeliveryFields();
     }
@@ -166,9 +179,22 @@ function catalogUpdateDeliveryFields() {
     const type = document.getElementById('catalog-delivery-type');
     const quantity = document.getElementById('catalog-delivery-quantity');
     if (!type || !quantity) { return; }
-    quantity.disabled = !type.value;
-    quantity.required = Boolean(type.value);
-    if (!type.value) { quantity.value = ''; }
+    const needsQuantity = ['dias_habiles','semanas'].includes(type.selectedOptions[0]?.dataset.behavior);
+    quantity.disabled = !needsQuantity;
+    quantity.required = needsQuantity;
+    if (!needsQuantity) { quantity.value = ''; }
+}
+
+// Solicita vigencia solo para garantías que la requieren.
+function catalogUpdateGuaranteeFields() {
+    const type = document.getElementById('catalog-guarantee-type');
+    if (!type) return;
+    const duration = document.getElementById('catalog-guarantee-duration');
+    const unit = document.getElementById('catalog-guarantee-unit');
+    const enabled = type.selectedOptions[0]?.dataset.behavior === 'vigencia';
+    duration.disabled = unit.disabled = !enabled;
+    duration.required = enabled;
+    if (!enabled) duration.value = '';
 }
 
 // Crea un elemento del catálogo desde SweetAlert2 y lo deja seleccionado.
@@ -202,6 +228,7 @@ document.getElementById('catalog-add-brand')?.addEventListener('click', function
 });
 
 document.getElementById('catalog-delivery-type')?.addEventListener('change', catalogUpdateDeliveryFields);
+document.getElementById('catalog-guarantee-type')?.addEventListener('change', catalogUpdateGuaranteeFields);
 
 ['catalog-base-cost', 'catalog-exchange-rate', 'catalog-third-party-cost', 'catalog-discount', 'catalog-shipping-cost', 'catalog-utility']
     .forEach(id => document.getElementById(id)?.addEventListener('input', catalogUpdatePrices));
@@ -226,6 +253,9 @@ document.getElementById('catalog-form').addEventListener('submit', async functio
             model: document.getElementById('catalog-model')?.value || '',
             delivery_type: document.getElementById('catalog-delivery-type')?.value || '',
             delivery_quantity: document.getElementById('catalog-delivery-quantity')?.value || '',
+            guarantee_type: document.getElementById('catalog-guarantee-type')?.value || '',
+            guarantee_duration: document.getElementById('catalog-guarantee-duration')?.value || '',
+            guarantee_unit: document.getElementById('catalog-guarantee-unit')?.value || '',
             description: document.getElementById('catalog-description').value,
             unit: document.getElementById('catalog-unit').value,
             currency: document.getElementById('catalog-currency').value,

@@ -49,7 +49,17 @@ require __DIR__ . '/../construct/header.php';
         <?php if ($catalogType === 'producto'): ?>
         <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Marca</div><div class="empresa-data-value"><?= catalogo_escape($item['marca'] ?: 'Sin marca especificada') ?></div></div>
         <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Modelo</div><div class="empresa-data-value"><?= catalogo_escape($item['modelo'] ?: 'Sin modelo especificado') ?></div></div>
-        <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Tiempo de entrega</div><div class="empresa-data-value"><?= $item['tiempo_entrega_tipo'] === 'dias' ? (int) $item['tiempo_entrega_cantidad'] . ' días' : ($item['tiempo_entrega_tipo'] === 'semanas' ? (int) $item['tiempo_entrega_cantidad'] . ' semanas' : 'Sin especificar') ?></div></div>
+        <?php require_once __DIR__ . '/../backend/helpers/cotizacion_condiciones.php';
+        $conditionDb = auth_db();
+        $conditions = cotCondCatalogo($conditionDb, false);
+        $delivery = $conditions['tiempo'][$item['tiempo_entrega_codigo'] ?? ''] ?? null;
+        $guarantee = $conditions['garantia'][$item['garantia_codigo'] ?? ''] ?? null; ?>
+        <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Tiempo de entrega</div><div class="empresa-data-value"><?= catalogo_escape($delivery
+            ? $delivery['nombre'] . (in_array($delivery['comportamiento'], ['dias_habiles','semanas'], true) ? ' · ' . (int)$item['tiempo_entrega_cantidad'] : '')
+            : ($item['tiempo_entrega_tipo'] === 'dias' ? (int)$item['tiempo_entrega_cantidad'] . ' días' : ($item['tiempo_entrega_tipo'] === 'semanas' ? (int)$item['tiempo_entrega_cantidad'] . ' semanas' : 'Sin especificar'))) ?></div></div>
+        <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Garantía</div><div class="empresa-data-value"><?= catalogo_escape($guarantee
+            ? $guarantee['nombre'] . ($guarantee['comportamiento'] === 'vigencia' ? ' · ' . (int)$item['garantia_vigencia'] . ' ' . $item['garantia_unidad'] : '')
+            : 'Sin especificar') ?></div></div>
         <?php endif; ?>
         <div class="col-12 empresa-data-field"><div class="empresa-data-label">Descripción</div><div class="empresa-data-value"><?= nl2br(catalogo_escape($item['descripcion'])) ?></div></div>
         <div class="col-md-8 empresa-data-field"><div class="empresa-data-label">Proveedor directo</div><div class="empresa-data-value"><?= catalogo_escape($item['proveedor'] ?: 'Sin proveedor relacionado') ?></div></div>

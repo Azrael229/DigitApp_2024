@@ -28,8 +28,11 @@ require __DIR__ . '/../construct/header.php';
             <?php if ($catalogType === 'producto'): ?>
             <div class="col-md-6"><div class="d-flex justify-content-between align-items-center gap-2"><label class="form-label mb-1" for="catalog-brand">Marca</label><button class="btn btn-secondary btn-sm" id="catalog-add-brand" type="button">Añadir</button></div><select class="form-select" id="catalog-brand"><option value="">Sin marca especificada</option></select></div>
             <div class="col-md-6"><label class="form-label" for="catalog-model">Modelo</label><input class="form-control" id="catalog-model" maxlength="100"></div>
-            <div class="col-md-6"><label class="form-label" for="catalog-delivery-type">Tiempo de entrega</label><select class="form-select" id="catalog-delivery-type"><option value="">Sin especificar</option><option value="dias">Días</option><option value="semanas">Semanas</option></select></div>
+            <div class="col-md-6"><label class="form-label" for="catalog-delivery-type">Tiempo de entrega</label><select class="form-select" id="catalog-delivery-type"><option value="">Sin especificar</option></select></div>
             <div class="col-md-6"><label class="form-label" for="catalog-delivery-quantity">Cantidad</label><input class="form-control" type="number" id="catalog-delivery-quantity" min="1" max="65535" step="1" disabled></div>
+            <div class="col-md-6"><label class="form-label" for="catalog-guarantee-type">Garantía</label><select class="form-select" id="catalog-guarantee-type"><option value="">Sin especificar</option></select></div>
+            <div class="col-md-3"><label class="form-label" for="catalog-guarantee-duration">Vigencia</label><input class="form-control" id="catalog-guarantee-duration" type="number" min="1" max="65535" disabled></div>
+            <div class="col-md-3"><label class="form-label" for="catalog-guarantee-unit">Unidad</label><select class="form-select" id="catalog-guarantee-unit" disabled><option value="dias">Días</option><option value="meses">Meses</option></select></div>
             <?php endif; ?>
             <div class="col-12"><label class="form-label" for="catalog-description">Descripción <span class="required-mark">*</span></label><textarea class="form-control" id="catalog-description" rows="4" maxlength="10000" required></textarea></div>
             <div class="col-md-8"><label class="form-label" for="catalog-provider">Proveedor directo</label><select class="form-select" id="catalog-provider"><option value="">Sin proveedor relacionado</option></select><div class="form-text">Se muestran empresas con rol Proveedor o Cliente-Proveedor.</div></div>
@@ -60,5 +63,5 @@ require __DIR__ . '/../construct/header.php';
         </div>
     </form>
 </div>
-<script src="../js/catalogo-form.js?v=20261225-2"></script>
+<script src="../js/catalogo-form.js?v=<?= filemtime(__DIR__ . '/../js/catalogo-form.js') ?>"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

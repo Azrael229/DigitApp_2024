@@ -103,7 +103,13 @@ try {
         $categories = catalogo_categories($conexion, $type, false);
         $categories = array_values(array_filter($categories, static fn(array $row): bool =>
             (bool) $row['activo'] || ($item && (int) $row['id'] === (int) $item['categoria_id'])));
+        require_once __DIR__ . '/../helpers/cotizacion_condiciones.php';
+        $conditions = $type === 'producto' ? cotCondCatalogo($conexion, false) : [];
         $result = ['item' => $item, 'categories' => $categories,
+            'conditions' => array_map(static function (array $rows) use ($item): array {
+                return array_values(array_filter($rows, static fn(array $r): bool => (bool)$r['activo']
+                    || in_array($r['codigo'], [$item['tiempo_entrega_codigo'] ?? null, $item['garantia_codigo'] ?? null], true)));
+            }, array_intersect_key($conditions, array_flip(['tiempo','garantia']))),
             'providers' => catalogo_providers($conexion), 'units' => CATALOGO_UNIDADES,
             'brands' => $type === 'producto' ? catalogo_rows($conexion,
                 'SELECT id, nombre FROM catalogo_marcas_equipo WHERE activo = 1 OR id = ? ORDER BY nombre',
@@ -209,12 +215,36 @@ try {
         $providerId = catalogo_id($input['provider_id'] ?? '', true);
         $brandId = $type === 'producto' ? catalogo_id($input['brand_id'] ?? '', true) : null;
         $model = $type === 'producto' ? catalogo_text($input['model'] ?? '', 100, 'El modelo') : null;
-        $deliveryType = $type === 'producto' ? trim((string) ($input['delivery_type'] ?? '')) : '';
+        require_once __DIR__ . '/../helpers/cotizacion_condiciones.php';
+        $deliveryCode = $type === 'producto' ? trim((string)($input['delivery_type'] ?? '')) : '';
+        $guaranteeCode = $type === 'producto' ? trim((string)($input['guarantee_type'] ?? '')) : '';
+        $deliveryType = ''; $guaranteeDuration = null; $guaranteeUnit = null;
+        if ($type === 'producto') {
+            $conditions = cotCondCatalogo($conexion, false);
+            $existing = !empty($id) ? catalogo_item($conexion, $id) : null;
+            foreach (['tiempo'=>$deliveryCode, 'garantia'=>$guaranteeCode] as $group => $code) {
+                if ($code === '') continue;
+                $option = $conditions[$group][$code] ?? null;
+                $oldCode = $existing[$group === 'tiempo' ? 'tiempo_entrega_codigo' : 'garantia_codigo'] ?? '';
+                if (!$option || (!(int)$option['activo'] && $oldCode !== $code)) {
+                    throw new InvalidArgumentException('La condición comercial seleccionada ya no está disponible.');
+                }
+                if ($group === 'tiempo') $deliveryType = $option['comportamiento'];
+                elseif ($option['comportamiento'] === 'vigencia') {
+                    $guaranteeDuration = filter_var($input['guarantee_duration'] ?? null, FILTER_VALIDATE_INT,
+                        ['options'=>['min_range'=>1,'max_range'=>65535]]);
+                    $guaranteeUnit = $input['guarantee_unit'] ?? '';
+                    if (!$guaranteeDuration || !in_array($guaranteeUnit, ['dias','meses'], true)) {
+                        throw new InvalidArgumentException('Indica la vigencia y unidad de la garantía.');
+                    }
+                }
+            }
+        }
         $deliveryQuantity = null;
         if ($type === 'producto' && $deliveryType !== '') {
-            if (!in_array($deliveryType, ['dias', 'semanas'], true)) {
-                throw new InvalidArgumentException('Selecciona días o semanas para el tiempo de entrega.');
-            }
+            if ($deliveryType === 'inmediato') $deliveryType = null;
+        }
+        if ($type === 'producto' && in_array($deliveryType, ['dias_habiles', 'semanas'], true)) {
             $deliveryQuantity = filter_var($input['delivery_quantity'] ?? null, FILTER_VALIDATE_INT,
                 ['options' => ['min_range' => 1, 'max_range' => 65535]]);
             if ($deliveryQuantity === false) {
@@ -335,7 +365,10 @@ try {
         }
         catalogo_query($conexion, 'UPDATE catalogo_items_comerciales
             SET marca_id = ?, modelo = ?, tiempo_entrega_tipo = ?, tiempo_entrega_cantidad = ? WHERE id = ?',
-            'issii', [$brandId, $model, $deliveryType, $deliveryQuantity, $id])->close();
+            'issii', [$brandId, $model, $deliveryType === 'dias_habiles' ? 'dias' : $deliveryType, $deliveryQuantity, $id])->close();
+        catalogo_query($conexion, 'UPDATE catalogo_items_comerciales SET tiempo_entrega_codigo=?, garantia_codigo=?,
+            garantia_vigencia=?, garantia_unidad=? WHERE id=?', 'ssisi',
+            [$deliveryCode ?: null, $guaranteeCode ?: null, $guaranteeDuration, $guaranteeUnit, $id])->close();
         catalogo_query($conexion, 'DELETE FROM catalogo_item_costos_operacion WHERE catalogo_item_id = ?', 'i', [$id])->close();
         foreach ($operationCosts as $position => $row) {
             catalogo_query($conexion, 'INSERT INTO catalogo_item_costos_operacion
