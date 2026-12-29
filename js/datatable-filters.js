@@ -123,7 +123,8 @@ function applyColumnFilters(tableInstance) {
             if (typeof saved.values[index] !== 'string') return;
             filterValues[index] = saved.values[index];
             if (value !== filterValues[index]) {
-                api.column(index).search(filterValues[index]);
+                const selectFilter = Boolean(tableNode.tHead?.rows[0]?.cells[index]?.hasAttribute('data-select-filter'));
+                api.column(index).search(filterValues[index], selectFilter, !selectFilter);
                 changed = true;
             }
         });
@@ -157,6 +158,8 @@ function applyColumnFilters(tableInstance) {
     };
     const timers = new Map();
     let activeColumn = null;
+    let openSelectColumn = null;
+    const isSelect = index => tableNode.tHead?.rows[0]?.cells[index]?.hasAttribute('data-select-filter');
 
     // Sincroniza el valor visible y ejecuta una sola busqueda al terminar de escribir.
     const scheduleSearch = function (columnIndex, value) {
@@ -172,7 +175,7 @@ function applyColumnFilters(tableInstance) {
             const column = api.column(columnIndex);
             if (column.search() !== value) {
                 activeColumn = columnIndex;
-                column.search(value).draw();
+                column.search(value, Boolean(isSelect(columnIndex)), !isSelect(columnIndex)).draw();
             }
         }, 220));
     };
@@ -192,6 +195,16 @@ function applyColumnFilters(tableInstance) {
                 const columnConfig = settings.aoColumns[columnIndex];
                 cell.textContent = '';
                 if (!columnConfig || !columnConfig.bSearchable) {
+                    return;
+                }
+                if (isSelect(columnIndex) && window.DigitAppTableSelect) {
+                    const select = DigitAppTableSelect.create(api, columnIndex, filterValues[columnIndex] || '', function (value) {
+                        openSelectColumn = columnIndex;
+                        activeColumn = null;
+                        scheduleSearch(columnIndex, value);
+                    });
+                    select.open = openSelectColumn === columnIndex;
+                    cell.appendChild(select);
                     return;
                 }
                 const input = document.createElement('input');

@@ -9,6 +9,7 @@
 
 @import url("./main/buttons.css?v=20261007-2");
 
+@import url("./tables/select-filters.css?v=20270102-1");
 @import url("./tables/base.css?v=20261228-1");
 @import url("./tables/datatables.css?v=20261007-2");
 @import url("./tables/facturacion.css?v=20261007-1");

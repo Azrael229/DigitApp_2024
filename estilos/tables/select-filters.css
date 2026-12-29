@@ -1,0 +1,18 @@
+.dt-select-filter { position: relative; font-size: .85rem; text-align: left; }
+.dt-select-filter-summary {
+    cursor: pointer; list-style: none; padding: .375rem .65rem;
+    border: 1px solid var(--app-border-vivid); border-radius: .375rem;
+    background: var(--bg-deep); color: var(--text-main); white-space: nowrap;
+}
+.dt-select-filter-summary::-webkit-details-marker { display: none; }
+.dt-select-filter-summary::after { content: '▾'; float: right; margin-left: .5rem; color: var(--accent-mint); }
+.dt-select-filter[open] .dt-select-filter-summary,
+.dt-select-filter-summary:focus-visible { border-color: var(--accent-mint); }
+.dt-select-filter-options {
+    position: fixed; z-index: 1050; width: 220px; max-height: 240px; overflow-y: auto;
+    padding: .4rem; background: var(--bg-deep); color: var(--text-main);
+    border: 1px solid var(--app-border-vivid); border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+}
+.dt-select-filter-options label { display: flex; gap: .5rem; align-items: center; padding: .4rem; cursor: pointer; overflow-wrap: anywhere; }
+.dt-select-filter-options label:hover { background: var(--bg-soft); border-radius: .3rem; }
+.dt-select-filter-options input { accent-color: #087d61; flex-shrink: 0; }
