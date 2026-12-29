@@ -688,6 +688,29 @@ foreach ($partidas as $partida) {
     $pdf->partida($partida);
 }
 $pdf->resumenComercial($notas);
+// Las imágenes principales se añaden al final, sin alterar las partidas ni los importes.
+require_once __DIR__ . '/../backend/documentos/carpetas_empresa.php';
+$stmt = $conexion->prepare("SELECT DISTINCT a.ruta_relativa,a.mime_type,i.codigo FROM cotizacion_partidas p
+    JOIN catalogo_items_comerciales i ON i.id=p.catalogo_item_id AND i.tipo='producto'
+    JOIN catalogo_producto_archivos a ON a.producto_id=i.id AND a.tipo='imagen' AND a.es_principal=1
+    WHERE p.cotizacion_id=? ORDER BY i.codigo");
+$stmt->bind_param('i', $cotizacionId); $stmt->execute();
+$images = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+if ($images) {
+    $root = documentosRaizPrivada();
+    $norm = static fn($p) => PHP_OS_FAMILY === 'Windows' ? strtolower(str_replace(chr(92),'/', $p)) : str_replace(chr(92),'/', $p);
+    foreach ($images as $image) {
+        $path = realpath($root . '/' . $image['ruta_relativa']);
+        if (!$path || !str_starts_with($norm($path), rtrim($norm($root), '/') . '/') || !is_file($path)) continue;
+        $size = @getimagesize($path);
+        if (!$size || !in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)) continue;
+        $pdf->AddPage();
+        $pdf->SetFont('Arial','B',12);
+        $pdf->SetXY(15,35); $pdf->Cell(180,8,$pdf->texto('Imagen de producto · ' . $image['codigo']));
+        $scale = min(175 / $size[0], 190 / $size[1]);
+        $pdf->Image($path, 15, 48, $size[0] * $scale, $size[1] * $scale, $size[2] === IMAGETYPE_JPEG ? 'JPG' : 'PNG');
+    }
+}
 $pdf->paginaTerminos();
 
 $archivo = basename((string) $cotizacion['cot_archivo']);

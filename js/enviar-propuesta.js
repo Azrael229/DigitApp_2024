@@ -54,6 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <div class="mb-3"><label class="form-label">Contactos de la empresa</label><div data-contacts></div><div class="small">Opcional. Sin contacto seleccionado se enviará solo a las copias internas.</div></div>
                 <div class="mb-3"><label class="form-label">Remitente</label><select class="form-select" name="remitente"><option value="notificaciones">Notificaciones SERVICOM</option><option value="usuario">Correo del usuario</option></select></div>
                 <div class="mb-3"><label class="form-label">Cotizaciones relacionadas</label><div data-quotes></div></div>
+                <div class="mb-3"><label class="form-label">Fichas y documentos de productos</label><div data-product-files></div></div>
                 <p class="small">Copias internas ✓ contacto@servicombasculas.com.mx · israel@servicombasculas.com.mx</p>
                 <div class="mb-3"><label class="form-label">Asunto</label><input class="form-control" name="asunto" required maxlength="250"></div>
                 <div class="mb-3"><label class="form-label" for="propuesta-mensaje">Mensaje del correo</label><textarea class="form-control" id="propuesta-mensaje" name="mensaje" rows="10" maxlength="30000" required></textarea><button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-reset>Restablecer mensaje</button></div>
@@ -74,6 +75,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 c.nombre + ' · ' + (c.correo || 'Sin correo'), String(c.id) === String(data.contacto_id) && Boolean(c.correo), !c.correo));
             data.cotizaciones.forEach(c => check(form.querySelector('[data-quotes]'), 'cotizaciones[]', c.id_coti,
                 c.cot_numero || '#' + c.id_coti, false, false));
+            function refreshFiles() {
+                const container = form.querySelector('[data-product-files]');
+                const selected = new Set(Array.from(form.querySelectorAll('[name="cotizaciones[]"]:checked')).map(i => Number(i.value)));
+                const previous = new Set(Array.from(container.querySelectorAll('input:checked')).map(i => i.value));
+                container.replaceChildren();
+                (data.archivos_producto || []).filter(f => f.cotizaciones.some(id => selected.has(Number(id)))).forEach(f =>
+                    check(container, 'archivos_producto[]', f.id, f.producto + ' · ' + f.nombre, previous.has(String(f.id)), false));
+                if (!container.children.length) container.textContent = 'Sin documentos para las cotizaciones seleccionadas.';
+            }
+            refreshFiles();
+            form.addEventListener('change', event => { if (event.target.name === 'cotizaciones[]') refreshFiles(); });
             const message = form.elements.mensaje;
             let generated = '';
             function buildMessage() {

@@ -5,6 +5,15 @@ require_once __DIR__ . '/../cotizaciones/common.php';
 require_once __DIR__ . '/../documentos/cotizacion_storage.php';
 require_once __DIR__ . '/../documentos/cotizacion_pdf.php';
 require_once __DIR__ . '/../auth/mail_service.php';
+require_once __DIR__ . '/../documentos/carpetas_empresa.php';
+
+function catalogoArchivosCotizados(mysqli $db, int $id): array
+{
+    if ($id < 1) return [];
+    $stmt = $db->prepare("SELECT a.* FROM catalogo_producto_archivos a JOIN catalogo_items_comerciales i ON i.id=a.producto_id WHERE a.producto_id=? AND i.tipo='producto' AND a.tipo IN ('ficha_tecnica','brochure','catalogo','otro') ORDER BY a.id");
+    $stmt->bind_param('i',$id); $stmt->execute();
+    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close(); return $rows;
+}
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 try {
@@ -20,13 +29,23 @@ try {
         $stmt = $db->prepare('SELECT c.id_coti,c.cot_numero,c.cot_status FROM cotizaciones c JOIN oportunidad_cotizaciones r ON r.cotizacion_id=c.id_coti WHERE r.oportunidad_id=? AND c.empresa_id=?');
         $stmt->bind_param('ii', $opId, $company); $stmt->execute();
         $quotes = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+        $productFiles = [];
         foreach ($quotes as &$quote) {
             $detail = cotizacionDetalle($db, (int)$quote['id_coti']);
             if (!$detail) throw new RuntimeException('No se pudo consultar una cotización.');
             $quote['mensaje'] = propuestaResumen($detail);
+            foreach ($detail['partidas'] as $line) {
+                $product = (int)($line['catalogo_item_id'] ?? 0);
+                if (!$product) continue;
+                foreach (catalogoArchivosCotizados($db, $product) as $file) {
+                    $fid = (int)$file['id'];
+                    if (!isset($productFiles[$fid])) $productFiles[$fid] = ['id'=>$fid,'nombre'=>$file['nombre_original'],'producto'=>$line['codigo_catalogo'],'cotizaciones'=>[]];
+                    $productFiles[$fid]['cotizaciones'][] = (int)$quote['id_coti'];
+                }
+            }
         }
         unset($quote);
-        echo json_encode(['contactos'=>$contacts,'contacto_id'=>$op['contacto_id'],'cotizaciones'=>$quotes,
+        echo json_encode(['contactos'=>$contacts,'contacto_id'=>$op['contacto_id'],'cotizaciones'=>$quotes,'archivos_producto'=>array_values($productFiles),
             'descripcion'=>$op['descripcion_corta'],'correo_usuario'=>$user['correo'],'csrf'=>auth_csrf()], JSON_UNESCAPED_UNICODE); exit;
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !auth_verify_csrf($_POST['csrf'] ?? null)) throw new InvalidArgumentException('Sesión de envío no válida.');
@@ -81,6 +100,22 @@ try {
         if (!is_string($bytes) || !str_starts_with($bytes, '%PDF-')) throw new RuntimeException('No se pudo generar el PDF.');
         $attachments[] = ['bytes'=>$bytes,'nombre'=>$name];
         $quotes[$id] = $quote;
+    }
+    // Solo permite adjuntos de productos presentes en las cotizaciones seleccionadas.
+    $allowedFiles = [];
+    foreach ($quotes as $quote) foreach ($quote['partidas'] as $line) {
+        foreach (catalogoArchivosCotizados($db, (int)($line['catalogo_item_id'] ?? 0)) as $file) $allowedFiles[(int)$file['id']] = $file;
+    }
+    foreach (array_unique(array_map('intval', (array)($_POST['archivos_producto'] ?? []))) as $fileId) {
+        if (!isset($allowedFiles[$fileId])) throw new InvalidArgumentException('Un archivo no corresponde a las cotizaciones seleccionadas.');
+        $file = $allowedFiles[$fileId];
+        $root = documentosRaizPrivada();
+        $path = realpath($root . '/' . $file['ruta_relativa']);
+        $norm = static fn($p) => PHP_OS_FAMILY === 'Windows' ? strtolower(str_replace(chr(92), '/', $p)) : str_replace(chr(92), '/', $p);
+        if (!$path || !str_starts_with($norm($path), rtrim($norm($root), '/') . '/') || !is_file($path)) throw new RuntimeException('Archivo de producto no disponible.');
+        $bytes = file_get_contents($path);
+        if ($bytes === false) throw new RuntimeException('No se pudo leer el archivo.');
+        $attachments[] = ['bytes'=>$bytes,'nombre'=>$file['nombre_original']];
     }
     $body = $editedBody;
     $cc = array_values(array_diff(['contacto@servicombasculas.com.mx','israel@servicombasculas.com.mx'], $to));
