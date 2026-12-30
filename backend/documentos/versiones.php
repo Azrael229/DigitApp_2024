@@ -29,11 +29,8 @@ function documentosVersionGuardar(mysqli $db, array $order, string $type, int $i
     $version=$previous ? (int)$previous['version_documental']+1 : 1;
     $prior=$previous ? (int)$previous['id'] : null;
     $dir=documentosCarpetaOrden($order);
-    if ($type==='informe') {
-        $dir .= '/INFORMES'; documentosPrepararDirectorio($dir);
-    }
     $folio=preg_replace('/[^A-Za-z0-9_-]/','_', (string)($type==='informe' ? $id : $order['numero_servicio']));
-    $name=$folio.'_V'.$version.'.pdf';
+    $name=$type === 'informe' ? preg_replace('/[^A-Za-z0-9_-]/','_', (string)$order['informe_folio']) . '.pdf' : $folio . '.pdf';
     $path=$dir.'/'.$name;
     $handle=@fopen($path,'xb');
     if (!$handle) throw new RuntimeException('No se pudo crear el PDF de la versión.');

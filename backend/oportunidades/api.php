@@ -53,7 +53,7 @@ try {
             u.nombre_completo AS colaborador,
             CONCAT_WS(\' \', COALESCE(NULLIF(TRIM(e.razon_social), \'\'), e.empresa), NULLIF(TRIM(e.regimen_capital), \'\')) AS empresa,
             c.nombre AS contacto
-            FROM oportunidades_comerciales o JOIN empresas e ON e.id_e = o.empresa_id
+            FROM oportunidades_comerciales o LEFT JOIN empresas e ON e.id_e = o.empresa_id
             LEFT JOIN contactos c ON c.id = o.contacto_id
             LEFT JOIN usuarios u ON u.id = o.created_by ORDER BY o.created_at DESC, o.id DESC');
     } elseif ($action === 'get') {
@@ -102,10 +102,16 @@ try {
         }
         $actor = (int) ($_SESSION['auth_user_id'] ?? 0);
         if ($action === 'save') {
-            $company = op_id($input['empresa_id'] ?? null);
+            $missing = [];
+            foreach (['empresa_id'=>'empresa', 'contacto_id'=>'contacto', 'direccion_id'=>'dirección de entrega'] as $key=>$label) {
+                if (empty($input[$key])) $missing[] = $label;
+            }
+            if ($missing && ($input['confirmar_incompleta'] ?? '') !== '1') throw new InvalidArgumentException('Confirma el guardado con datos pendientes: ' . implode(', ', $missing) . '.');
+            $company = op_id($input['empresa_id'] ?? '', true);
             $contact = op_id($input['contacto_id'] ?? '', true);
             $address = op_id($input['direccion_id'] ?? '', true);
-            op_relations($conexion, $company, $contact, $address);
+            if ($company !== null) op_relations($conexion, $company, $contact, $address);
+            elseif ($contact !== null || $address !== null) throw new InvalidArgumentException('Selecciona la empresa de los datos relacionados.');
             $date = (string) ($input['fecha'] ?? '');
             $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
             if (!$parsedDate || $parsedDate->format('Y-m-d') !== $date || $date < '1000-01-01') {

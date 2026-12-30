@@ -16,6 +16,9 @@ function documentosArchivarCotizacion(mysqli $db, array $quote, string $bytes, i
     if (count($matches) !== 1 || is_link($matches[0])) throw new RuntimeException('Carpeta de empresa no disponible.');
     $months = [1=>'ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
     $dir = $matches[0] . '/' . $date->format('Y') . '/' . $date->format('m') . '_' . $months[(int)$date->format('n')] . '/COTIZACIONES';
+    $folio = (string)$quote['cot_numero'];
+    if (!preg_match('/^[A-Za-z0-9_-]+$/D', $folio)) throw new RuntimeException('Folio no válido.');
+    $dir .= '/' . $folio;
     documentosPrepararDirectorio($dir);
     $hash = hash('sha256', $bytes);
     // Reabrir el mismo PDF no crea copias idénticas.
@@ -34,14 +37,17 @@ function documentosArchivarCotizacion(mysqli $db, array $quote, string $bytes, i
             return $id;
         }
     }
-    $stem = 'COT_' . preg_replace('/[^A-Za-z0-9_-]/', '_', (string)$quote['cot_numero']);
-    $path = null;
-    for ($n = 0; $n < 10000; $n++) {
-        $name = $stem . ($n ? '_' . $n : '') . '.pdf';
-        $candidate = $dir . '/' . $name;
-        $handle = @fopen($candidate, 'xb');
-        if ($handle !== false) { $path = $candidate; break; }
-        if (!file_exists($candidate)) throw new RuntimeException('No se pudo crear el PDF de cotización.');
+    $name = $folio . '.pdf';
+    $path = $dir . '/' . $name;
+    $handle = @fopen($path, 'xb');
+    if (!$handle) {
+        if (is_file($path) && hash_file('sha256', $path) === $hash) {
+            $relative = str_replace(chr(92), '/', substr($path, strlen($root) + 1));
+            $stmt = $db->prepare('SELECT id FROM documentos WHERE ruta_relativa=?');
+            $stmt->bind_param('s', $relative); $stmt->execute(); $row = $stmt->get_result()->fetch_assoc(); $stmt->close();
+            if ($row) return (int)$row['id'];
+        }
+        throw new RuntimeException('Ya existe el PDF oficial o no se puede crear. No se sobrescribió.');
     }
     if (!$path) throw new RuntimeException('No hay un nombre disponible para el PDF.');
     try {

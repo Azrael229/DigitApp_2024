@@ -10,6 +10,9 @@ if (!$catalogId) {
 require __DIR__ . '/../config/conexion.php';
 $conexion->set_charset('utf8mb4');
 $item = catalogo_item($conexion, (int) $catalogId);
+$principal = $catalogType === 'producto' && $item
+    ? catalogo_rows($conexion, "SELECT id FROM catalogo_producto_archivos WHERE producto_id=? AND tipo='imagen' AND es_principal=1 LIMIT 1", 'i', [(int)$item['id']])
+    : [];
 $conexion->close();
 if (!$item || $item['tipo'] !== $catalogType) {
     http_response_code(404);
@@ -86,7 +89,15 @@ require __DIR__ . '/../construct/header.php';
         <div class="col-md-4 empresa-data-field"><div class="empresa-data-label">Precio al público final</div><div class="empresa-data-value"><?= $money($item['precio_publico']) ?></div></div>
         <div class="col-12 empresa-data-field"><div class="empresa-data-label">Última actualización del precio</div><div class="empresa-data-value"><?= $item['precio_actualizado_at'] ? catalogo_escape((new DateTimeImmutable($item['precio_actualizado_at']))->format('d/m/Y H:i')) : 'Sin registro' ?></div></div>
     </div></div></section>
-    <?php if ($catalogType === 'producto') require __DIR__ . '/producto_archivos_seccion.php'; ?>
+    <?php if ($catalogType === 'producto'): ?>
+    <section class="card mb-4 empresa-form-card empresa-detail-section"><div class="card-body empresa-card-body p-4">
+        <p class="empresa-section-kicker mb-1">Cotización</p><h2 class="h4 mb-3">Imagen principal</h2>
+        <div id="producto-imagen-carrusel" aria-live="polite">
+            <div data-imagen-vacia class="text-muted">No hay imágenes disponibles.</div>
+            <div data-imagenes class="align-items-start gap-3" style="overflow-x:auto;scroll-snap-type:x mandatory" hidden></div>
+        </div>
+    </div></section>
+    <?php require __DIR__ . '/producto_archivos_seccion.php'; endif; ?>
     <?php if ($catalogType === 'servicio'): ?><section class="card mb-4 empresa-form-card empresa-detail-section"><div class="card-body empresa-card-body p-4"><div class="mb-4"><p class="empresa-section-kicker mb-1">Operación</p><h2 class="h4 mb-1">Costos incluidos</h2></div><?php if ($item['costos_operacion']): ?><div class="table-responsive data-table-shell"><table class="table table-secondary table-striped align-middle mb-0"><thead><tr><th>Concepto</th><th>Importe</th></tr></thead><tbody><?php foreach ($item['costos_operacion'] as $cost): ?><tr><td><?= catalogo_escape($cost['concepto']) ?></td><td><?= $money($cost['importe']) ?></td></tr><?php endforeach; ?></tbody></table></div><?php else: ?><div class="alert alert-info mb-0">Este servicio no tiene costos de operación desglosados.</div><?php endif; ?></div></section><?php endif; ?>
 </div>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

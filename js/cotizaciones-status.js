@@ -5,6 +5,7 @@ window.CotStatus = {
     labels: {
         preparacion: 'En preparación',
         enviada: 'Enviada',
+        finalizada: 'Finalizada',
         aceptada: 'Aceptada',
         rechazada: 'Rechazada',
         vencida: 'Vencida',

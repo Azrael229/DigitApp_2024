@@ -60,7 +60,7 @@ require __DIR__ . '/../construct/header.php';
                 <p id="os-admin-edit-note" class="text-warning d-none mt-2">Esta orden fue modificada por administración después de la firma.</p>
             </div>
         </section>
-        <?php $documentTitle = 'Documentos de la orden'; $documentEndpoint = '../backend/documentos/ordenes_servicio.php'; $documentParams = ['orden_id' => (int)($_GET['id'] ?? 0)]; require __DIR__ . '/../construct/gestion_documental.php'; ?>
+        <?php $documentPhysical = true; $documentTitle = 'Gestión documental'; $documentEndpoint = '../backend/documentos/ordenes_servicio.php'; $documentParams = ['orden_id' => (int)($_GET['id'] ?? 0)]; require __DIR__ . '/../construct/gestion_documental.php'; ?>
     </div>
 </div>
 <dialog id="os-signature-dialog" class="os-signature-dialog" aria-labelledby="os-signature-title">

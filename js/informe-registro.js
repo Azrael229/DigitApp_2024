@@ -56,7 +56,7 @@ const registroInforme = (() => {
         const aprobado = actual?.estado === 'aprobado';
         const pendiente = actual?.estado === 'pendiente_aprobacion';
         const bloqueado = (aprobado || soloConsulta) && !modoEdicionAprobada;
-        estado.textContent = actual ? (aprobado ? (modoEdicionAprobada ? 'Aprobado · edición administrativa' : 'Aprobado') : pendiente ? 'Pendiente de aprobación' : 'En edición') : 'Nuevo informe';
+        estado.textContent = actual ? (aprobado ? (modoEdicionAprobada ? 'Edición administrativa' : 'Finalizado') : pendiente ? 'En edición' : 'En edición') : 'Nuevo informe';
         estado.className = `badge app-page-header-status ${aprobado ? 'text-bg-success' : pendiente ? 'text-bg-warning' : 'text-bg-secondary'}`;
         orden.disabled = Boolean(actual);
         equipo.disabled = Boolean(actual) || !orden.value;
@@ -75,20 +75,14 @@ const registroInforme = (() => {
         }
         guardar.hidden = bloqueado;
         enviar.hidden = !actual || !soloConsulta || aprobado || modoEdicionAprobada;
-        enviar.disabled = pendiente;
-        // La aprobación sigue reservada a administradores e informes pendientes.
-        if (aprobar) {
-            aprobar.hidden = !actual || !bloqueado || aprobado || modoEdicionAprobada;
-            aprobar.disabled = !pendiente;
-            aprobar.title = pendiente ? '' : 'Envía primero el informe para aprobación.';
-        }
+        enviar.disabled = false;
         const editarConsulta = document.getElementById('informe-editar-consulta');
         editarConsulta.hidden = !actual || aprobado || !soloConsulta;
         if (editarAprobado) editarAprobado.hidden = !actual || !aprobado || !esAdministrador || modoEdicionAprobada;
         // La consulta permite ver el PDF sin habilitar el envío por correo.
         for (const id of ['informe-ver-pdf']) {
             const boton = document.getElementById(id);
-            boton.hidden = !actual || !bloqueado || modoEdicionAprobada;
+            boton.hidden = !actual || modoEdicionAprobada;
             boton.disabled = false;
             boton.dataset.documentoId = actual?.id || '';
         }
@@ -273,15 +267,6 @@ const registroInforme = (() => {
         evaluarInspeccion(false);
         evaluarTodasLasPruebas(false);
         mostrarEstado();
-        // Recupera automáticamente el archivo si una aprobación anterior no pudo archivarlo.
-        if (report.estado === 'aprobado' && !report.pdf_archivado && esAdministrador) {
-            try {
-                await solicitar('archivar_pdf', {id: report.id});
-                report.pdf_archivado = true;
-            } catch (error) {
-                DigitAppFeedback.message('El informe está aprobado, pero no se pudo archivar el PDF. ' + error.message, 'warning');
-            }
-        }
     }
 
     // Actualiza solo los datos maestros visibles sin borrar mediciones sin guardar.
@@ -343,12 +328,14 @@ const registroInforme = (() => {
     async function ejecutar(action) {
         if (ocupado) return;
         if (action === 'send') {
-            if (!actual || !soloConsulta || actual.estado !== 'borrador') return;
+            if (!actual || !soloConsulta || actual.estado === 'aprobado') return;
+            const accepted = await DigitAppFeedback.confirm('Al finalizar y archivar, el informe quedará congelado y no podrá modificarse. ¿Continuar?');
+            if (!accepted) return;
             ocupado = true;
             try {
-                const respuesta = await solicitar('enviar_guardado', {id: actual.id, version: actual.version});
+                const respuesta = await solicitar('finalize', {id: actual.id, version: actual.version});
                 await abrir(respuesta.id);
-                await mostrarConfirmacionGuardado(actual.orden_servicio_id, 'El informe se envió para aprobación.');
+                DigitAppFeedback.flash(respuesta.advertencia || 'Informe finalizado y archivado.', respuesta.advertencia ? 'warning' : 'success');
             } catch (error) { DigitAppFeedback.message(error.message); }
             finally { ocupado = false; }
             return;

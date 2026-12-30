@@ -61,7 +61,10 @@ require __DIR__ . '/../construct/header.php';
     <button class="btn btn-secondary app-page-header-more-toggle" type="button" aria-expanded="false" aria-label="Mostrar acciones">Acciones</button>
     <div class="app-page-header-tools">
         <div class="app-page-header-actions">
-            <a href="nuevaCotizacion.php?id=<?= (int) $cotizacion['id_coti'] ?>" class="btn btn-secondary text-nowrap"><i class="bi bi-pencil" aria-hidden="true"></i> Editar cotización</a>
+            <?php if (cotizacionEstatusClave($cotizacion['cot_status'] ?? '') === 'preparacion'): ?>
+            <button type="button" class="btn btn-success" id="cot-finalizar">Finalizar y archivar</button>
+                        <a href="nuevaCotizacion.php?id=<?= (int) $cotizacion['id_coti'] ?>" class="btn btn-secondary text-nowrap"><i class="bi bi-pencil" aria-hidden="true"></i> Editar cotización</a>
+            <?php endif; ?>
             <button type="button" class="btn btn-secondary" data-documento="cotizacion" data-documento-id="<?= (int) $cotizacion['id_coti'] ?>">Ver PDF</button>
             <a href="<?= !empty($cotizacion['oportunidad_id']) ? 'ver_oportunidad.php?id=' . (int) $cotizacion['oportunidad_id'] : 'tablaCotizaciones.php' ?>" class="btn btn-secondary text-nowrap"><i class="bi bi-arrow-left" aria-hidden="true"></i> Regresar</a>
         </div>
@@ -71,6 +74,7 @@ require __DIR__ . '/../construct/header.php';
 <div class="container mt-5 mb-5 contain shadow-lg empresa-detalle cotizacion-detail-page detail-page"
      data-cotizacion-id="<?= (int) $cotizacion['id_coti'] ?>"
      data-oportunidad-id="<?= (int) ($cotizacion['oportunidad_id'] ?? 0) ?>"
+     data-cotizacion-finalizar-csrf="<?= cotEscapar(auth_csrf()) ?>"
      data-cotizacion-status-csrf="<?= cotEscapar($_SESSION['cotizacion_status_csrf']) ?>">
 
 
@@ -234,7 +238,7 @@ require __DIR__ . '/../construct/header.php';
         </div>
       </div>
     </section>
-    <?php $documentTitle = 'Documentos de la cotización'; $documentEndpoint = '../backend/documentos/cotizacion_documentos.php'; $documentParams = ['cotizacion_id' => (int)$cotizacion['id_coti']]; $documentAccept = '.pdf'; require __DIR__ . '/../construct/gestion_documental.php'; ?>
+    <?php $documentPhysical = true; $documentTitle = 'Gestión documental'; $documentEndpoint = '../backend/documentos/cotizacion_documentos.php'; $documentParams = ['cotizacion_id' => (int)$cotizacion['id_coti']]; $documentAccept = '.pdf'; require __DIR__ . '/../construct/gestion_documental.php'; ?>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
@@ -244,6 +248,6 @@ require __DIR__ . '/../construct/header.php';
 <script src="../js/datatable-config.js?v=20261208-2"></script>
 <script src="../js/cotizaciones-status.js?v=20261003-1"></script>
 <script src="../js/gestion-documental.js?v=<?= filemtime(__DIR__ . '/../js/gestion-documental.js') ?>"></script>
-<script src="../js/ver_cotizacion.js?v=20261224-5"></script>
+<script src="../js/ver_cotizacion.js?v=20261230-1"></script>
 
 <?php require __DIR__ . '/../construct/footer.html'; ?>

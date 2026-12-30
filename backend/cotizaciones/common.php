@@ -15,6 +15,7 @@ if (empty($_SESSION['cotizacion_status_csrf'])) {
 const COTIZACION_ESTATUS = [
     'preparacion' => 'En preparación',
     'enviada' => 'Enviada',
+    'finalizada' => 'Finalizada',
     'aceptada' => 'Aceptada',
     'rechazada' => 'Rechazada',
     'vencida' => 'Vencida',

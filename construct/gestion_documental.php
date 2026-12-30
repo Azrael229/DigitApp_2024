@@ -1,5 +1,6 @@
 <?php // Sección documental compartida. ?>
 <section class="card mb-4 empresa-form-card empresa-detail-section" data-document-manager
+    data-physical="<?= !empty($documentPhysical) ? '1' : '0' ?>"
     data-endpoint="<?= htmlspecialchars($documentEndpoint, ENT_QUOTES, 'UTF-8') ?>"
     data-params="<?= htmlspecialchars(json_encode($documentParams, JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8') ?>"
     data-csrf="<?= htmlspecialchars(auth_csrf(), ENT_QUOTES, 'UTF-8') ?>"
@@ -16,7 +17,7 @@
                     <i class="bi bi-cloud-arrow-up empresa-file-drop-icon" aria-hidden="true"></i>
                     <span>Arrastra aquí los archivos</span>
                     <button type="button" class="btn empresa-file-choose" data-doc-choose><i class="bi bi-folder2-open" aria-hidden="true"></i> Seleccionar archivos</button>
-                    <input class="visually-hidden" type="file" multiple data-doc-input accept="<?= htmlspecialchars($documentAccept ?? '.pdf,.xml,.jpg,.jpeg,.png,.docx,.xlsx', ENT_QUOTES, 'UTF-8') ?>">
+                    <input class="visually-hidden" type="file" multiple data-doc-input accept="<?= htmlspecialchars($documentAccept ?? '.pdf,.xml,.jpg,.jpeg,.png,.docx,.xlsx,.mp3,.ogg,.opus,.wav,.m4a', ENT_QUOTES, 'UTF-8') ?>">
                     <div class="empresa-file-selection" data-doc-selection aria-live="polite" hidden></div>
                 </div>
             </div>
@@ -25,7 +26,7 @@
         <div class="empresa-notes-help mb-2" data-doc-status role="status" aria-live="polite"></div>
         <div class="table-responsive empresa-table-wrap">
             <table class="table table-secondary align-middle empresa-detail-table mb-0">
-                <thead><tr><th>Documento</th><th>Fecha de carga</th><th>Tamaño</th><th>Consultar</th><?php if ((auth_current_user()['rol'] ?? '') === 'administrador'): ?><th>Eliminar</th><?php endif; ?></tr></thead>
+                <thead><tr><th>Documento</th><?php if (!empty($documentPhysical)): ?><th>Ruta relativa</th><?php else: ?><th>Fecha de carga</th><th>Tamaño</th><?php endif; ?><th>Consultar</th><?php if ((auth_current_user()['rol'] ?? '') === 'administrador'): ?><th>Eliminar</th><?php endif; ?></tr></thead>
                 <tbody data-doc-body></tbody>
             </table>
         </div>

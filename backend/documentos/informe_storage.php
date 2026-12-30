@@ -16,7 +16,7 @@ function documentosInformePdf(int $id, int $version, ?string $reason): array
 /** Archiva una versión del informe vinculada a su orden y a su equipo. */
 function documentosArchivarInforme(mysqli $db, int $id, int $actor, ?string $reason = null): int
 {
-    $stmt=$db->prepare("SELECT i.estado,i.orden_servicio_id,ov.empresa_id,os.numero_servicio,os.fecha_generacion,
+    $stmt=$db->prepare("SELECT i.estado,i.folio AS informe_folio,i.orden_servicio_id,ov.empresa_id,os.numero_servicio,os.fecha_generacion,
         COALESCE(NULLIF(TRIM(e.razon_social),''),e.empresa) AS empresa_nombre
         FROM informes_metrologicos i JOIN ordenes_servicio os ON os.id=i.orden_servicio_id
         JOIN ordenes_venta ov ON ov.id=os.orden_venta_id JOIN empresas e ON e.id_e=ov.empresa_id WHERE i.id=? FOR UPDATE");

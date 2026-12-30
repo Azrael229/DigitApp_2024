@@ -17,7 +17,7 @@ require __DIR__ . '/../construct/header.php';
 
     <div id="mensaje_oportunidad" hidden></div>
     <?php if ($invalid): ?><script>DigitAppFeedback.notify(<?= json_encode('El identificador de oportunidad no es válido.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, "error");</script><?php endif; ?>
-    <form id="form-oportunidad" class="mt-4 app-form-width" <?= $invalid ? 'data-invalid="1"' : '' ?>>
+    <form id="form-oportunidad" class="mt-4 app-form-width" novalidate <?= $invalid ? 'data-invalid="1"' : '' ?>>
         <input type="hidden" name="id" value="<?= $id ? (int) $id : '' ?>">
         <input type="hidden" name="version" id="op-version" value="">
         <fieldset disabled id="op-fields">
@@ -26,9 +26,9 @@ require __DIR__ . '/../construct/header.php';
                 <div class="row g-4">
                     <div class="<?= $id ? 'col-md-6' : 'col-12' ?>"><label for="op-fecha" class="form-label">Fecha *</label><input id="op-fecha" name="fecha" type="date" class="form-control" min="1000-01-01" max="9999-12-31" value="<?= date('Y-m-d') ?>" required></div>
                     <?php if ($id): ?><div class="col-md-6"><label for="op-estatus" class="form-label">Estatus *</label><select id="op-estatus" name="estatus" class="form-select" required><?php foreach (OP_ESTATUS as $value => $label): ?><option value="<?= op_escape($value) ?>"><?= op_escape($label) ?></option><?php endforeach; ?></select></div><?php endif; ?>
-                    <div class="col-12"><label for="op-empresa" class="form-label">Empresa *</label><select id="op-empresa" name="empresa_id" class="form-select" required><option value="">Seleccionar empresa</option></select></div>
-                    <div class="col-md-6"><label for="op-contacto" class="form-label">Contacto</label><select id="op-contacto" name="contacto_id" class="form-select"><option value="">Sin contacto asignado</option></select></div>
-                    <div class="col-md-6"><label for="op-direccion" class="form-label">Dirección</label><select id="op-direccion" name="direccion_id" class="form-select"><option value="">Sin dirección asignada</option></select></div>
+                    <div class="col-12"><label for="op-empresa" class="form-label">Empresa</label><select id="op-empresa" name="empresa_id" class="form-select"><option value="">Seleccionar empresa</option></select></div>
+                    <div class="col-md-6"><label for="op-contacto" class="form-label">Contacto</label><select id="op-contacto" name="contacto_id" class="form-select"><option value="">Seleccionar contacto</option></select></div>
+                    <div class="col-md-6"><label for="op-direccion" class="form-label">Dirección de entrega</label><select id="op-direccion" name="direccion_id" class="form-select"><option value="">Seleccionar dirección de entrega</option></select></div>
                     <div class="col-12"><h3 class="h5">Solicitud del cliente</h3>
                         <div class="op-request-columns">
                             <div class="op-request-group">
@@ -54,5 +54,5 @@ require __DIR__ . '/../construct/header.php';
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="../js/oportunidades-common.js?v=20261224-5"></script>
-<script src="../js/form_oportunidad.js?v=20261226-6"></script>
+<script src="../js/form_oportunidad.js?v=20261229-2"></script>
 <?php require __DIR__ . '/../construct/footer.html'; ?>

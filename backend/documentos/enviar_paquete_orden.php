@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../auth/bootstrap.php';
 require_once __DIR__ . '/../auth/mail_service.php';
 require_once __DIR__ . '/versiones.php';
+require_once __DIR__ . '/../ordenes_servicio/common.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 try {
@@ -18,23 +19,14 @@ try {
     $stmt=$db->prepare('SELECT c.id,c.nombre,c.correo FROM empresa_contactos ec JOIN contactos c ON c.id=ec.id_contacto
         WHERE ec.id_empresa=? AND ec.activo=1 AND c.activo=1 ORDER BY c.nombre,c.id');
     $stmt->bind_param('i',$company); $stmt->execute(); $contacts=$stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+    $fullOrder=os_get($db,$id);
+    $dir=documentosCarpetaOrden($fullOrder);
+    require_once __DIR__ . '/orden_fisicos.php';
     $documents=[];
-    foreach ([['orden_servicio',$id,$order['numero_servicio']]] as [$type,$record,$label]) {
-        $version=0;
-        try { $v=documentosVersionArchivo($db,$type,$record); $version=(int)$v['version_documental']; }
-        catch (RuntimeException $e) { /* Se muestra la orden aunque falte archivar su PDF. */ }
-        $documents[]=['tipo'=>$type,'id'=>$record,'nombre'=>$label,'version'=>$version,'disponible'=>$version>0];
-    }
-    $stmt=$db->prepare("SELECT id,folio,estado FROM informes_metrologicos WHERE orden_servicio_id=? ORDER BY folio");
-    $stmt->bind_param('i',$id); $stmt->execute(); $reports=$stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
-    foreach ($reports as $report) {
-        $version=0;
-        if ($report['estado']==='aprobado') try {
-            $v=documentosVersionArchivo($db,'informe',(int)$report['id']);
-            $version=(int)$v['version_documental'];
-        } catch (RuntimeException $e) { /* El informe aprobado aún puede carecer de PDF. */ }
-        $documents[]=['tipo'=>'informe','id'=>(int)$report['id'],'nombre'=>$report['folio'],
-            'version'=>$version,'disponible'=>$version>0,'estado'=>$report['estado']];
+    foreach (documentosListarOrden($dir) as $file) {
+        if ($file['mime'] !== 'application/pdf') continue;
+        $documents[]=['tipo'=>'archivo','id'=>$file['nombre'],'nombre'=>$file['nombre'],
+            'version'=>1,'disponible'=>true];
     }
     if ($_SERVER['REQUEST_METHOD']==='GET') {
         echo json_encode(['contactos'=>$contacts,'contacto_id'=>$order['contacto_id'],'documentos'=>$documents,
@@ -55,11 +47,10 @@ try {
         $match=null;
         foreach ($documents as $doc) if ($doc['tipo'].':'.$doc['id'].':'.$doc['version']===$key) { $match=$doc; break; }
         if (!$match || !$match['disponible']) throw new InvalidArgumentException('Un documento no está disponible o cambió. Recarga el selector.');
-        $v=documentosVersionArchivo($db,$match['tipo'],$match['id']);
-        if ((int)$v['version_documental']!==$match['version']) throw new InvalidArgumentException('El documento cambió.');
-        $bytes=file_get_contents($v['path']);
+        $path=documentosArchivoOrden($dir,(string)$match['id']);
+        $bytes=file_get_contents($path);
         if ($bytes===false || !str_starts_with($bytes,'%PDF-')) throw new RuntimeException('PDF no disponible.');
-        $attachments[]=['bytes'=>$bytes,'nombre'=>$v['nombre_original'],'version_id'=>(int)$v['id']];
+        $attachments[]=['bytes'=>$bytes,'nombre'=>$match['nombre']];
     }
     if (!$attachments) throw new InvalidArgumentException('Selecciona al menos un PDF.');
     $internal=['contacto@servicombasculas.com.mx','israel@servicombasculas.com.mx'];
@@ -73,11 +64,14 @@ try {
     digitapp_document_mail($to,$cc,$subject,$body,$first['bytes'],$first['nombre'],$attachments);
     $attachments[]=$first;
     try {
+        $root=documentosRaizPrivada();
         foreach ($attachments as $attachment) {
-            $stmt=$db->prepare('UPDATE documentos_versiones SET notificado_at=NOW() WHERE id=?');
-            $stmt->bind_param('i',$attachment['version_id']); $stmt->execute(); $stmt->close();
+            $relative=str_replace(chr(92),'/',substr(documentosArchivoOrden($dir,$attachment['nombre']),strlen($root)+1));
+            $stmt=$db->prepare('UPDATE documentos_versiones v JOIN documentos d ON d.id=v.documento_id SET v.notificado_at=NOW() WHERE d.ruta_relativa=?');
+            $stmt->bind_param('s',$relative); $stmt->execute(); $stmt->close();
         }
-    } catch (Throwable $e) { error_log('Paquete enviado; registro de notificación pendiente.'); }
+    } catch (Throwable $e) { error_log('Correo enviado; no se pudo registrar la notificación.'); }
+
     echo json_encode(['ok'=>true,'contactos'=>count($selectedContacts),'documentos'=>count($attachments)]);
 } catch (Throwable $e) {
     http_response_code($e instanceof InvalidArgumentException ? 422 : 500);

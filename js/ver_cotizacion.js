@@ -135,3 +135,17 @@ async function cotRefreshMasterData() {
     partidasCotizacionTable.clear().rows.add(rows).draw();
 }
 window.DigitAppMasterSync?.subscribe(() => cotRefreshMasterData().catch(error => cotStatusMessage(error.message)));
+
+// Finaliza después de confirmar el bloqueo de la cotización.
+document.getElementById('cot-finalizar')?.addEventListener('click', async function () {
+    if (!await DigitAppFeedback.confirm('La cotización quedará archivada y no podrá editarse. ¿Continuar?')) return;
+    this.disabled = true;
+    try {
+        const data = new URLSearchParams({id:cotDetailPage.dataset.cotizacionId, csrf:cotDetailPage.dataset.cotizacionFinalizarCsrf});
+        const response = await fetch('../backend/cotizaciones/finalizar.php', {method:'POST',body:data});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'No se pudo finalizar.');
+        DigitAppFeedback.flash('Cotización finalizada y archivada.', 'success');
+        location.reload();
+    } catch (error) { DigitAppFeedback.message(error.message); this.disabled = false; }
+});

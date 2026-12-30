@@ -1,5 +1,29 @@
 # Historial de versiones de DigitApp 2024
 
+## 1.0.16 — 2026-12-28
+
+- Corrige carga de imágenes y eliminación documental de productos
+
+## 1.0.15 — 2026-12-28
+
+- Identifica carpetas nuevas de productos por ID, marca y modelo
+
+## 1.0.14 — 2026-12-28
+
+- Fija columnas y miniaturas de productos en PDF de cotización
+
+## 1.0.13 — 2026-12-28
+
+- Integra tiempos de entrega y garantías en productos
+
+## 1.0.12 — 2026-12-28
+
+- Agrega filtros múltiples reutilizables en productos
+
+## 1.0.11 — 2026-12-28
+
+- Gestiona archivos de productos y copia datos de catálogo
+
 ## 1.0.10 — 2026-12-28
 
 - Corrige catálogos y mejora la creación de opciones

@@ -8,6 +8,7 @@ document.querySelectorAll('[data-document-manager]').forEach(function (manager) 
     const endpoint = manager.dataset.endpoint;
     const params = JSON.parse(manager.dataset.params);
     const canDelete = manager.dataset.canDelete === '1';
+    const physical = manager.dataset.physical === '1';
     let csrf = manager.dataset.csrf, pending = [], uploading = false;
 
     // Construye URLs del módulo conservando sus parámetros de contexto.
@@ -72,7 +73,7 @@ document.querySelectorAll('[data-document-manager]').forEach(function (manager) 
             body.replaceChildren();
             if (!data.documentos.length) {
                 const cell = body.insertRow().insertCell();
-                cell.colSpan = canDelete ? 5 : 4;
+                cell.colSpan = physical ? (canDelete ? 4 : 3) : (canDelete ? 5 : 4);
                 cell.textContent = 'No hay documentos disponibles.';
             }
             data.documentos.forEach(function (doc) {
@@ -103,18 +104,21 @@ document.querySelectorAll('[data-document-manager]').forEach(function (manager) 
                     });
                     nameCell.append(preview, document.createTextNode(' ' + doc.nombre));
                 } else nameCell.textContent = doc.nombre;
-                row.insertCell().textContent = doc.fecha || '—';
-                row.insertCell().textContent = (doc.bytes / 1024).toFixed(1) + ' KB';
+                if (physical) row.insertCell().textContent = doc.ruta || '—';
+                else {
+                    row.insertCell().textContent = doc.fecha || '—';
+                    row.insertCell().textContent = (doc.bytes / 1024).toFixed(1) + ' KB';
+                }
                 const link = document.createElement('a');
                 link.className = 'btn btn-secondary btn-sm';
                 link.textContent = 'Ver / descargar';
-                link.href = url('ver', doc.id ? {id: doc.id} : {nombre: doc.nombre});
+                link.href = url('ver', physical ? {nombre: doc.nombre} : doc.id ? {id: doc.id} : {nombre: doc.nombre});
                 link.target = '_blank';
                 link.rel = 'noopener';
                 row.insertCell().append(link);
                 if (canDelete) {
                     const cell = row.insertCell();
-                    if (doc.id) {
+                    if (doc.id || physical) {
                         const button = document.createElement('button');
                         button.type = 'button';
                         button.className = 'btn btn-outline-danger btn-sm';
@@ -125,9 +129,9 @@ document.querySelectorAll('[data-document-manager]').forEach(function (manager) 
                             if (word !== 'borrar') { DigitAppFeedback.message('La palabra de confirmación no coincide.', 'error'); return; }
                             button.disabled = true;
                             try {
-                                const response = await fetch('../backend/documentos/eliminar.php', {
+                                const response = await fetch(physical ? url('borrar') : '../backend/documentos/eliminar.php', {
                                     method: 'POST',
-                                    body: new URLSearchParams({id: String(doc.id), csrf, confirmacion: word})
+                                    body: new URLSearchParams({id: String(doc.id || ''), nombre: doc.nombre, csrf, confirmacion: word})
                                 });
                                 const result = await responseData(response);
                                 await load();

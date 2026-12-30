@@ -25,9 +25,9 @@ document.addEventListener('click', async function (event) {
         data.contactos.forEach(c=>option(form.querySelector('[data-contacts]'),'contactos[]',c.id,
             c.nombre+' · '+(c.correo || 'Sin correo'),String(c.id)===String(data.contacto_id) && !!c.correo,!c.correo));
         data.documentos.forEach(d=>option(form.querySelector('[data-documents]'),'documentos[]',
-            d.tipo+':'+d.id+':'+d.version,(d.tipo==='informe' ? 'Informe ' : 'Orden ')+d.nombre+
+            d.tipo+':'+d.id+':'+d.version,d.nombre+
             (d.disponible ? ' · V'+d.version : d.estado && d.estado!=='aprobado' ? ' · Pendiente de aprobación' : ' · PDF sin archivar'),
-            d.tipo==='orden_servicio' && d.disponible,!d.disponible));
+            d.nombre === data.numero + '.pdf',!d.disponible));
         if (!data.documentos.length) form.querySelector('[data-documents]').textContent='No hay documentos asociados.';
         // Actualiza la propuesta mientras el usuario no haya editado cada campo.
         let subjectEdited=false, bodyEdited=false;
@@ -36,8 +36,8 @@ document.addEventListener('click', async function (event) {
         function updateMessage() {
             const fields=new FormData(form);
             const selected=fields.getAll('documentos[]');
-            const order=selected.some(v=>v.startsWith('orden_servicio:'));
-            const reports=data.documentos.filter(d=>d.tipo==='informe' && selected.some(v=>v.startsWith('informe:'+d.id+':')));
+            const order=selected.some(v=>v.startsWith('archivo:'+data.numero+'.pdf:'));
+            const reports=data.documentos.filter(d=>d.nombre !== data.numero+'.pdf' && selected.some(v=>v === 'archivo:'+d.id+':1'));
             const numbers=reports.map(d=>d.nombre).join(', ');
             const contact=data.contactos.find(c=>String(c.id)===String(fields.get('contactos[]')));
             const subject=order && reports.length ? 'SERVICOM envío de órdenes de servicio e informes '+data.numero+' · '+numbers

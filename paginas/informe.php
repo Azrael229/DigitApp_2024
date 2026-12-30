@@ -48,10 +48,10 @@ $versionInformeJs = (string) filemtime(__DIR__ . '/../js/informe.js');
     <div class="app-page-header-tools">
         <div class="app-page-header-actions" data-page-header-actions>
                     <button type="button" class="btn btn-success" id="informe-guardar">Guardar cambios</button>
-                    <button type="button" class="btn btn-primary" id="informe-enviar" hidden>Enviar para aprobación</button>
+                    <button type="button" class="btn btn-primary" id="informe-enviar" hidden>Finalizar y archivar</button>
                     <a id="informe-editar-consulta" class="btn btn-primary" hidden>Editar informe</a>
                     <?php if ($usuarioInforme['rol'] === 'administrador'): ?>
-                    <button type="button" class="btn btn-success" id="informe-aprobar" hidden>Aprobar informe</button>
+
                     <button type="button" class="btn btn-warning" id="informe-editar-aprobado" hidden>Editar informe</button>
                     <?php endif; ?>
                     <button type="button" class="btn btn-secondary" id="informe-ver-pdf" hidden>Ver PDF</button>

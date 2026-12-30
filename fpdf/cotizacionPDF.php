@@ -280,7 +280,7 @@ final class CotizacionPDF extends FPDF
         $anchoDescripcion = 82;
         $lineas = $this->lineasTexto($anchoDescripcion, $descripcion);
         $altoCantidad = empty($partida['unidad_secundaria']) ? 10 : 13;
-        $altoCompleto = max($altoCantidad, 17, count($lineas) * 4 + 3);
+        $altoCompleto = max($altoCantidad, 24, count($lineas) * 4 + 3);
         if ($this->GetY() + $altoCompleto > 240 && $altoCompleto <= 194) {
             $this->tipoPagina = 'partidas';
             $this->AddPage();
@@ -289,13 +289,13 @@ final class CotizacionPDF extends FPDF
         while ($lineas) {
             $disponible = 240 - $this->GetY();
             $maximoLineas = (int) floor(($disponible - 3) / 4);
-            if ($maximoLineas < 1 || ($primerFragmento && $disponible < 17)) {
+            if ($maximoLineas < 1 || ($primerFragmento && $disponible < 24)) {
                 $this->tipoPagina = 'partidas';
                 $this->AddPage();
                 continue;
             }
             $fragmento = array_splice($lineas, 0, $maximoLineas);
-            $alto = max(10,  $primerFragmento ? 17 : 0, count($fragmento) * 4 + 3);
+            $alto = max(10,  $primerFragmento ? 24 : 0, count($fragmento) * 4 + 3);
             $x = 14;
             $y = $this->GetY();
             if (((int) $partida['posicion'] % 2) === 0) {
@@ -305,10 +305,10 @@ final class CotizacionPDF extends FPDF
             $this->SetTextColor(...self::TEXTO);
             if ($primerFragmento) {
                 if ($imagen) {
-                    $escala = min(13 / $imagen['width'], 13 / $imagen['height']);
+                    $escala = min(20 / $imagen['width'], 20 / $imagen['height']);
                     $w = $imagen['width'] * $escala;
                     $h = $imagen['height'] * $escala;
-                    $this->Image($imagen['path'], $x + 1 + (13 - $w) / 2, $y + 2 + (13 - $h) / 2, $w, $h, $imagen['type']);
+                    $this->Image($imagen['path'], $x + 1 + (20 - $w) / 2, $y + 2 + (20 - $h) / 2, $w, $h, $imagen['type']);
                 }
                 $cantidades = $this->cantidadConUnidad($partida['cantidad'], (string) $partida['unidad']);
                 if (!empty($partida['unidad_secundaria'])) {
@@ -318,8 +318,8 @@ final class CotizacionPDF extends FPDF
                     );
                 }
                 $this->SetFont('Arial', 'B', 7.5);
-                $this->SetXY($x + 15, $y + 2.2);
-                $this->MultiCell(31, 4, $this->texto($cantidades), 0, 'C');
+                $this->SetXY($x + 22, $y + 2.2);
+                $this->MultiCell(24, 4, $this->texto($cantidades), 0, 'C');
                 $this->SetFont('Arial', '', 8);
                 $this->SetXY($x + 128, $y + 2.5);
                 $this->Cell(30, 5, formatoMonedaMXN($partida['valor_unitario']), 0, 0, 'R');
@@ -329,8 +329,8 @@ final class CotizacionPDF extends FPDF
             } else {
                 $this->SetFont('Arial', 'I', 7.2);
                 $this->SetTextColor(...self::MUTED);
-                $this->SetXY($x + 15, $y + 2.5);
-                $this->Cell(31, 5, $this->texto('Continuación'), 0, 0, 'C');
+                $this->SetXY($x + 22, $y + 2.5);
+                $this->Cell(24, 5, $this->texto('Continuación'), 0, 0, 'C');
                 $this->SetFont('Arial', '', 8);
                 $this->SetTextColor(...self::TEXTO);
             }
@@ -626,8 +626,8 @@ final class CotizacionPDF extends FPDF
         $this->SetTextColor(255, 255, 255);
         $this->SetFont('Arial', 'B', 7.2);
         $this->SetXY(14, $y + 2.5);
-        $this->Cell(15, 5, 'IM.', 0, 0, 'C');
-        $this->Cell(31, 5, 'CANT. / UNIDAD', 0, 0, 'C');
+        $this->Cell(22, 5, 'IM.', 0, 0, 'C');
+        $this->Cell(24, 5, 'CANT. / UNIDAD', 0, 0, 'C');
         $this->Cell(82, 5, $this->texto('DESCRIPCIÓN'), 0, 0, 'L');
         $this->Cell(30, 5, 'VALOR UNIT.', 0, 0, 'R');
         $this->Cell(30, 5, 'SUBTOTAL', 0, 0, 'R');
@@ -723,10 +723,7 @@ $pdf->resumenComercial($notas);
 $conexion->close();
 $pdf->paginaTerminos();
 
-$archivo = basename((string) $cotizacion['cot_archivo']);
-if ($archivo === '' || !preg_match('/\.pdf$/i', $archivo)) {
-    $archivo = 'COT SERVICOM ' . (string) $cotizacion['cot_numero'] . '.pdf';
-}
+$archivo = preg_replace('/[^A-Za-z0-9_-]/', '_', (string)$cotizacion['cot_numero']) . '.pdf';
 require_once __DIR__ . '/../backend/documentos/cotizacion_storage.php';
 $bytes = $pdf->Output('S');
 if (defined('DIGITAPP_PDF_MEMORIA')) return ['bytes' => $bytes, 'nombre' => $archivo];

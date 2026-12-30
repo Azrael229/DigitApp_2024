@@ -198,27 +198,6 @@ try {
         $report['pdf_archivado'] = (bool) informe_rows($db,
             "SELECT id FROM documentos_versiones WHERE tipo_registro='informe' AND registro_id=? LIMIT 1", 'i', [(int)$report['id']]);
         $result = ['report' => $report];
-    } elseif ($method === 'POST' && $action === 'enviar_guardado') {
-        $id=(int)($input['id'] ?? 0);
-        $db->begin_transaction();
-        $rows=informe_rows($db,'SELECT estado,version,datos_informe FROM informes_metrologicos WHERE id=? FOR UPDATE','i',[$id]);
-        if (!$rows || $rows[0]['estado']!=='borrador' || (int)$rows[0]['version']!==(int)($input['version'] ?? 0))
-            throw new InvalidArgumentException('El informe ya cambió o fue enviado. Recarga la consulta.');
-        $datos=json_decode($rows[0]['datos_informe'],true,64,JSON_THROW_ON_ERROR);
-        informe_completo($datos);
-        $actor=(int)$user['id'];
-        informe_query($db,"UPDATE informes_metrologicos SET estado='pendiente_aprobacion',enviado_por=?,enviado_at=NOW(),version=version+1 WHERE id=?",'ii',[$actor,$id])->close();
-        informe_query($db,"INSERT INTO informe_metrologico_historial (informe_id,usuario_id,accion) VALUES (?,?,'enviar')",'ii',[$id,$actor])->close();
-        $db->commit();
-        $result=['id'=>$id];
-    } elseif ($method === 'POST' && $action === 'archivar_pdf') {
-        if ($user['rol'] !== 'administrador') throw new InvalidArgumentException('Se requiere un administrador.');
-        $id=(int)($input['id'] ?? 0);
-        $db->begin_transaction();
-        $existing=informe_rows($db, "SELECT id FROM documentos_versiones WHERE tipo_registro='informe' AND registro_id=? FOR UPDATE", 'i', [$id]);
-        if (!$existing) documentosArchivarInforme($db,$id,(int)$user['id']);
-        $db->commit();
-        $result=['id'=>$id];
     } elseif ($method === 'POST' && $action === 'authorize_edit') {
         if ($user['rol'] !== 'administrador' || !informe_verificar_clave_admin((int) $user['id'], (string) ($input['admin_password'] ?? ''))) {
             http_response_code(403);
@@ -236,12 +215,12 @@ try {
             'expires' => time() + 600,
         ];
         $result = ['authorized' => true, 'token' => $token];
-    } elseif ($method === 'POST' && in_array($action, ['save', 'send', 'approve'], true)) {
+    } elseif ($method === 'POST' && in_array($action, ['save', 'approve', 'finalize'], true)) {
         $id = (int) ($input['id'] ?? 0);
         $actor = (int) $user['id'];
-        if ($action === 'approve' && $user['rol'] !== 'administrador') {
+        if ($action === 'approve') {
             http_response_code(403);
-            echo json_encode(['error' => 'Solo un administrador puede realizar esta acción.']);
+            echo json_encode(['error' => 'Usa Finalizar y archivar desde la consulta.']);
             exit;
         }
         $db->begin_transaction();
@@ -270,7 +249,7 @@ try {
             && (int) ($tokenEdicion['expires'] ?? 0) >= time()
             && (int) ($tokenEdicion['version'] ?? 0) === (int) $old['version']
             && hash_equals((string) ($tokenEdicion['hash'] ?? ''), hash('sha256', (string) ($input['admin_edit_token'] ?? '')));
-        if ($edicionAprobada && ($action !== 'save' || $user['rol'] !== 'administrador' || !$tokenEdicionValido)) {
+        if ($edicionAprobada) {
             $db->rollback();
             http_response_code(403);
             echo json_encode(['error' => 'Solo un administrador puede guardar cambios en un informe aprobado después de confirmar su contraseña.']);
@@ -281,9 +260,33 @@ try {
             if ($revisionReason === '' || strlen($revisionReason)>500) throw new InvalidArgumentException('Indica el motivo de la revisión.');
         }
         $source = informe_equipo($db, $order, $equipment);
+        if ($action === 'finalize') {
+            if (!$old || $old['estado'] === 'aprobado') throw new InvalidArgumentException('El informe ya está finalizado o no existe.');
+            $datos = informe_exactitud_compatible(json_decode($old['datos_informe'], true, 64, JSON_THROW_ON_ERROR));
+            $datos['maestros'] = informe_datos_maestros($db, $order, $equipment, (int)($datos['contacto_id'] ?? 0), (int)($datos['direccion_id'] ?? 0));
+            $datos['equipo'] = $datos['maestros']['equipo'];
+            informe_completo($datos);
+            $faltantes = [];
+            $m = $datos['maestros'];
+            if (empty($old['folio']) || empty($old['fecha_informe'])) $faltantes[] = 'Folio o fecha';
+            if (empty($m['empresa']['razon_social']) && empty($m['empresa']['empresa'])) $faltantes[] = 'Razón social';
+            if (empty($m['contacto']['nombre'])) $faltantes[] = 'Nombre del contacto';
+            if (!filter_var($m['contacto']['correo'] ?? '', FILTER_VALIDATE_EMAIL)) $faltantes[] = 'Correo del contacto';
+
+            foreach (['empresa'=>'Empresa','contacto'=>'Contacto','direccion'=>'Dirección'] as $key=>$label) {
+                if (empty($m[$key])) $faltantes[] = $label;
+            }
+            foreach (['descripcion'=>'Descripción','marca'=>'Marca','modelo'=>'Modelo','identificacion'=>'ID',
+                'numero_serie'=>'Serie','unidad'=>'Unidad','ubicacion'=>'Ubicación','capacidad_maxima'=>'Max',
+                'division_real'=>'d','division_verificacion'=>'e','clase_exactitud'=>'Clase'] as $key=>$label)
+                if (!isset($datos['equipo'][$key]) || trim((string)$datos['equipo'][$key]) === '') $faltantes[] = 'Instrumento: '.$label;
+            if (trim((string)($datos['cierre_servicio'] ?? '')) === '') $faltantes[] = 'Cierre del servicio';
+            if ($faltantes) throw new InvalidArgumentException('Pendiente: '.implode(', ', $faltantes));
+        }
+
         $reason = null;
-        if ($action === 'approve') {
-            if (!$old || $old['estado'] !== 'pendiente_aprobacion') throw new InvalidArgumentException('El estado del informe no permite aprobarlo.');
+        if ($action === 'approve' || $action === 'finalize') {
+            if ($action === 'approve' && (!$old || $old['estado'] !== 'pendiente_aprobacion')) throw new InvalidArgumentException('El estado del informe no permite aprobarlo.');
             $datosOriginales = json_decode($old['datos_informe'], true, 64, JSON_THROW_ON_ERROR);
             $esHistorico = !isset($datosOriginales['inicial_exactitud_indicacion_0'])
                 || $datosOriginales['inicial_exactitud_indicacion_0'] === '';
@@ -293,7 +296,7 @@ try {
             informe_completo($datos, $esHistorico);
             $json = json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             informe_query($db, "UPDATE informes_metrologicos SET datos_informe=?, estado='aprobado', aprobado_por=?, aprobado_at=NOW(), version=version+1 WHERE id=?", 'sii', [$json, $actor, $id])->close();
-            $historyAction = 'aprobar';
+            $historyAction = $action === 'finalize' ? 'finalizar' : 'aprobar';
         } else {
             $date = (string) ($input['fecha'] ?? '');
             $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
@@ -358,7 +361,7 @@ try {
             informe_query($db, 'INSERT INTO informe_metrologico_historial (informe_id, usuario_id, accion, datos_anteriores, motivo) VALUES (?,?,?,?,?)', 'iisss', [$id, $actor, $historyAction, $old['datos_informe'] ?? null, $reason])->close();
         }
         $db->commit();
-        if ($action === 'approve' || $edicionAprobada) {
+        if ($action === 'approve' || $action === 'finalize' || $edicionAprobada) {
             // El generador consulta una conexión independiente y necesita datos confirmados.
             try {
                 $db->begin_transaction();

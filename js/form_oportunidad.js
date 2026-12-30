@@ -85,13 +85,13 @@
     async function loadOptions(contactId = '', addressId = '') {
         const current = ++requestNumber;
         loading = true; save.disabled = true; contact.disabled = true; address.disabled = true;
-        Op.select(contact, [], 'Sin contacto asignado');
-        Op.select(address, [], 'Sin dirección asignada');
+        Op.select(contact, [], 'Seleccionar contacto');
+        Op.select(address, [], 'Seleccionar dirección de entrega');
         try {
             const data = company.value ? await Op.request('options', {empresa_id: company.value}) : {contacts: [], addresses: []};
             if (current !== requestNumber) { return; }
-            Op.select(contact, data.contacts.map(c => ({id: c.id, text: c.nombre})), 'Sin contacto asignado', contactId);
-            Op.select(address, data.addresses.map(d => ({id: d.id, text: [d.tipo_direccion === 'servicom' ? 'Servicom' : d.tipo_direccion, d.alias, Op.address(d)].filter(Boolean).join(' · ')})), 'Sin dirección asignada', addressId);
+            Op.select(contact, data.contacts.map(c => ({id: c.id, text: c.nombre})), 'Seleccionar contacto', contactId);
+            Op.select(address, data.addresses.map(d => ({id: d.id, text: [d.tipo_direccion === 'servicom' ? 'Servicom' : d.tipo_direccion, d.alias, Op.address(d)].filter(Boolean).join(' · ')})), 'Seleccionar dirección de entrega', addressId);
             loading = false;
             save.disabled = false; contact.disabled = !company.value; address.disabled = !company.value;
             Op.message('mensaje_oportunidad', '');
@@ -144,9 +144,16 @@
     } catch (error) { Op.message('mensaje_oportunidad', error.message); }
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (busy || loading || !initialized || !form.reportValidity()) { return; }
+        if (busy || loading || !initialized) return;
+        const missing = [[company, 'empresa'], [contact, 'contacto'], [address, 'dirección de entrega']]
+            .filter(([field]) => !field.value).map(([, label]) => label);
+        if (missing.length && !await DigitAppFeedback.confirm(
+            'Faltan los siguientes datos: ' + missing.join(', ') + '. ¿Deseas guardar la oportunidad así?',
+            {title:'Datos pendientes', confirmText:'Aceptar'})) return;
+        if (!form.reportValidity()) return;
         busy = true; save.disabled = true;
         const params = Object.fromEntries(new FormData(form));
+        params.confirmar_incompleta = missing.length ? '1' : '0';
         params.solicitudes = JSON.stringify([...selected]);
         // Los selects deshabilitados por falta de empresa se representan como vacíos.
         params.contacto_id = contact.value; params.direccion_id = address.value;

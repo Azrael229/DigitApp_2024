@@ -75,7 +75,7 @@ function op_get(mysqli $db, int $id, bool $lock = false): array {
         d.alias AS direccion_alias, d.tipo_direccion, d.calle, d.numero_exterior, d.numero_interior,
         d.colonia, d.localidad, d.municipio, d.ciudad, d.estado, d.codigo_postal, d.pais,
         d.entre_calles, d.referencia, d.direccion_original, d.enlace_maps
-        FROM oportunidades_comerciales o JOIN empresas e ON e.id_e = o.empresa_id
+        FROM oportunidades_comerciales o LEFT JOIN empresas e ON e.id_e = o.empresa_id
         LEFT JOIN contactos c ON c.id = o.contacto_id
         LEFT JOIN empresa_direcciones d ON d.id = o.direccion_id WHERE o.id = ?', 'i', [$id]);
     if (!$rows) {

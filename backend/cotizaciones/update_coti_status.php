@@ -42,6 +42,9 @@ try {
     if ($cotizacion === null) {
         throw new OutOfBoundsException('La cotización no existe.');
     }
+    if ($estatus === 'enviada' && in_array(cotizacionEstatusClave($cotizacion['cot_status']), ['preparacion','finalizada'], true)) {
+        throw new InvalidArgumentException('Finaliza y archiva la cotización o envíala desde la propuesta.');
+    }
     if (cotizacionEstatusClave($cotizacion['cot_status']) !== 'preparacion' && $estatus === 'preparacion') {
         throw new InvalidArgumentException('Una cotización enviada o resuelta no puede volver a borrador.');
     }
