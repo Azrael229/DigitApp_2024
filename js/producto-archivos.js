@@ -34,14 +34,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!file) return;
 
-            if (!/\.(jpe?g|png|bmp|pdf)$/i.test(file.name)) {
-
-                status.textContent = 'Selecciona una imagen JPG/PNG/BMP o un PDF.'; return;
-
-            }
-
-
-
             pending = file;
 
             input.value = '';
@@ -160,13 +152,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await request(base + '&accion=listar');
 
         csrf = data.csrf;
+        section.querySelector('[data-producto-path]').textContent = data.ruta || 'Carpeta aún no disponible';
         renderImages(data.archivos);
 
         body.replaceChildren();
 
         if (!data.archivos.length) {
 
-            const cell = body.insertRow().insertCell(); cell.colSpan = 4;
+            const cell = body.insertRow().insertCell(); cell.colSpan = section.dataset.admin === '1' ? 4 : 3;
 
             cell.textContent = 'Este producto todavÃƒÂ­a no tiene archivos.'; return;
 
@@ -178,29 +171,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const url = base + '&accion=archivo&' + (Number(file.id) ? 'id=' + encodeURIComponent(file.id) : 'ruta=' + encodeURIComponent(file.ruta_relativa));
 
-            const preview = row.insertCell();
-
-            if (file.tipo === 'imagen') {
-
-                const img = element('img',null,'document-preview-thumbnail'); img.src=url; img.alt=file.nombre_original;
-
-                img.loading='lazy';
-
-                const link = element('a'); link.href=url; link.target='_blank'; link.rel='noopener';
-
-                link.append(img); preview.append(link);
-
-            } else preview.append(element('i',null,'bi bi-file-earmark-pdf fs-4'));
-
-            row.insertCell().textContent=file.nombre_original + (Number(file.es_principal) ? ' Ã‚Â· Principal' : '');
-
-            row.insertCell().textContent=(file.ruta_relativa || '').split('/').slice(0,-1).join('/');
-
+            row.insertCell().textContent = file.nombre_original + (Number(file.es_principal) ? ' · Principal' : '');
+            row.insertCell().append(DigitAppDocumentType.render(file.nombre_original, url));
+            const view = row.insertCell();
+            const link = element('a','Ver','btn btn-sm btn-secondary'); link.href=url; link.target='_blank'; link.rel='noopener'; view.append(link);
             const actions=row.insertCell();
-
-            const link=element('a','Ver','btn btn-sm btn-secondary me-2'); link.href=url; link.target='_blank'; link.rel='noopener'; actions.append(link);
-
-            const download=element('a','Descargar','btn btn-sm btn-secondary me-2'); download.href=url+'&descargar=1'; actions.append(download);
 
             if (section.dataset.admin==='1') {
 
@@ -212,11 +187,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 remove.onclick = async () => {
 
-                    const word = await DigitAppFeedback.prompt('Esta acciÃ³n elimina el archivo definitivamente. Escribe borrar para confirmar.', {title:'Eliminar documento'});
-
-                    if (word === null) return;
-
-                    if (word !== 'borrar') { DigitAppFeedback.message('La palabra de confirmaciÃ³n no coincide.', 'error'); return; }
+                    if (!await DigitAppFeedback.confirm('¿¿Deseas eliminar este documento?', {title:'Eliminar documento', confirmText:'Aceptar'})) return;
+                    const word = 'borrar';
 
                     remove.disabled = true;
 

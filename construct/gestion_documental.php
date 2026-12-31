@@ -9,7 +9,7 @@
         <div class="empresa-section-heading mb-3">
             <p class="empresa-section-kicker mb-1">Gestión documental</p>
             <h2 class="h5 card-title mb-1"><?= htmlspecialchars($documentTitle, ENT_QUOTES, 'UTF-8') ?></h2>
-            <p class="empresa-notes-help mb-0">Carga y consulta los documentos relacionados.</p>
+            <p class="empresa-notes-help mb-0" data-doc-path>Consultando ruta relativa…</p>
         </div>
         <form class="row g-3 align-items-end mb-3" data-doc-form enctype="multipart/form-data">
             <div class="col-12 col-lg-8">
@@ -17,7 +17,7 @@
                     <i class="bi bi-cloud-arrow-up empresa-file-drop-icon" aria-hidden="true"></i>
                     <span>Arrastra aquí los archivos</span>
                     <button type="button" class="btn empresa-file-choose" data-doc-choose><i class="bi bi-folder2-open" aria-hidden="true"></i> Seleccionar archivos</button>
-                    <input class="visually-hidden" type="file" multiple data-doc-input accept="<?= htmlspecialchars($documentAccept ?? '.pdf,.xml,.jpg,.jpeg,.png,.docx,.xlsx,.mp3,.ogg,.opus,.wav,.m4a', ENT_QUOTES, 'UTF-8') ?>">
+                    <input class="visually-hidden" type="file" multiple data-doc-input accept="<?= htmlspecialchars($documentAccept ?? '.pdf,.xml,.jpg,.jpeg,.png,.gif,.bmp,.svg,.webp,.doc,.docx,.xls,.xlsx,.xlsm,.zip,.rar,.7z,.txt,.rtf,.ndjson,.json,.db,.sqlite,.accdb,.ini,.html,.htm,.mp4,.mov,.webm,.avi,.mp3,.ogg,.opus,.wav,.m4a,.aac', ENT_QUOTES, 'UTF-8') ?>">
                     <div class="empresa-file-selection" data-doc-selection aria-live="polite" hidden></div>
                 </div>
             </div>
@@ -26,7 +26,7 @@
         <div class="empresa-notes-help mb-2" data-doc-status role="status" aria-live="polite"></div>
         <div class="table-responsive empresa-table-wrap">
             <table class="table table-secondary align-middle empresa-detail-table mb-0">
-                <thead><tr><th>Documento</th><?php if (!empty($documentPhysical)): ?><th>Ruta relativa</th><?php else: ?><th>Fecha de carga</th><th>Tamaño</th><?php endif; ?><th>Consultar</th><?php if ((auth_current_user()['rol'] ?? '') === 'administrador'): ?><th>Eliminar</th><?php endif; ?></tr></thead>
+                <thead><tr><th>Nombre del documento</th><th>Tipo de archivo</th><th>Consultar</th><?php if ((auth_current_user()['rol'] ?? '') === 'administrador'): ?><th>Eliminar</th><?php endif; ?></tr></thead>
                 <tbody data-doc-body></tbody>
             </table>
         </div>

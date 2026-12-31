@@ -31,7 +31,7 @@ try {
         $dir = documentosCarpetaOrden($order);
         $rows = documentosListarOrden($dir);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['documentos'=>$rows,'csrf'=>auth_csrf()], JSON_INVALID_UTF8_SUBSTITUTE); exit;
+        echo json_encode(['documentos'=>$rows,'ruta'=>str_replace(chr(92),'/',substr($dir,strlen(documentosRaizPrivada())+1)),'csrf'=>auth_csrf()], JSON_INVALID_UTF8_SUBSTITUTE); exit;
     }
     if ($action === 'ver') {
         $dir = documentosCarpetaOrden($order);
@@ -39,7 +39,7 @@ try {
         if (preg_match('/_(cliente|tecnico)\.png$/i', $name)) throw new InvalidArgumentException('Firma no disponible en esta sección.');
         $path = documentosArchivoOrden($dir,$name);
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
-        $inline = in_array($mime,['application/pdf','image/png','image/jpeg'],true);
+        $inline = in_array($mime,['application/pdf','image/png','image/jpeg','image/gif','video/mp4','video/webm','audio/mpeg','audio/ogg','audio/wav','audio/mp4'],true);
         header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . ($inline ? $mime : 'application/octet-stream'));
         header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . "; filename*=UTF-8''" . rawurlencode($name));

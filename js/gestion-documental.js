@@ -70,66 +70,38 @@ document.querySelectorAll('[data-document-manager]').forEach(function (manager) 
         try {
             const data = await responseData(await fetch(url('listar')));
             if (data.csrf) csrf = data.csrf;
+            manager.querySelector('[data-doc-path]').textContent = data.ruta || 'Carpeta a�n no disponible';
             body.replaceChildren();
             if (!data.documentos.length) {
                 const cell = body.insertRow().insertCell();
-                cell.colSpan = physical ? (canDelete ? 4 : 3) : (canDelete ? 5 : 4);
+                cell.colSpan = canDelete ? 4 : 3;
                 cell.textContent = 'No hay documentos disponibles.';
             }
             data.documentos.forEach(function (doc) {
                 const row = body.insertRow();
-                const nameCell = row.insertCell();
-                if (doc.mime && ['image/jpeg', 'image/png'].includes(doc.mime) && doc.id) {
-                    const preview = document.createElement('button');
-                    preview.type = 'button'; preview.className = 'btn p-0';
-                    preview.setAttribute('aria-label', 'Ampliar ' + doc.nombre);
-                    const image = document.createElement('img');
-                    image.src = url('ver', {id: doc.id}); image.alt = 'Vista previa de ' + doc.nombre;
-                    image.className = 'document-preview-thumbnail';
-                    image.loading = 'lazy';
-                    preview.append(image);
-                    // Amplía la fotografía dentro de la misma página.
-                    preview.addEventListener('click', () => {
-                        const dialog = document.createElement('dialog');
-                        dialog.className = 'document-send-dialog document-image-dialog';
-                        const full = document.createElement('img');
-                        full.src = image.src; full.alt = doc.nombre;
-                        const close = document.createElement('button');
-                        close.type = 'button'; close.className = 'btn btn-secondary';
-                        close.textContent = 'Cerrar';
-                        close.addEventListener('click', () => dialog.close());
-                        dialog.append(full, close);
-                        dialog.addEventListener('close', () => dialog.remove(), {once:true});
-                        document.body.append(dialog); dialog.showModal();
-                    });
-                    nameCell.append(preview, document.createTextNode(' ' + doc.nombre));
-                } else nameCell.textContent = doc.nombre;
-                if (physical) row.insertCell().textContent = doc.ruta || '—';
-                else {
-                    row.insertCell().textContent = doc.fecha || '—';
-                    row.insertCell().textContent = (doc.bytes / 1024).toFixed(1) + ' KB';
-                }
+                row.insertCell().textContent = doc.nombre;
+                const viewUrl = url('ver', physical ? {nombre: doc.nombre} : doc.id ? {id: doc.id} : {nombre: doc.nombre});
+                row.insertCell().append(DigitAppDocumentType.render(doc.nombre, viewUrl));
                 const link = document.createElement('a');
                 link.className = 'btn btn-secondary btn-sm';
                 link.textContent = 'Ver / descargar';
-                link.href = url('ver', physical ? {nombre: doc.nombre} : doc.id ? {id: doc.id} : {nombre: doc.nombre});
+                link.href = viewUrl;
                 link.target = '_blank';
                 link.rel = 'noopener';
                 row.insertCell().append(link);
                 if (canDelete) {
                     const cell = row.insertCell();
-                    if (doc.id || physical) {
+                    if (doc.id || physical || endpoint.includes('administrativos_empresa.php')) {
                         const button = document.createElement('button');
                         button.type = 'button';
                         button.className = 'btn btn-outline-danger btn-sm';
                         button.textContent = 'Eliminar';
                         button.addEventListener('click', async function () {
-                            const word = await DigitAppFeedback.prompt('Esta acción elimina el archivo definitivamente. Escribe borrar para confirmar.', {title: 'Eliminar documento'});
-                            if (word === null) return;
-                            if (word !== 'borrar') { DigitAppFeedback.message('La palabra de confirmación no coincide.', 'error'); return; }
+                            if (!await DigitAppFeedback.confirm('�Deseas eliminar este documento?', {title:'Eliminar documento', confirmText:'Aceptar'})) return;
+                            const word = 'borrar';
                             button.disabled = true;
                             try {
-                                const response = await fetch(physical ? url('borrar') : '../backend/documentos/eliminar.php', {
+                                const response = await fetch(physical || !doc.id ? url('borrar') : '../backend/documentos/eliminar.php', {
                                     method: 'POST',
                                     body: new URLSearchParams({id: String(doc.id || ''), nombre: doc.nombre, csrf, confirmacion: word})
                                 });

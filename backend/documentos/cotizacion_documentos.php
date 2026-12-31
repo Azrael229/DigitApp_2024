@@ -25,13 +25,13 @@ try {
         $rows=documentosListarOrden($dir);
         foreach ($rows as &$row) if ($row['nombre']===$folio.'.pdf') $row['oficial']=true;
         unset($row);
-        header('Content-Type: application/json'); echo json_encode(['documentos'=>$rows,'csrf'=>auth_csrf()]); exit;
+        header('Content-Type: application/json'); echo json_encode(['documentos'=>$rows,'ruta'=>str_replace(chr(92),'/',substr($dir,strlen($root)+1)),'csrf'=>auth_csrf()]); exit;
     }
     if ($action==='ver') {
         $name=(string)($_GET['nombre'] ?? '');
         $path=documentosArchivoOrden($dir,$name);
         $mime=(new finfo(FILEINFO_MIME_TYPE))->file($path);
-        $inline=in_array($mime,['application/pdf','image/png','image/jpeg'],true);
+        $inline=in_array($mime,['application/pdf','image/png','image/jpeg','image/gif','video/mp4','video/webm','audio/mpeg','audio/ogg','audio/wav','audio/mp4'],true);
         header('X-Content-Type-Options: nosniff'); header('Content-Type: '.($inline ? $mime : 'application/octet-stream'));
         header('Content-Disposition: '.($inline ? 'inline' : 'attachment')."; filename*=UTF-8''".rawurlencode($name));
         readfile($path); exit;

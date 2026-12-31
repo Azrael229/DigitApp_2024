@@ -55,7 +55,7 @@ try {
                 }
             }
             header('Content-Type: application/json');
-            echo json_encode(['archivos'=>$files,'csrf'=>auth_csrf()],JSON_INVALID_UTF8_SUBSTITUTE); exit;
+            echo json_encode(['archivos'=>$files,'ruta'=>count($matches) === 1 ? 'PRODUCTOS/' . basename($matches[0]) : '', 'csrf'=>auth_csrf()],JSON_INVALID_UTF8_SUBSTITUTE); exit;
         }
         if (isset($_GET['ruta'])) {
             $relative=(string)$_GET['ruta'];
@@ -67,7 +67,8 @@ try {
             $mime=(new finfo(FILEINFO_MIME_TYPE))->file($path) ?: 'application/octet-stream';
             header('X-Content-Type-Options: nosniff');
             header('Content-Type: '.$mime);
-            header('Content-Disposition: '.(isset($_GET['descargar']) ? 'attachment' : 'inline')."; filename*=UTF-8''".rawurlencode($parts[3]));
+            $inline = in_array($mime, ['application/pdf','image/png','image/jpeg','image/gif','video/mp4','audio/mpeg'], true);
+            header('Content-Disposition: '.(isset($_GET['descargar']) || !$inline ? 'attachment' : 'inline')."; filename*=UTF-8''".rawurlencode($parts[3]));
             readfile($path); exit;
         }
         $doc = (int)($_GET['id'] ?? 0);
@@ -217,12 +218,8 @@ try {
 
         $folders = ['imagen'=>'IMAGENES','ficha_tecnica'=>'FICHAS_TECNICAS','cotizacion'=>'COTIZACIONES_PROVEEDORES','otro'=>'DOCUMENTOS_ADICIONALES','brochure'=>'DOCUMENTOS_ADICIONALES','catalogo'=>'DOCUMENTOS_ADICIONALES'];
 
-        if (!isset($folders[$type]) || ($type === 'imagen' ? !in_array($mime,['image/jpeg','image/png','image/bmp','image/x-ms-bmp'],true) : $mime !== 'application/pdf')) {
-
-            throw new InvalidArgumentException('Selecciona una imagen JPG/PNG o un documento PDF segÃƒÂºn su tipo.');
-
-        }
-
+        if (!isset($folders[$type]) || ($type === 'imagen' && !in_array($mime,['image/jpeg','image/png','image/bmp','image/x-ms-bmp'],true)))
+            throw new InvalidArgumentException('Selecciona una carpeta válida; la carpeta de imágenes requiere JPG, PNG o BMP.');
         $root = documentosRaizPrivada();
 
         // Conserva la carpeta asociada al ID para no romper rutas de archivos existentes.

@@ -19,7 +19,12 @@ try {
             $docs = array_map(static fn($r) => ['id'=>(int)$r['id'],'nombre'=>$r['nombre_original'],
                 'fecha'=>substr($r['fecha_carga'],0,10),'bytes'=>(int)$r['tamano_bytes'],'mime'=>$r['mime_type']], $rows);
             header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(['documentos'=>$docs,'csrf'=>auth_csrf()], JSON_INVALID_UTF8_SUBSTITUTE); exit;
+            $root = documentosRaizPrivada();
+            $matches = glob($root . '/CLIENTES/' . sprintf('%06d_', $company) . '*', GLOB_ONLYDIR) ?: [];
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$op['fecha']);
+            $months = [1=>'ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+            $route = count($matches) === 1 && $date ? 'CLIENTES/' . basename($matches[0]) . '/' . $date->format('Y') . '/' . $date->format('m') . '_' . $months[(int)$date->format('n')] . '/OPORTUNIDADES_COMERCIALES/OP_' . $id : '';
+            echo json_encode(['documentos'=>$docs,'ruta'=>$route,'csrf'=>auth_csrf()], JSON_INVALID_UTF8_SUBSTITUTE); exit;
         }
         $docId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         $row = null;
@@ -30,7 +35,7 @@ try {
         $norm = static fn($p) => PHP_OS_FAMILY === 'Windows' ? strtolower(str_replace(chr(92), '/', $p)) : str_replace(chr(92), '/', $p);
         if (!$path || !str_starts_with($norm($path), rtrim($norm($root), '/') . '/') || !is_file($path))
             throw new InvalidArgumentException('Archivo no disponible.');
-        $inline = in_array($row['mime_type'], ['image/jpeg','image/png','application/pdf'], true);
+        $inline = in_array($row['mime_type'], ['image/jpeg','image/png','application/pdf','image/gif','video/mp4','video/webm','audio/mpeg','audio/ogg','audio/wav','audio/mp4'], true);
         header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . ($inline ? $row['mime_type'] : 'application/octet-stream'));
         header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . "; filename*=UTF-8''" . rawurlencode($row['nombre_original']));

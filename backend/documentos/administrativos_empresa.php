@@ -42,8 +42,25 @@ try {
             unset($row);
         }
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['documentos' => $rows, 'csrf' => auth_csrf()], JSON_INVALID_UTF8_SUBSTITUTE);
+        echo json_encode(['documentos' => $rows, 'ruta' => $dir !== '' ? str_replace(chr(92),'/',substr($dir,strlen($root)+1)) : '', 'csrf' => auth_csrf()], JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
+    }
+    if ($action === 'borrar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (($user['rol'] ?? '') !== 'administrador' || !auth_verify_csrf($_POST['csrf'] ?? null) || ($_POST['confirmacion'] ?? '') !== 'borrar')
+            throw new InvalidArgumentException('Confirmación no válida.');
+        $name = (string)($_POST['nombre'] ?? '');
+        if ($dir === '' || $name === '' || basename($name) !== $name || str_contains($name, chr(92)) || str_starts_with($name, '.'))
+            throw new InvalidArgumentException('Archivo no válido.');
+        $path = realpath($dir . DIRECTORY_SEPARATOR . $name);
+        $base = realpath($dir);
+        if (!$path || !$base || dirname($path) !== $base || is_link($dir . DIRECTORY_SEPARATOR . $name))
+            throw new InvalidArgumentException('Archivo no disponible.');
+        $stmt = $db->prepare('SELECT id FROM documentos WHERE empresa_id=? AND ruta_relativa=? AND activo=1');
+        $relative = str_replace(chr(92),'/',substr($path,strlen($root)+1));
+        $stmt->bind_param('is',$id,$relative); $stmt->execute(); $registered = $stmt->get_result()->fetch_assoc(); $stmt->close();
+        if ($registered) throw new InvalidArgumentException('Usa la eliminación del documento registrado.');
+        if (!unlink($path)) throw new RuntimeException('No se pudo eliminar.');
+        header('Content-Type: application/json'); echo json_encode(['ok'=>true]); exit;
     }
     if ($action === 'ver') {
         $name = (string) ($_GET['nombre'] ?? '');
@@ -54,7 +71,7 @@ try {
         $realDir = realpath($dir);
         if (!$realPath || !$realDir || dirname($realPath) !== $realDir || is_link($matches[0])) throw new InvalidArgumentException('Archivo no vÃ¡lido.');
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path) ?: 'application/octet-stream';
-        $inline = in_array($mime, ['application/pdf', 'image/jpeg', 'image/png'], true);
+        $inline = in_array($mime, ['application/pdf', 'image/jpeg', 'image/png', 'image/gif', 'video/mp4', 'video/webm', 'audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/mp4'], true);
         header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . ($inline ? $mime : 'application/octet-stream'));
         header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . "; filename*=UTF-8''" . rawurlencode($name));

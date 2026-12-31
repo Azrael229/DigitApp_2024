@@ -238,7 +238,7 @@ require __DIR__ . '/../construct/header.php';
         </div>
       </div>
     </section>
-    <?php $documentPhysical = true; $documentTitle = 'Gestión documental'; $documentEndpoint = '../backend/documentos/cotizacion_documentos.php'; $documentParams = ['cotizacion_id' => (int)$cotizacion['id_coti']]; $documentAccept = '.pdf'; require __DIR__ . '/../construct/gestion_documental.php'; ?>
+    <?php $documentPhysical = true; $documentTitle = 'Gestión documental'; $documentEndpoint = '../backend/documentos/cotizacion_documentos.php'; $documentParams = ['cotizacion_id' => (int)$cotizacion['id_coti']]; require __DIR__ . '/../construct/gestion_documental.php'; ?>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>

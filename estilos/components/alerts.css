@@ -131,3 +131,7 @@
     background-color: #198754 !important;
     border-color: #38c98a !important;
 }
+
+.document-type { display:inline-flex; align-items:center; gap:.45rem; }
+.document-type-icon { font-size:1.7rem; line-height:1; }
+.document-type .document-preview-thumbnail { width:72px; height:54px; object-fit:contain; }

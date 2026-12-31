@@ -8,7 +8,7 @@
 
             <h2 class="h5 card-title mb-1">Documentos e imágenes del producto</h2>
 
-            <p class="empresa-notes-help mb-0">Carga y consulta las imágenes y fichas relacionadas.</p>
+            <p class="empresa-notes-help mb-0" data-producto-path>Consultando ruta relativa…</p>
 
         </div>
 
@@ -26,7 +26,7 @@
 
                     <button type="button" class="btn empresa-file-choose" data-producto-choose><i class="bi bi-folder2-open" aria-hidden="true"></i> Seleccionar archivo</button>
 
-                    <input class="visually-hidden" id="producto-archivo" name="archivo" type="file" accept=".jpg,.jpeg,.png,.bmp,.pdf">
+                    <input class="visually-hidden" id="producto-archivo" name="archivo" type="file" accept=".pdf,.xml,.jpg,.jpeg,.png,.gif,.bmp,.svg,.webp,.doc,.docx,.xls,.xlsx,.xlsm,.zip,.rar,.7z,.txt,.rtf,.ndjson,.json,.db,.sqlite,.accdb,.ini,.html,.htm,.mp4,.mov,.webm,.avi,.mp3,.ogg,.opus,.wav,.m4a,.aac">
 
                     <div class="empresa-file-selection" data-producto-selection aria-live="polite" hidden></div>
 
@@ -46,7 +46,7 @@
 
             <table class="table table-secondary align-middle empresa-detail-table mb-0">
 
-                <thead><tr><th>Vista previa</th><th>Archivo</th><th>Ruta relativa</th><th>Acciones</th></tr></thead>
+                <thead><tr><th>Nombre del documento</th><th>Tipo de archivo</th><th>Consultar</th><?php if ($isCatalogAdmin): ?><th>Eliminar</th><?php endif; ?></tr></thead>
 
                 <tbody data-producto-body><tr><td colspan="4">Consultando archivos…</td></tr></tbody>
 
