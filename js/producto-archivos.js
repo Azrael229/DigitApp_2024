@@ -175,9 +175,8 @@ document.addEventListener('DOMContentLoaded', () => {
             row.insertCell().append(DigitAppDocumentType.render(file.nombre_original, url));
             const view = row.insertCell();
             const link = element('a','Ver','btn btn-sm btn-secondary'); link.href=url; link.target='_blank'; link.rel='noopener'; view.append(link);
-            const actions=row.insertCell();
-
             if (section.dataset.admin==='1') {
+                const actions=row.insertCell();
 
                 const remove = element('button','Eliminar','btn btn-outline-danger btn-sm ms-2');
 
